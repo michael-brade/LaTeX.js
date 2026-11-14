@@ -14,6 +14,14 @@ import { hyphenateSync as hyphenateEn } from "hyphen/en";
 import { Length, type Vector } from '../../types.ts';
 
 
+declare module "../groups.ts" {
+    interface StackItem {
+        // the text attributes of the group as CSS classes, see #inlineAttributes()
+        inlineAttrs?: string
+    }
+}
+
+
 // the CSS classes of the LaTeX font sizes
 const fontSizes = new Set([
     "tiny", "scriptsize", "footnotesize", "small", "normalsize", "large", "Large", "LARGE", "huge", "Huge"
@@ -558,12 +566,25 @@ export class HtmlGenerator extends Generator<Node>
 
     // the text attributes of the current group as CSS classes; the order of the classes is
     // the one the fixtures expect
+    //
+    // They are cached in the group: each group has attributes of its own (empty, or a copy of the
+    // parent's), so entering or leaving a group switches to the cache of the new current group.
     #inlineAttributes(): string
     {
-        return [this.fontFamily(), this.fontWeight(), this.fontShape(), this.fontSize(), this.textDecoration()]
-            .filter(Boolean).join(" ");
+        return this._stack.top.inlineAttrs ??= [
+            this.fontFamily(),
+            this.fontWeight(),
+            this.fontShape(),
+            this.fontSize(),
+            this.textDecoration()
+        ].filter(Boolean).join(" ");
     }
 
+    // an attribute of the current group changed
+    override attributesChanged(): void
+    {
+        this._stack.top.inlineAttrs = undefined;
+    }
 
     /**
      * This wraps the current attribute values around the given element or array of elements.
