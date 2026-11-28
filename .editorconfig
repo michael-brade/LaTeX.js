@@ -10,3 +10,6 @@ trim_trailing_whitespace = true
 
 [.github/**]
 indent_size = 2
+
+[docs/*.md]
+indent_size = unset
