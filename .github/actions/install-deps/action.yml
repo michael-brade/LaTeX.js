@@ -16,7 +16,7 @@ runs:
       OXIPNG_URL: https://github.com/oxipng/oxipng/releases/download/v10.2.1/oxipng_10.2.1-1_amd64.deb
       OXIPNG_SHA256: 4c3e7440c3ebf94b0d5a67d3add25b9a40897c7f14678ecdb5db3c7b77ff816f
     run: |
-      curl -fsSL -o /tmp/oxipng.deb "$OXIPNG_URL"
+      curl --proto "=https" --tlsv1.2 -fsSL -o /tmp/oxipng.deb "$OXIPNG_URL"
       echo "$OXIPNG_SHA256  /tmp/oxipng.deb" | sha256sum -c -
 
       packages=(

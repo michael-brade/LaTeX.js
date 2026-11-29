@@ -6,6 +6,9 @@ FROM node:${NODE_VERSION}-trixie
 ARG OXIPNG_VERSION=10.2.1
 ARG OXIPNG_CHECKSUM=sha256:4c3e7440c3ebf94b0d5a67d3add25b9a40897c7f14678ecdb5db3c7b77ff816f
 
+ARG QLTY_VERSION=0.674.0
+ARG QLTY_CHECKSUM=sha256:dab85546a700ed5e7529ac9e1e87e4dde11c1f92cb8d3b7c7c16585dc69b9664
+
 
 # disable Debian's built-in docker-clean scripts so the cache mounts actually persist
 RUN rm -f /etc/apt/apt.conf.d/docker-clean; \
@@ -35,5 +38,10 @@ ADD --checksum=$OXIPNG_CHECKSUM \
 
 RUN dpkg -i /tmp/oxipng.deb && rm /tmp/oxipng.deb
 
-RUN curl -fsSL https://qlty.sh | QLTY_INSTALL_BIN_PATH=/usr/local/bin sh \
-    && rm -rf /root/.qlty
+ADD --checksum=$QLTY_CHECKSUM \
+    https://github.com/qltysh/qlty/releases/download/v$QLTY_VERSION/qlty-x86_64-unknown-linux-gnu.tar.xz \
+    /tmp/qlty.tar.xz
+
+RUN tar -xJf /tmp/qlty.tar.xz -C /usr/local/bin --strip-components=1 --no-same-owner \
+        qlty-x86_64-unknown-linux-gnu/qlty \
+    && rm /tmp/qlty.tar.xz
