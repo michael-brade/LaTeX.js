@@ -75,6 +75,12 @@ jobs:
     container: &node-container
       image: node:${{ needs.build.outputs.node-version }}-trixie
 
+    # the steps run as root, but the runner sets HOME=/github/home, which it mounts from the runner and which belongs
+    # to its user (uid 1001); Firefox refuses to run as root with a $HOME of another user. Set it for the whole job, so
+    # npm and puppeteer and the caches of their files use the same directory in every step.
+    env: &node-container-env
+      HOME: /root
+
     steps:
     - uses: actions/checkout@v7
       with:
@@ -145,6 +151,10 @@ jobs:
 
     # qlty-ignore: actionlint/syntax-check
     container: *node-container
+
+    # see the test job
+    # qlty-ignore: actionlint/syntax-check
+    env: *node-container-env
 
     steps:
     - uses: actions/checkout@v7
