@@ -45,3 +45,6 @@ ADD --checksum=$QLTY_CHECKSUM \
 RUN tar -xJf /tmp/qlty.tar.xz -C /usr/local/bin --strip-components=1 --no-same-owner \
         qlty-x86_64-unknown-linux-gnu/qlty \
     && rm /tmp/qlty.tar.xz
+
+
+USER node
