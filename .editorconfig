@@ -13,3 +13,8 @@ indent_size = 2
 
 [docs/*.md]
 indent_size = unset
+
+[test/fixtures/**]
+indent_size = unset
+end_of_line = unset
+trim_trailing_whitespace = false
