@@ -204,12 +204,12 @@ html, .page {
 .katex .mainrm,
 .katex .mathit,
 .katex .mathbf {
-    font-family: "Computer Modern Serif", KaTeX_Main !important;
+    font-family: "Computer Modern Serif", KaTeX_Main, serif !important;
 }
 
 .katex .mathnormal,
 .katex .boldsymbol {
-    font-family: "Computer Modern Serif", KaTeX_Math !important;
+    font-family: "Computer Modern Serif", KaTeX_Math, serif !important;
 }
 
 .katex .mathsf,
@@ -218,7 +218,7 @@ html, .page {
 .katex .textboldsf,
 .katex .mathitsf,
 .katex .textitsf {
-    font-family: "Computer Modern Sans", KaTeX_SansSerif !important;
+    font-family: "Computer Modern Sans", KaTeX_SansSerif, sans-serif !important;
 }
 
 

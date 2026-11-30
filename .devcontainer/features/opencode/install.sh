@@ -10,8 +10,8 @@ if ! [ -x "$(command -v npm)" ]; then
 fi
 
 echo "Installing @opencode/cli..."
-npm install -g @opencode/cli
-
+npm install -g --ignore-scripts @opencode/cli
+node "$(npm root -g)/@opencode/cli/postinstall.mjs"
 
 # determine path of this install.sh (and opencode.jsonc)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

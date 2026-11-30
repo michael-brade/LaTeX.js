@@ -99,8 +99,8 @@ export class Base
 
                 default: {
                     // check if a point size was given -> set font size
-                    const value = parseFloat(k);
-                    if (!isNaN(value) && k.endsWith("pt") && String(value) === k.substring(0, k.length - 2)) {
+                    const value = Number.parseFloat(k);
+                    if (!Number.isNaN(value) && k.endsWith("pt") && String(value) === k.substring(0, k.length - 2)) {
                         this.g.setLength("@@size", new Length(this.g, value, "pt"));
                     }
                     break;
@@ -261,7 +261,7 @@ export class Base
     @Macro("V")
     maketitle()
     {
-        this.g.setTitle(this.g._title);
+        this.g.makeDocumentTitle();
 
         const title = this.g.create(Elements.title, this.g._title);
         const author = this.g.create(Elements.author, this.g._author);

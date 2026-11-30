@@ -39,10 +39,10 @@ export function DocumentInfo<TBase extends Constructor<Core>>(Base: TBase)
         // output-specific: the plain text content of an output node
         abstract plainText(node: unknown): string
 
-        // set the title of the document, usually called by the \maketitle macro
-        setTitle(title: unknown): void
+        // usually called by the \maketitle macro
+        makeDocumentTitle(): void
         {
-            this.documentTitle = this.plainText(title) || "untitled"
+            this.documentTitle = this.plainText(this._title) || "untitled"
         }
     }
 
