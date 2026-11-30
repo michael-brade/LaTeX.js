@@ -78,7 +78,7 @@ function positionMarginpars()
         // only mutate if it actually changed by at least 0.5px: each mutation triggers the
         // MutationObserver again, and sometimes the computed position can alternate forever
         // between two values that differ just due to rounding
-        var current = parseFloat(mpar.style.marginTop) || 0;
+        var current = Number.parseFloat(mpar.style.marginTop) || 0;
         if (Math.abs(current - Math.max(0, top)) >= 0.5)
             mpar.style.marginTop = Math.max(0, top) + "px";
 
