@@ -151,12 +151,16 @@ export class Length
 
     static min(...args: Length[]): Length
     {
-        return args.reduce((a, b) => (a.cmp(b) < 0 ? a : b));
+        if (!args.length)
+            throw new Error("Length.min(): no arguments");
+        return args.reduce((a, b) => (a.cmp(b) < 0 ? a : b), args[0]);
     }
 
     static max(...args: Length[]): Length
     {
-        return args.reduce((a, b) => (a.cmp(b) > 0 ? a : b));
+        if (!args.length)
+            throw new Error("Length.max(): no arguments");
+        return args.reduce((a, b) => (a.cmp(b) > 0 ? a : b), args[0]);
     }
 }
 
