@@ -56,7 +56,7 @@ export const OPT_ARGS = [
     , "cl?"  // Optional coordinate system layout or TeX length expression
     , "n?"   // Optional numerical expression evaluating to an integer
     , "v?"   // Optional vector layout coordinate pair notation
-]
+] as const
 
 export type OptionalArgType = typeof OPT_ARGS[number];
 

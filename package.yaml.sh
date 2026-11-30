@@ -10,7 +10,7 @@ npx js-yaml <<'EOF' | sponge package.json
 ---
 name: latex.js
 description: JavaScript LaTeX to HTML5 translator
-version: 0.13.1
+version: 0.13.2
 
 author:
     name: Michael Brade
@@ -30,7 +30,7 @@ type: module
 
 exports:
     # custom condition only used by tsconfig "customConditions": type-check against the source, no build needed;
-    # Node, tsx and bundlers don't know it, so at runtime "latex.js" resolves to dist/
+    # Node and bundlers don't know it, so at runtime "latex.js" resolves to dist/
     latex.js-source: ./src/index.ts
     import:
         types: ./dist/types/index.d.ts      # ESM types
@@ -187,7 +187,6 @@ devDependencies:
 
     typescript: 7.0.x
     "@typescript/typescript6": 6.0.x # JS compiler API for unplugin-dts and vue-tsc (TS 7 has none)
-    tsx: ^4.22.4
     "@tsconfig/node-ts": ^23.6.4
     "@tsconfig/node22": ^22.0.7
     # "@microsoft/api-extractor": 7.60.x
