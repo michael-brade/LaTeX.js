@@ -213,7 +213,6 @@ devDependencies:
     ### bundling
 
     vite: 8.3.x
-    vite-plugin-node-polyfills: 0.28.x
     vite-plugin-checker: 1.0.x
     unplugin-dts: 1.1.x
     rollup-plugin-visualizer: 7.1.x
@@ -245,6 +244,7 @@ devDependencies:
 
 overrides:
     minimatch: ^11.0.5
+    glob: ^14.0.6
     serve-handler:
         minimatch: 3.1.5
 
