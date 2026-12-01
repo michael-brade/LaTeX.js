@@ -1,5 +1,19 @@
 import { Core } from "./generator/core.ts"
 
+// LaTeX font sizes
+export const FontSizes = [
+    "tiny",
+    "scriptsize",
+    "footnotesize",
+    "small",
+    "normalsize",
+    "large",
+    "Large",
+    "LARGE",
+    "huge",
+    "Huge"
+] as const
+
 
 // all units in TeX sp
 const unitsSp = new Map<string, number>([
@@ -13,7 +27,7 @@ const unitsSp = new Map<string, number>([
     ["px", 65536 * 72.27 / 96],        // 1 px is 1/96 in
     ["mm", 65536 * 7227 / 2540],
     ["cm", 65536 * 7227 / 254]
-]);
+])
 
 
 // This class manages lengths. A length is immutable.
