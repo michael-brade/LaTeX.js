@@ -84,8 +84,6 @@ export class LaTeX
         this.g.newCounter("enumiv");
 
 
-        this.g.newLength("@@size");         // root font size
-
         // picture lengths
         this.g.newLength("unitlength");
         this.g.setLength("unitlength",  new Length(this.g, 1, "pt"));
@@ -111,6 +109,14 @@ export class LaTeX
         this.g.newLength("columnseprule");
 
         this.g.newLength("linewidth");
+
+        this.g.newLength("parindent");
+        this.g.newLength("parskip");
+        this.g.setLength("parskip", new Length(this.g, 0, "pt"));
+
+        this.g.newLength("smallskipamount");
+        this.g.newLength("medskipamount");
+        this.g.newLength("bigskipamount");
 
         this.g.newLength("leftmargin");
         this.g.newLength("rightmargin");
