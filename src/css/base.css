@@ -182,7 +182,8 @@ body, .page {
 /* fonts */
 /*********/
 
-html, .page {
+/* .body and the margins are the top-level elements of domFragment(), which can be embedded in any element */
+html, .page, .body, .margin-left, .margin-right {
     font-size: var(--size);
 
     text-align: justify;
