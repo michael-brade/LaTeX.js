@@ -6,13 +6,13 @@
 //
 // All lengths are in TeX points (1/72.27in), without stretch and shrink.
 
+import type { FontSizes } from "../../types.ts";
 import { size10 } from "./size10.ts"
 import { size11 } from "./size11.ts"
 import { size12 } from "./size12.ts"
 
 
-export type FontSize = "tiny" | "scriptsize" | "footnotesize" | "small" | "normalsize"
-                     | "large" | "Large" | "LARGE" | "huge" | "Huge"
+export type FontSize = (typeof FontSizes)[number];
 
 // the vertical spacing of a list: \topsep, \parsep, \itemsep
 export interface ListSpacing

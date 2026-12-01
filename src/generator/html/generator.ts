@@ -11,13 +11,11 @@ import katex from 'katex';
 // only English is bundled; other languages are passed in as a function via the "hyphenate" option
 import { hyphenateSync as hyphenateEn } from "hyphen/en";
 
-import { Length, type Vector } from '../../types.ts';
+import { FontSizes, Length, type Vector } from '../../types.ts';
 
 
-// the CSS classes of the LaTeX font sizes
-const fontSizes = new Set([
-    "tiny", "scriptsize", "footnotesize", "small", "normalsize", "large", "Large", "LARGE", "huge", "Huge"
-]);
+// the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
+const fontSizes = new Set<string>(FontSizes);
 
 
 
