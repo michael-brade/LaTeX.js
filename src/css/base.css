@@ -5,7 +5,8 @@
 /*******************/
 
 :root, :host {
-    --size: 10pt;
+    /* TeX's pt is 1/72.27in, which is different from a CSS pt of 1/72in */
+    --pt: calc(1in / 72.27);
     --line-height: 1.2;
 
     /* --linewidth makes no sense here; it is the width of the line in the current environment */
@@ -17,41 +18,22 @@
      * So if a fixed width page is desired, simply set --paperwidth to an absolute value.
      */
 
-    /* LaTeX defines these lengths in the em of the document's font size; they must not depend on the current font size,
-     * but em in a custom property is the em of the element that uses the property
-     */
-    --parindent: calc(1.5 * var(--size));
     --parskip: 0px;             /* needs to be a length, otherwise calc(2px + var(--parskip)) will return 0 */
-
-    --smallskipamount: calc(0.3 * var(--size));
-    --medskipamount: calc(0.6 * var(--size));
-    --bigskipamount: calc(1.2 * var(--size));
 
     --listparindent: 0px;
     --itemindent: 0px;
 
-    --leftmargini: calc(2.5 * var(--size));
-    --leftmarginii: calc(2.2 * var(--size));
-    --leftmarginiii: calc(1.87 * var(--size));
-    --leftmarginiv: calc(1.7 * var(--size));
-    --leftmarginv: var(--size);
-    --leftmarginvi: var(--size);
-
-    --leftmargin: var(--leftmargini);
-
-    --labelsep: calc(0.5 * var(--size));
-
-    --fboxrule: 0.4pt;
-    --fboxsep: 3pt;
+    --fboxrule: calc(0.4 * var(--pt));
+    --fboxsep: calc(3 * var(--pt));
 
     /* multicols */
     --columnwidth: ;
 
-    --columnsep: 35pt;
+    --columnsep: calc(35 * var(--pt));
     --columnseprule: 0pt;
     --columnseprulecolor: black;
 
-    --multicolsep: 12pt;
+    --multicolsep: calc(12 * var(--pt));
 }
 
 
@@ -591,7 +573,7 @@ h1, h2, h3, h4 {
 
 
 .underline {
-    border-bottom: 0.4pt solid;
+    border-bottom: calc(0.4 * var(--pt)) solid;
     line-height: 1;
 }
 

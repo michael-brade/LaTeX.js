@@ -9,14 +9,14 @@
 h1 > .chapterhead {
     display: block;
     font-size: var(--huge);
-    margin-bottom: calc(2 * var(--size));
+    margin-bottom: calc(20 * var(--pt));
 }
 
 h1 {
     font-size: var(--Huge);
     font-weight: bold;
-    margin-top: calc(5 * var(--size) + 1em); /* \vspace*{} in LaTeX adds an additional line */
-    margin-bottom: calc(4 * var(--size));
+    margin-top: calc(50 * var(--pt) + 1em);   /* \vspace*{} in LaTeX adds an additional line */
+    margin-bottom: calc(40 * var(--pt));
 }
 
 /* section */
