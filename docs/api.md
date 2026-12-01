@@ -88,8 +88,9 @@ the case then, so `\large`, `\Large`, and `\LARGE` would all have the same size.
 ### `htmlGenerator.stylesAndScripts(baseURL)`
 
 Returns a `DocumentFragment` with the `<link>` and `<script>` elements the document needs: the KaTeX stylesheet, the
-stylesheets of the document class and the packages, the `styles` from the options, and `js/base.js`. This usually is
-part of the `<head>` element.
+stylesheet of the size option of the document class (`css/size10.css`, `css/size11.css` or `css/size12.css`, with the
+font sizes and the lengths that depend on it), the stylesheets of the document class and the packages, the `styles`
+from the options, and `js/base.js`. This usually is part of the `<head>` element.
 
 If `baseURL` is given, the files will be referenced with absolute URLs, otherwise with relative URLs.
 
@@ -100,9 +101,12 @@ are any. This does not include the scripts and stylesheets and is meant for test
 
 ### `htmlGenerator.applyLengthsAndGeometryToDom(element)`
 
-Sets the font size and the page geometry (text width and margins) of the document as CSS variables in the style of
-`element`. `htmlDocument()` does this for its `<html>` element, and the web component for itself. When you use
-`domFragment()`, call it for an element that contains the fragment, e.g. `document.documentElement`.
+Sets the page geometry (text width and margins) of the document as CSS variables in the style of `element`, as well
+as the font sizes and lengths that differ from the stylesheet of the size option: all of them for a font size other
+than 10pt, 11pt and 12pt (e.g. `\documentclass[14pt]{article}`, which is 10pt scaled), and the lengths that were set
+with `\setlength` in the preamble, like `\parindent`, `\parskip`, `\leftmargini` or `\bigskipamount`.
+`htmlDocument()` does this for its `<html>` element, and the web component for itself. When you use `domFragment()`,
+call it for an element that contains the fragment, e.g. `document.documentElement`.
 
 ### `htmlGenerator.documentTitle`
 

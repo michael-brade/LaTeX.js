@@ -14,7 +14,7 @@ and the website, including the playground, is built with [VitePress](https://vit
 
 ## Setup
 
-You need Node.js 22 or newer (the CI uses Node.js 24) and `rsync`, which the build uses. Regenerating `package.json`
+You need Node.js 22.18 or newer (the CI uses Node.js 24) and `rsync`, which the build uses. Regenerating `package.json`
 (see [below](#package-json)) also needs `sponge` from `moreutils`. The dev container in `.devcontainer/` has all of
 this, including the libraries that Chrome and Firefox need for the screenshot tests.
 
@@ -59,7 +59,7 @@ The tests and the website use the built library from `dist/` and `bin/`, so buil
 | `src/latex.component.ts` | the `<latex-js>` web component |
 | `src/util/` | small shared modules (`Stack`, the mixin `Constructor` type) |
 | `src/css/`, `public/fonts/`, `public/js/` | stylesheets, fonts and scripts the generated HTML needs; the build copies them to `dist/css/`, `dist/fonts/` and `dist/js/` |
-| `lib/` | build tooling only (Vite and peggy plugins, the KaTeX CSS generator, the vue-tsc wrapper), never imported by `src/` |
+| `lib/` | build tooling only (Vite and peggy plugins, the KaTeX and size option CSS generators, the vue-tsc wrapper), never imported by `src/` |
 | `test/` | the vitest tests (`*.test.ts`, configured in `vitest.config.ts`, which is separate from `vite.config.ts`), with their own `tsconfig.json`; `test/lib/` holds helpers (the puppeteer browsers for the screenshots, the svgdom DOM setup) |
 | `test/fixtures/` | <latex/> sources and their expected HTML, see [Fixtures](#fixtures) |
 | `test/screenshots/` | the stored screenshots of the fixtures and of the web component |
@@ -239,8 +239,14 @@ file, then run `./package.yaml.sh` (it pipes the YAML through `npx js-yaml` into
 ## Stylesheets
 
 - Don't use `rem` in the stylesheets: it is relative to the font size of the page's `<html>` element, not to the
-  document's, so in a `<latex-js>` component, it would ignore the font size set in the <latex/> source. Use
-  `calc(n * var(--size))` instead.
+  document's, so in a `<latex-js>` component, it would ignore the font size set in the <latex/> source. Use the
+  font sizes of the size option (`var(--size)`, `var(--Large)` etc.) or TeX points (`calc(n * var(--pt))`).
+- The font sizes and lengths that depend on the size option of the document class (10pt, 11pt, 12pt) are the values
+  of LaTeX's `size10.clo` etc., in `src/latex/documentclasses/size10.ts` etc.; other sizes are scaled relative to
+  10pt. The document classes set the LaTeX lengths from them, and `lib/size-css.mjs` (part of the build) generates
+  `dist/css/size10.css` etc. with the CSS variables. `stylesAndScripts()` links one of them, and
+  `applyLengthsAndGeometryToDom()` writes only the values that differ from it. So don't define these variables in
+  `src/css/`, and don't import anything into `size.ts`, `size10.ts` etc. that the generator can't load in Node.
 
 - Don't define lengths that depend on `--size` in `:root, :host`: a custom property is computed where it is defined,
   so it would use the `--size` of `:root`, not the one `applyLengthsAndGeometryToDom()` set on the element that
