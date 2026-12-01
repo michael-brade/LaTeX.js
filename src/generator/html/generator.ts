@@ -1,5 +1,5 @@
-import { Generator, Elements, isElementKind, type ElementKind } from '../generator.ts';
-import { HtmlElements, HtmlFactories, type HtmlElementFactory } from './elements.ts';
+import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
+import { HtmlElements, HtmlFactories, type HtmlElementFactory } from './elements.ts'
 
 import type { HtmlOptions, Hyphenator } from '../../options.ts';
 import type { CurrentLabel } from '../references.ts';
@@ -16,6 +16,7 @@ import { FontSizes, Length, type Vector } from '../../types.ts';
 
 // the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
 const fontSizes = new Set<string>(FontSizes);
+
 
 function isBlockLevel(el: HTMLElement): boolean
 {
@@ -284,8 +285,11 @@ export class HtmlGenerator extends Generator<Node>
         // like in LaTeX, the font size at the end of a paragraph determines the line spacing of the
         // whole paragraph -> put that font size on the paragraph so that this will be the paragraph's
         // line spacing
+        //
+        // the vertical spacing of a list depends on the font size at its start (\small and \footnotesize
+        // redefine \@listi)
         const size = this.fontSize();
-        if (size && kind === Elements.par)
+        if (size && (kind === Elements.par || isListElementKind(kind)))
             classes = size + " " + classes;
 
         const el = this.createElement(HtmlElements[kind], children, classes);
