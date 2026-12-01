@@ -2,6 +2,7 @@ import { Elements, type Generator } from "../../generator/generator.ts"
 import { Args, Macro } from "../../macros.ts"
 import type { PackageOpts } from "../../options.ts";
 import { Length } from "../../types.ts"
+import { sizeOption, classLengths } from "./size.ts"
 
 
 export type SectionKind =
@@ -38,10 +39,14 @@ export class Base
         this.g.newCounter("figure");
         this.g.newCounter("table");
 
+        const pt = (value: number) => new Length(this.g, value, "pt");
+        const len = (value: number, unit: string) => new Length(this.g, value, unit);
+
         // default: letterpaper, 10pt, onecolumn, oneside
-        this.g.setLength("paperheight", new Length(this.g, 11, "in"));
-        this.g.setLength("paperwidth", new Length(this.g, 8.5, "in"));
-        this.g.setLength("@@size", new Length(this.g, 10, "pt"));
+        this.g.setLength("paperheight", len(11, "in"));
+        this.g.setLength("paperwidth", len(8.5, "in"));
+
+        let size = 10;
 
         this.options.forEach((v: any, k: string) => {
             switch (k) {
@@ -63,28 +68,28 @@ export class Base
                     break;
 
                 case "a4paper":
-                    this.g.setLength("paperheight", new Length(this.g, 297, "mm"));
-                    this.g.setLength("paperwidth", new Length(this.g, 210, "mm"));
+                    this.g.setLength("paperheight", len(297, "mm"));
+                    this.g.setLength("paperwidth", len(210, "mm"));
                     break;
                 case "a5paper":
-                    this.g.setLength("paperheight", new Length(this.g, 210, "mm"));
-                    this.g.setLength("paperwidth", new Length(this.g, 148, "mm"));
+                    this.g.setLength("paperheight", len(210, "mm"));
+                    this.g.setLength("paperwidth", len(148, "mm"));
                     break;
                 case "b5paper":
-                    this.g.setLength("paperheight", new Length(this.g, 250, "mm"));
-                    this.g.setLength("paperwidth", new Length(this.g, 176, "mm"));
+                    this.g.setLength("paperheight", len(250, "mm"));
+                    this.g.setLength("paperwidth", len(176, "mm"));
                     break;
                 case "letterpaper":
-                    this.g.setLength("paperheight", new Length(this.g, 11, "in"));
-                    this.g.setLength("paperwidth", new Length(this.g, 8.5, "in"));
+                    this.g.setLength("paperheight", len(11, "in"));
+                    this.g.setLength("paperwidth", len(8.5, "in"));
                     break;
                 case "legalpaper":
-                    this.g.setLength("paperheight", new Length(this.g, 14, "in"));
-                    this.g.setLength("paperwidth", new Length(this.g, 8.5, "in"));
+                    this.g.setLength("paperheight", len(14, "in"));
+                    this.g.setLength("paperwidth", len(8.5, "in"));
                     break;
                 case "executivepaper":
-                    this.g.setLength("paperheight", new Length(this.g, 10.5, "in"));
-                    this.g.setLength("paperwidth", new Length(this.g, 7.25, "in"));
+                    this.g.setLength("paperheight", len(10.5, "in"));
+                    this.g.setLength("paperwidth", len(7.25, "in"));
                     break;
                 case "landscape": {
                     const tmp = this.g.length("paperheight");
@@ -97,36 +102,49 @@ export class Base
                     // check if a point size was given -> set font size
                     const value = Number.parseFloat(k);
                     if (!Number.isNaN(value) && k.endsWith("pt") && String(value) === k.substring(0, k.length - 2)) {
-                        this.g.setLength("@@size", new Length(this.g, value, "pt"));
+                        size = value;
                     }
                     break;
                 }
             }
         });
 
+        //// size option: size10.clo, size11.clo, size12.clo, or size10.clo scaled
+        this.g.sizeOption = sizeOption(size);
+        const clo = this.g.sizeOption.size;
+
+        this.g.setLength("parindent", pt(clo.parindent));
+        this.g.setLength("smallskipamount", pt(clo.smallskipamount));
+        this.g.setLength("medskipamount", pt(clo.medskipamount));
+        this.g.setLength("bigskipamount", pt(clo.bigskipamount));
+
+        // \leftmargini etc. and \labelsep, in em of \normalsize
+        for (const [ name, value ] of classLengths(clo))
+            this.g.setLength(name, pt(value));
+
         //// textwidth
-        const pt345 = new Length(this.g, 345, "pt");
-        const inch = new Length(this.g, 1, "in");
+        const maxTextwidth = pt(clo.textwidth);
+        const inch = len(1, "in");
 
         let textwidth = this.g.length("paperwidth").sub(inch.mul(2));
-        if (textwidth.cmp(pt345) === 1) {
-            textwidth = pt345;
-        }
+        if (textwidth.cmp(maxTextwidth) > 0)
+            textwidth = maxTextwidth;
+
         this.g.setLength("textwidth", textwidth);
 
         //// margins
-        this.g.setLength("marginparsep", new Length(this.g, 11, "pt"));
-        this.g.setLength("marginparpush", new Length(this.g, 5, "pt"));
+        this.g.setLength("marginparsep", pt(clo.marginparsep));
+        this.g.setLength("marginparpush", pt(clo.marginparpush));
 
         // in px
         const margins = this.g.length("paperwidth").sub(this.g.length("textwidth"));
-        const oddsidemargin = margins.mul(0.5).sub(inch);
-        let marginparwidth = margins.mul(0.5).sub(this.g.length("marginparsep")).sub(inch.mul(0.8));
-        if (marginparwidth.cmp(inch.mul(2)) === 1) {
-            marginparwidth = inch.mul(2);
-        }
 
+        const oddsidemargin = margins.mul(0.5).sub(inch);
         this.g.setLength("oddsidemargin", oddsidemargin);
+
+        let marginparwidth = margins.mul(0.5).sub(this.g.length("marginparsep")).sub(inch.mul(0.8));
+        if (marginparwidth.cmp(inch.mul(2)) > 0)
+            marginparwidth = inch.mul(2);
         this.g.setLength("marginparwidth", marginparwidth);
 
         // \evensidemargin = \paperwidth - 2in - \textwidth - \oddsidemargin

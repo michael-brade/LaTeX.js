@@ -11,11 +11,8 @@ import katex from 'katex';
 // only English is bundled; other languages are passed in as a function via the "hyphenate" option
 import { hyphenateSync as hyphenateEn } from "hyphen/en";
 
-import { FontSizes, Length, type Vector } from '../../types.ts';
-
-
-// the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
-const fontSizes = new Set<string>(FontSizes);
+import { Length, type Vector } from '../../types.ts'
+import { fontSizes, standardSizes, cssVariables } from '../../latex/documentclasses/size.ts'
 
 
 
@@ -161,6 +158,10 @@ export class HtmlGenerator extends Generator<Node>
 
         el.appendChild(createStyleSheet(url("css/katex.css")));
 
+        // the font sizes and lengths of the size option (10pt, 11pt, 12pt)
+        // when using a non-standard size, 10pt is used as base
+        el.appendChild(createStyleSheet(url(`css/size${this.sizeOption.standard}.css`)));
+
         // the stylesheets of the documentclass and the packages
         for (const style of this.macroManager.stylesheets())
             el.appendChild(createStyleSheet(url(style)));
@@ -212,8 +213,21 @@ export class HtmlGenerator extends Generator<Node>
     /* write the TeX lengths and page geometry to the DOM */
     applyLengthsAndGeometryToDom(el: HTMLElement): void
     {
-        // root font size
-        el.style.setProperty('--size', this.length("@@size").value);
+        // the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.):
+        // all of them for other sizes than 10pt, 11pt and 12pt, and the lengths set with \setlength in the preamble
+        const defaults = cssVariables(standardSizes[this.sizeOption.standard]);
+        defaults.set("parskip", 0);     // base.css
+
+        const values = new Map<string, Length>();
+        for (const [ name, pt ] of cssVariables(this.sizeOption.size))
+            values.set(name, this.hasLength(name) ? this.length(name) : new Length(this, pt, "pt"));
+        values.set("parskip", this.length("parskip"));
+
+        for (const [ name, value ] of values) {
+            const standard = new Length(this, defaults.get(name)!, "pt");
+            if (value.unit !== standard.unit || value.cmp(standard) !== 0)
+                el.style.setProperty("--" + name, value.value);
+        }
 
         ///// calculate page geometry
         //
@@ -244,7 +258,7 @@ export class HtmlGenerator extends Generator<Node>
             el.style.setProperty('--marginparwidth', "0px");
         }
 
-        // set the rest of the lengths (TODO: write all defined lengths to CSS, for each group)
+        // set the rest of the lengths
         el.style.setProperty('--marginparsep', this.length('marginparsep').value);
         el.style.setProperty('--marginparpush', this.length('marginparpush').value);
     }
@@ -301,6 +315,7 @@ export class HtmlGenerator extends Generator<Node>
         if (outerSize === size)
             return;
 
+        // the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
         const hasSize = (node: Node) => node instanceof window.Element &&
             (node.getAttribute("class") ?? "").split(" ").some(c => fontSizes.has(c));
 
