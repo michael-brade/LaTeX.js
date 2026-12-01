@@ -84,7 +84,10 @@ export class Length
     }
 
 
-    // compare this length to another length, return -1, 0, 1 if this is smaller, equal, greater
+    /**
+     * Compare this length to another length. This throws if the units are incompatible.
+     * @returns -1, 0, 1 if this is smaller, equal, greater
+     */
     cmp(l: Length): number
     {
         if (this.#unit !== l.unit)
@@ -93,6 +96,17 @@ export class Length
         if (this.#value < l.#value) return -1;
         if (this.#value === l.#value) return 0;
         return 1;
+    }
+
+    /**
+     * Check if this length is equal to another length. This doesn't throw an
+     * error if the units are incompatible.
+     * @see cmp
+     * @returns true if this is equal to l
+     */
+    eq(l: Length): boolean
+    {
+        return this.#unit === l.unit && this.cmp(l) !== 0;
     }
 
     // add another length to this length and return the new length
