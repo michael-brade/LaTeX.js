@@ -1,5 +1,5 @@
 import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
-import { HtmlElements, HtmlFactories, type HtmlElementFactory } from './elements.ts'
+import { HtmlElements, HtmlFactories, isBlockLevel, type HtmlElementFactory } from './elements.ts'
 
 import type { HtmlOptions, Hyphenator } from '../../options.ts';
 import type { CurrentLabel } from '../references.ts';
@@ -16,13 +16,6 @@ import { FontSizes, Length, type Vector } from '../../types.ts';
 
 // the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
 const fontSizes = new Set<string>(FontSizes);
-
-
-function isBlockLevel(el: HTMLElement): boolean
-{
-    const blockRegex = /^(address|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|pre|table|ul|dd|dt|frameset|li|tbody|td|tfoot|th|thead|tr|html)$/i;
-    return blockRegex.test(el.nodeName);
-}
 
 
 
