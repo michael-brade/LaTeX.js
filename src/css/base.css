@@ -7,6 +7,14 @@
 :root, :host {
     /* TeX's pt is 1/72.27in, which is different from a CSS pt of 1/72in */
     --pt: calc(1in / 72.27);
+
+    /* The font sizes and the lengths that depend on the size option of the documentclass (10pt, 11pt, 12pt)
+     * are defined in css/size10.css, css/size11.css, and css/size12.css, which are generated from
+     * src/latex/documentclasses/size1{0,1,2}.ts
+     *
+     * The HtmlGenerator links one of them and writes the values that differ from it to the DOM.
+     */
+
     --line-height: 1.2;
 
     /* --linewidth makes no sense here; it is the width of the line in the current environment */
@@ -30,7 +38,7 @@
     --columnwidth: ;
 
     --columnsep: calc(35 * var(--pt));
-    --columnseprule: 0pt;
+    --columnseprule: 0px;
     --columnseprulecolor: black;
 
     --multicolsep: calc(12 * var(--pt));
@@ -325,9 +333,6 @@ html, .page, h1, h2, h3, h4,
 
 
 /* size */
-
-/* these must be relative to the document's font size, and rem is not: in the web component, *
- * that is the font size of the page around it - so use calc() on --size instead of rem      */
 
 .tiny {
     font-size: var(--tiny);
