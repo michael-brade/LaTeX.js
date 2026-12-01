@@ -1,15 +1,15 @@
 import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
 import { HtmlElements, HtmlFactories, isBlockLevel, type HtmlElementFactory } from './elements.ts'
 
-import type { HtmlOptions, Hyphenator } from '../../options.ts';
-import type { CurrentLabel } from '../references.ts';
-import type { MarginPar } from '../floats.ts';
+import type { HtmlOptions, Hyphenator } from '../../options.ts'
+import type { CurrentLabel } from '../references.ts'
+import type { MarginPar } from '../floats.ts'
 
-import { SVG } from '@svgdotjs/svg.js';
-import katex from 'katex';
+import { SVG } from '@svgdotjs/svg.js'
+import katex from 'katex'
 
 // only English is bundled; other languages are passed in as a function via the "hyphenate" option
-import { hyphenateSync as hyphenateEn } from "hyphen/en";
+import { hyphenateSync as hyphenateEn } from "hyphen/en"
 
 import { Length, type Vector } from '../../types.ts'
 import { fontSizes, standardSizes, cssVariables } from '../../latex/documentclasses/size.ts'

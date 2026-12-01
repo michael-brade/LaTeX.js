@@ -84,7 +84,10 @@ export class Length
     }
 
 
-    // compare this length to another length, return -1, 0, 1 if this is smaller, equal, greater
+    /**
+     * Compare this length to another length
+     * @returns -1, 0, 1 if this is smaller, equal, greater
+     */
     cmp(l: Length): number
     {
         if (this.#unit !== l.unit)
