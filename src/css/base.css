@@ -48,29 +48,45 @@
 }
 
 
+/* the vertical spacing of lists: LaTeX's \@listi, \@listii, \@listiii */
+
 .list {
-    --topsep: calc(0.8 * var(--size));
-    --parsep: calc(0.4 * var(--size));
-    --itemsep: calc(0.4 * var(--size));
+    --topsep: var(--topsepi);
+    --parsep: var(--parsepi);
+    --itemsep: var(--itemsepi);
     --leftmargin: var(--leftmargini);
 }
 
+/* \small and \footnotesize redefine \@listi; a list has the class of the font size at its start */
+.list.small {
+    --topsep: var(--topsepi-small);
+    --parsep: var(--parsepi-small);
+    --itemsep: var(--itemsepi-small);
+}
+
+.list.footnotesize {
+    --topsep: var(--topsepi-footnotesize);
+    --parsep: var(--parsepi-footnotesize);
+    --itemsep: var(--itemsepi-footnotesize);
+}
+
+/* the following rules are as specific as .list.small, so they have to come after it */
 .list .list {
-    --topsep: calc(0.4 * var(--size));
-    --parsep: calc(0.2 * var(--size));
-    --itemsep: var(--parsep);
+    --topsep: var(--topsepii);
+    --parsep: var(--parsepii);
+    --itemsep: var(--itemsepii);
     --leftmargin: var(--leftmarginii);
 }
 
 .list .list .list {
-    --topsep: calc(0.2 * var(--size));
-    --parsep: 0;
-    --itemsep: var(--topsep);
+    --topsep: var(--topsepiii);
+    --parsep: var(--parsepiii);
+    --itemsep: var(--itemsepiii);
     --leftmargin: var(--leftmarginiii);
 }
 
+/* \@listiv to \@listvi only set the margins and keep the vertical spacing of the third level */
 .list .list .list .list {
-    --topsep: 0;
     --leftmargin: var(--leftmarginiv);
 }
 

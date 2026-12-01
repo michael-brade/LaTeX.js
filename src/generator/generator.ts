@@ -16,7 +16,7 @@ import type { Length, Vector } from "../types.ts"
 
 import type { ElementKind } from "./elements.ts"
 
-export { Elements, isElementKind, type ElementKind } from "./elements.ts"
+export { Elements, isListElementKind, isElementKind, type ElementKind } from "./elements.ts"
 
 
 /**
