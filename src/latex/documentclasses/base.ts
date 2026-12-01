@@ -22,10 +22,6 @@ export class Base
     // TODO: do we even need the options property outside of the CTOR? DocumentInfo stores them as well
     protected readonly options: PackageOpts;
 
-    private titleFn: (() => void) | null = null;
-    private authorFn: (() => void) | null = null;
-    private dateFn: (() => void) | null = null;
-    private maketitleFn: (() => void) | null = null;
 
     constructor(generator: Generator, options?: PackageOpts)
     {
@@ -286,12 +282,6 @@ export class Base
         this.g._title = null;
         this.g._author = null;
         this.g._date = null;
-
-        // killing references so they can only run once
-        this.titleFn = null;
-        this.authorFn = null;
-        this.dateFn = null;
-        this.maketitleFn = null;
 
         return [ maketitle ];
     }
