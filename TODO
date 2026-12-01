@@ -45,9 +45,6 @@ console.log(report.results[0].messages);
 }
 
 
-- CSS: put font size definitions (tiny, scriptsize, ...) in custom properties
-  and reuse them instead of using the magic values
-
 - implement negative tests?
 
 

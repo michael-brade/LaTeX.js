@@ -331,19 +331,19 @@ html, .page, h1, h2, h3, h4,
  * that is the font size of the page around it - so use calc() on --size instead of rem      */
 
 .tiny {
-    font-size: calc(.5 * var(--size));
+    font-size: var(--tiny);
 }
 
 .scriptsize {
-    font-size: calc(.7 * var(--size));
+    font-size: var(--scriptsize);
 }
 
 .footnotesize {
-    font-size: calc(.82 * var(--size));
+    font-size: var(--footnotesize);
 }
 
 .small {
-    font-size: calc(.91 * var(--size));
+    font-size: var(--small);
 }
 
 .normalsize {
@@ -351,23 +351,23 @@ html, .page, h1, h2, h3, h4,
 }
 
 .large {
-    font-size: calc(1.2 * var(--size));
+    font-size: var(--large);
 }
 
 .Large {
-    font-size: calc(1.4 * var(--size));
+    font-size: var(--Large);
 }
 
 .LARGE {
-    font-size: calc(1.7 * var(--size));
+    font-size: var(--LARGE);
 }
 
 .huge {
-    font-size: calc(2 * var(--size));
+    font-size: var(--huge);
 }
 
 .Huge {
-    font-size: calc(2.5 * var(--size));
+    font-size: var(--Huge);
 }
 
 
@@ -389,11 +389,11 @@ h1, h2, h3, h4 {
 }
 
 .title {
-    font-size: calc(1.7 * var(--size));  /* LARGE */
+    font-size: var(--LARGE);
 }
 
 .author, .date {
-    font-size: calc(1.2 * var(--size));  /* large */
+    font-size: var(--large);
 }
 
 
