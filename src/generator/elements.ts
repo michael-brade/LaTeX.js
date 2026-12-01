@@ -1,4 +1,4 @@
-/**
+/*
  * The generic kinds of elements that can be created with Generator.create(). Each concrete generator
  * maps every kind to its output format (e.g. HtmlElements).
  *
@@ -12,6 +12,13 @@
  * Import Elements from generator.ts, which re-exports it. This module should be kept free of imports
  * so that it can't become part of an import cycle.
  */
+
+const listKinds = [
+    "list", "unorderedList", "orderedList", "descriptionList",
+    "quote", "quotation", "verse"
+] as const
+
+
 const kinds = [
     // generic elements
     "inline", "block",
@@ -23,9 +30,8 @@ const kinds = [
     "par", "linebreak",
 
     // lists
-    "list", "unorderedList", "orderedList", "descriptionList",
+    ...listKinds,
     "listitem", "itemlabel", "term", "description",
-    "quote", "quotation", "verse",
 
     // title, abstract
     "titlepage", "title", "author", "date", "abstract",
@@ -33,6 +39,10 @@ const kinds = [
     // verbatim
     "verb", "verbatim",
 ] as const
+
+
+const elementKinds = new Set<string>(kinds);
+const listElementKinds = new Set<string>(listKinds);
 
 
 export type ElementKind = typeof kinds[number]
@@ -43,5 +53,10 @@ export const Elements: { readonly [K in ElementKind]: K } =
 
 export function isElementKind(kind: unknown): kind is ElementKind
 {
-    return Object.hasOwn(Elements, kind as PropertyKey)
+    return typeof kind === "string" && elementKinds.has(kind)
+}
+
+export function isListElementKind(kind: unknown): kind is ElementKind
+{
+    return typeof kind === "string" && listElementKinds.has(kind)
 }

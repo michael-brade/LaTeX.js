@@ -61,7 +61,7 @@
         // this is to protect the .git directory
         {
             "source": "${localWorkspaceFolder}/.git",
-            "target": "/source/.git",
+            "target": "/workspaces/LaTeX.js/.git",
             "type": "bind,readonly"
         },
 

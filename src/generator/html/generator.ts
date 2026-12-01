@@ -1,29 +1,18 @@
-import { Generator, Elements, isElementKind, type ElementKind } from '../generator.ts';
-import { HtmlElements, HtmlFactories, type HtmlElementFactory } from './elements.ts';
+import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
+import { HtmlElements, HtmlFactories, isBlockLevel, type HtmlElementFactory } from './elements.ts'
 
-import type { HtmlOptions, Hyphenator } from '../../options.ts';
-import type { CurrentLabel } from '../references.ts';
-import type { MarginPar } from '../floats.ts';
+import type { HtmlOptions, Hyphenator } from '../../options.ts'
+import type { CurrentLabel } from '../references.ts'
+import type { MarginPar } from '../floats.ts'
 
-import { SVG } from '@svgdotjs/svg.js';
-import katex from 'katex';
+import { SVG } from '@svgdotjs/svg.js'
+import katex from 'katex'
 
 // only English is bundled; other languages are passed in as a function via the "hyphenate" option
-import { hyphenateSync as hyphenateEn } from "hyphen/en";
+import { hyphenateSync as hyphenateEn } from "hyphen/en"
 
-import { Length, type Vector } from '../../types.ts';
-
-
-// the CSS classes of the LaTeX font sizes
-const fontSizes = new Set([
-    "tiny", "scriptsize", "footnotesize", "small", "normalsize", "large", "Large", "LARGE", "huge", "Huge"
-]);
-
-function isBlockLevel(el: HTMLElement): boolean
-{
-    const blockRegex = /^(address|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|pre|table|ul|dd|dt|frameset|li|tbody|td|tfoot|th|thead|tr|html)$/i;
-    return blockRegex.test(el.nodeName);
-}
+import { Length, type Vector } from '../../types.ts'
+import { fontSizes, standardSizes, cssVariables } from '../../latex/documentclasses/size.ts'
 
 
 
@@ -169,6 +158,10 @@ export class HtmlGenerator extends Generator<Node>
 
         el.appendChild(createStyleSheet(url("css/katex.css")));
 
+        // the font sizes and lengths of the size option (10pt, 11pt, 12pt)
+        // when using a non-standard size, 10pt is used as base
+        el.appendChild(createStyleSheet(url(`css/size${this.sizeOption.standard}.css`)));
+
         // the stylesheets of the documentclass and the packages
         for (const style of this.macroManager.stylesheets())
             el.appendChild(createStyleSheet(url(style)));
@@ -220,8 +213,21 @@ export class HtmlGenerator extends Generator<Node>
     /* write the TeX lengths and page geometry to the DOM */
     applyLengthsAndGeometryToDom(el: HTMLElement): void
     {
-        // root font size
-        el.style.setProperty('--size', this.length("@@size").value);
+        // the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.):
+        // all of them for other sizes than 10pt, 11pt and 12pt, and the lengths set with \setlength in the preamble
+        const defaults = cssVariables(standardSizes[this.sizeOption.standard]);
+        defaults.set("parskip", 0);     // base.css
+
+        const values = new Map<string, Length>();
+        for (const [ name, pt ] of cssVariables(this.sizeOption.size))
+            values.set(name, this.hasLength(name) ? this.length(name) : new Length(this, pt, "pt"));
+        values.set("parskip", this.length("parskip"));
+
+        for (const [ name, value ] of values) {
+            const standard = new Length(this, defaults.get(name)!, "pt");
+            if (value.unit !== standard.unit || value.cmp(standard) !== 0)
+                el.style.setProperty("--" + name, value.value);
+        }
 
         ///// calculate page geometry
         //
@@ -252,7 +258,7 @@ export class HtmlGenerator extends Generator<Node>
             el.style.setProperty('--marginparwidth', "0px");
         }
 
-        // set the rest of the lengths (TODO: write all defined lengths to CSS, for each group)
+        // set the rest of the lengths
         el.style.setProperty('--marginparsep', this.length('marginparsep').value);
         el.style.setProperty('--marginparpush', this.length('marginparpush').value);
     }
@@ -286,8 +292,11 @@ export class HtmlGenerator extends Generator<Node>
         // like in LaTeX, the font size at the end of a paragraph determines the line spacing of the
         // whole paragraph -> put that font size on the paragraph so that this will be the paragraph's
         // line spacing
+        //
+        // the vertical spacing of a list depends on the font size at its start (\small and \footnotesize
+        // redefine \@listi)
         const size = this.fontSize();
-        if (size && kind === Elements.par)
+        if (size && (kind === Elements.par || isListElementKind(kind)))
             classes = size + " " + classes;
 
         const el = this.createElement(HtmlElements[kind], children, classes);
@@ -306,6 +315,7 @@ export class HtmlGenerator extends Generator<Node>
         if (outerSize === size)
             return;
 
+        // the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
         const hasSize = (node: Node) => node instanceof window.Element &&
             (node.getAttribute("class") ?? "").split(" ").some(c => fontSizes.has(c));
 

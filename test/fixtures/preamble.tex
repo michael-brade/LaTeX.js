@@ -57,11 +57,196 @@ Here is a small abstract.
 <div class="date">2026</div>
 <span class="vspace" style="margin-bottom:1.5em"></span>
 </div>
-<div class="list center">
+<div class="list small center">
 <span class="bf small">Abstract</span>
 </div>
-<div class="list quotation">
+<div class="list quotation small">
 <p class="small"><span class="small">Here is a small abstract.</span></p>
 </div>
+</div>
+.
+
+
+#
+the font sizes and lengths of an 11pt document are those of size11.clo
+.
+\documentclass[11pt]{article}
+\begin{document}
+Normal text has the paragraph indent of the size option.\bigskip
+
+{\small small} {\footnotesize footnotesize} {\scriptsize scriptsize} {\tiny tiny}
+{\large large} {\Large Large} {\LARGE LARGE} {\huge huge} {\Huge Huge}
+
+\begin{itemize}
+    \item first level
+        \begin{itemize}
+            \item second level
+                \begin{itemize}
+                    \item third level
+                    \item third level again
+                \end{itemize}
+            \item second level again
+        \end{itemize}
+    \item first level again
+\end{itemize}
+
+\small
+\begin{itemize}
+    \item a list that starts in small text has less space around it
+    \item and between its items
+\end{itemize}
+\end{document}
+.
+<div class="body">
+<p>Normal text has the paragraph indent of the size option.<span class="vspace-inline bigskip"></span></p>
+<p><span class="small">small</span>​ <span class="footnotesize">footnotesize</span>​ <span class="scriptsize">scriptsize</span>​ <span class="tiny">tiny</span>​ <span class="large">large</span>​ <span class="Large">Large</span>​ <span class="LARGE">LARGE</span>​ <span class="huge">huge</span>​ <span class="Huge">Huge</span></p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap">•</span></span>
+<p>ﬁrst level</p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap"><span class="rm bf up">–</span></span></span>
+<p>second level</p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap">∗</span></span>
+<p>third level</p>
+</li>
+<li>
+<span class="itemlabel"><span class="hbox llap">∗</span></span>
+<p>third level again</p>
+</li>
+</ul>
+</li>
+<li>
+<span class="itemlabel"><span class="hbox llap"><span class="rm bf up">–</span></span></span>
+<p>second level again</p>
+</li>
+</ul>
+</li>
+<li>
+<span class="itemlabel"><span class="hbox llap">•</span></span>
+<p>ﬁrst level again</p>
+</li>
+</ul>
+<ul class="list small">
+<li>
+<span class="itemlabel small"><span class="hbox llap">•</span></span>
+<p class="small"><span class="small">a list that starts in small text has less space around it</span></p>
+</li>
+<li>
+<span class="itemlabel small"><span class="hbox llap">•</span></span>
+<p class="small"><span class="small">and between its items</span></p>
+</li>
+</ul>
+</div>
+.
+
+
+#
+the font sizes and lengths of a 12pt document are those of size12.clo, where \Huge is \huge
+.
+\documentclass[12pt]{article}
+\begin{document}
+Normal text has the paragraph indent of the size option.\bigskip
+
+{\small small} {\footnotesize footnotesize} {\scriptsize scriptsize} {\tiny tiny}
+{\large large} {\Large Large} {\LARGE LARGE} {\huge huge} {\Huge Huge}
+
+\begin{itemize}
+    \item first level
+        \begin{itemize}
+            \item second level
+                \begin{itemize}
+                    \item third level
+                    \item third level again
+                \end{itemize}
+            \item second level again
+        \end{itemize}
+    \item first level again
+\end{itemize}
+
+\small
+\begin{itemize}
+    \item a list that starts in small text has less space around it
+    \item and between its items
+\end{itemize}
+\end{document}
+.
+<div class="body">
+<p>Normal text has the paragraph indent of the size option.<span class="vspace-inline bigskip"></span></p>
+<p><span class="small">small</span>​ <span class="footnotesize">footnotesize</span>​ <span class="scriptsize">scriptsize</span>​ <span class="tiny">tiny</span>​ <span class="large">large</span>​ <span class="Large">Large</span>​ <span class="LARGE">LARGE</span>​ <span class="huge">huge</span>​ <span class="Huge">Huge</span></p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap">•</span></span>
+<p>ﬁrst level</p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap"><span class="rm bf up">–</span></span></span>
+<p>second level</p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap">∗</span></span>
+<p>third level</p>
+</li>
+<li>
+<span class="itemlabel"><span class="hbox llap">∗</span></span>
+<p>third level again</p>
+</li>
+</ul>
+</li>
+<li>
+<span class="itemlabel"><span class="hbox llap"><span class="rm bf up">–</span></span></span>
+<p>second level again</p>
+</li>
+</ul>
+</li>
+<li>
+<span class="itemlabel"><span class="hbox llap">•</span></span>
+<p>ﬁrst level again</p>
+</li>
+</ul>
+<ul class="list small">
+<li>
+<span class="itemlabel small"><span class="hbox llap">•</span></span>
+<p class="small"><span class="small">a list that starts in small text has less space around it</span></p>
+</li>
+<li>
+<span class="itemlabel small"><span class="hbox llap">•</span></span>
+<p class="small"><span class="small">and between its items</span></p>
+</li>
+</ul>
+</div>
+.
+
+
+#
+lengths set with setlength in the preamble apply to the whole document
+.
+\documentclass{article}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\leftmargini}{50pt}
+\setlength{\labelsep}{15pt}
+\setlength{\bigskipamount}{30pt}
+\begin{document}
+A paragraph without indent.\bigskip
+
+Another paragraph with a parskip of 6pt before it.
+\begin{itemize}
+    \item an item with a larger left margin and label separation
+\end{itemize}
+\end{document}
+.
+<div class="body">
+<p>A paragraph without indent.<span class="vspace-inline bigskip"></span></p>
+<p>Another paragraph with a parskip of 6pt before it.</p>
+<ul class="list">
+<li>
+<span class="itemlabel"><span class="hbox llap">•</span></span>
+<p>an item with a larger left margin and label separation</p>
+</li>
+</ul>
 </div>
 .

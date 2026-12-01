@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta charset="UTF-8">
+    <meta http-equiv="content-language" content="en">
+
+    <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+
+    <base href="../../dist/">
+
+    <script src="latex.umd.cjs"></script>
+
+    <title>LaTeX.js Embedding Test</title>
+</head>
+
+<body>
+    <h1>Embedding LaTeX</h1>
+
+    <!-- the document is embedded in this element, and only this element gets the lengths of the document -->
+    <div id="latex"></div>
+
+    <script>
+        var text = String.raw`
+            \documentclass[14pt]{article}
+            \setlength{\parindent}{30pt}
+            \begin{document}
+                \noindent a\bigskip
+
+                b
+            \begin{itemize}\item c\end{itemize}
+            \end{document}`
+
+        var generator = latexjs.parse(text, { generator: new latexjs.HtmlGenerator({ hyphenate: false }) })
+
+        var latex = document.getElementById("latex")
+
+        document.head.appendChild(generator.stylesAndScripts(""))
+        latex.appendChild(generator.domFragment())
+
+        generator.applyLengthsAndGeometryToDom(latex)
+    </script>
+</body>
+
+</html>

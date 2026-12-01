@@ -8,5 +8,9 @@
     "[latex]": {
         "files.trimTrailingWhitespace": false,
         "editor.formatOnSave": false
+    },
+
+    "files.associations": {
+        "*.yaml.sh": "yaml"
     }
 }
