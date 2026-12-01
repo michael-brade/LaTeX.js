@@ -6,13 +6,27 @@
 //
 // All lengths are in TeX points (1/72.27in), without stretch and shrink.
 
-import type { FontSizes } from "../../types.ts";
 import { size10 } from "./size10.ts"
 import { size11 } from "./size11.ts"
 import { size12 } from "./size12.ts"
 
+// LaTeX standard class font sizes
+const clsFontSizes = [
+    "tiny",
+    "scriptsize",
+    "footnotesize",
+    "small",
+    "normalsize",
+    "large",
+    "Large",
+    "LARGE",
+    "huge",
+    "Huge"
+] as const
 
-export type FontSize = (typeof FontSizes)[number];
+export type FontSize = (typeof clsFontSizes)[number];
+export const fontSizes = new Set<string>(clsFontSizes);
+
 
 // the vertical spacing of a list: \topsep, \parsep, \itemsep
 export interface ListSpacing
@@ -33,7 +47,8 @@ export interface SizeOption
     medskipamount: number
     bigskipamount: number
 
-    // \@listi, \@listii, \@listiii; \@listiv to \@listvi only set the margins
+    // array of \@listi, \@listii, \@listiii;
+    // \@listiv to \@listvi only set the margins
     lists: [ ListSpacing, ListSpacing, ListSpacing ]
 
     // \@listi as redefined by \small and \footnotesize

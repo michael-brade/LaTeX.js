@@ -1,19 +1,5 @@
 import { Core } from "./generator/core.ts"
 
-// LaTeX font sizes
-export const FontSizes = [
-    "tiny",
-    "scriptsize",
-    "footnotesize",
-    "small",
-    "normalsize",
-    "large",
-    "Large",
-    "LARGE",
-    "huge",
-    "Huge"
-] as const
-
 
 // all units in TeX sp
 const unitsSp = new Map<string, number>([
