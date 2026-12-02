@@ -8,7 +8,7 @@
     let g = options.generator;
     let m = g.macroManager;
     g.setErrorFn(error);
-    g.setLocationFn(location);
+    g.setRangeFn(range);
 }
 
 // Note: this grammar is stateful. Predicates and actions change the state of the generator (groups,

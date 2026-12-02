@@ -66,13 +66,13 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 
         continue(): void
         {
-            this._continue = this.location().end.offset;
+            this._continue = this.offset();
         }
 
         break(): void
         {
             // only record the break if it came from a position AFTER the continue
-            if (this._continue !== false && this.location().end.offset > this._continue)
+            if (this._continue !== false && this.offset() > this._continue)
                 this._continue = false;
         }
 

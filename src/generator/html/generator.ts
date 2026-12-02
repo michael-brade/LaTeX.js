@@ -272,7 +272,7 @@ export class HtmlGenerator extends Generator<Node>
 
         // if continue then do not add parindent or parskip, we are not supposed to start a new paragraph;
         // only a paragraph can continue: inline elements are created before the paragraph they end up in
-        if (kind === Elements.par && this._continue && this.location().end.offset > this._continue) {
+        if (kind === Elements.par && this._continue && this.offset() > this._continue) {
             classes += " continue";
             this.break();
         }

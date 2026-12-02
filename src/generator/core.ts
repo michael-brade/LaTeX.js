@@ -1,6 +1,11 @@
-import type { LocationRange } from "../parser/latex-parser.pegjs"
-
 import type { Options } from "../options.ts"
+
+
+/** a range in the source: offsets of its start and end (what peggy's range() returns) */
+export interface SourceRange {
+    start: number
+    end: number
+}
 
 
 /**
@@ -74,17 +79,22 @@ export abstract class Core
     }
 
 
-    _locationFn = (): LocationRange => {
-        this.error("location function not set!");
+    //// source position
+
+    // set by the parser to its range(): the source range of the action currently executing; much cheaper
+    // than peggy's location(), which also computes lines and columns
+    _rangeFn = (): SourceRange => {
+        this.error("range function not set!");
     }
 
-    public setLocationFn(fn: () => LocationRange): void
+    public setRangeFn(fn: () => SourceRange): void
     {
-        this._locationFn = fn;
+        this._rangeFn = fn;
     }
 
-    public location(): LocationRange
+    // the source offset up to which the parser has consumed input for the current action
+    public offset(): number
     {
-        return this._locationFn();
+        return this._rangeFn().end;
     }
 }
