@@ -49,12 +49,18 @@ export interface ParsedArgs {
  *  - format: latex.ltx, then the documentclass, then the packages, in load order
  *  - custom: the CustomMacros given in the options; they override the format
  *  - document: definitions made in the document (\newcommand etc.); they override everything
+ *
+ * The layers are kept for clarity and for replacing a whole layer; lookups use #resolved, the layers
+ * overlaid in that order, which is updated whenever a layer changes.
  */
 export class MacroManager
 {
     #format = new Map<string, MacroDef>();
     #custom = new Map<string, MacroDef>();
     #document = new Map<string, MacroDef>();
+
+    // the effective definitions: #format overlaid by #custom overlaid by #document
+    #resolved = new Map<string, MacroDef>();
 
     // the classes loaded into the format layer, for their stylesheets
     #loaded = new Array<MacroPackageClass>();
@@ -81,6 +87,7 @@ export class MacroManager
         this.#format.clear()
         this.#custom.clear()
         this.#document.clear()
+        this.#resolved.clear()
         this.#loaded.length = 0
         this.#curArgs.clear()
     }
@@ -182,17 +189,25 @@ export class MacroManager
         if (layer === this.#format)
             this.#loaded.push(PkgClass)
 
+        this.#resolve()
         return true
+    }
+
+
+    // recompute the effective definitions from the layers; packages are loaded rarely, so this is cheap
+    #resolve(): void
+    {
+        this.#resolved = new Map([...this.#format, ...this.#custom, ...this.#document])
     }
 
 
 
     //// macros
 
-    // look up a macro: document-local definitions first, then the custom macros, then the format
+    // look up a macro's effective definition
     #lookup(macro: string): MacroDef | undefined
     {
-        return this.#document.get(macro) ?? this.#custom.get(macro) ?? this.#format.get(macro)
+        return this.#resolved.get(macro)
     }
 
     #macroMeta(name: string): MacroMeta | undefined
@@ -221,7 +236,9 @@ export class MacroManager
     // define a macro in the document (\newcommand etc.): it overrides the packages and the custom macros
     define(name: string, fn: MacroFn, meta: MacroMeta = { mode: "H" }): void
     {
-        this.#document.set(name, { fn, meta })
+        const def = { fn, meta }
+        this.#document.set(name, def)
+        this.#resolved.set(name, def)       // the document layer always wins
     }
 
 
@@ -239,6 +256,12 @@ export class MacroManager
             this.#document.set(name, def)
         else
             this.#document.delete(name)
+
+        const effective = def ?? this.#custom.get(name) ?? this.#format.get(name)
+        if (effective)
+            this.#resolved.set(name, effective)
+        else
+            this.#resolved.delete(name)
     }
 
     // is the macro defined with LaTeX source as its body (\newcommand etc.)?
@@ -253,7 +276,8 @@ export class MacroManager
     isHmode(macro: string): boolean
     {
         // H-mode is the default without a declaration
-        return this.#macroMeta(macro)?.mode === 'H' || !this.#macroMeta(macro);
+        const meta = this.#macroMeta(macro)
+        return !meta || meta.mode === 'H';
     }
 
     isVmode(macro: string): boolean
