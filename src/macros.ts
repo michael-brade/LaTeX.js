@@ -34,6 +34,8 @@ export type MandatoryArgType =
     | "m"    // A macro reference name (e.g., \macro)
     | "cs"   // A macro name, with or without {}: {\macro} or \macro
     | "r"    // Raw argument: the unparsed source of a {} group without comments, or of a single token
+    | "rb"   // Raw body: [source, mode], the source like "r", and its mode: "V" (vertical material) if it
+             // contains a paragraph break outside of groups, "H" otherwise
     | "l"    // Length dimension expression wrapped in {}
     | "cl"   // Coordinate system layout or TeX length specification
     | "n"    // Numerical value expression evaluating to an integer
@@ -70,6 +72,12 @@ export interface MacroMeta
 {
     mode: MacroMode;
     args?: MacroArgs;
+
+    /**
+     * The macro is defined in the document with LaTeX source as its body (\newcommand etc.): its output
+     * comes from the parser. Its mode is determined when the macro is used.
+     */
+    expansion?: boolean;
 }
 
 

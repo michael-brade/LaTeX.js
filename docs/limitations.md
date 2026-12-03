@@ -9,8 +9,8 @@
 - because of the limitations when parsing <TeX/> as a context-free grammar (see [below](#parsing-tex)), native <latex/> packages
   cannot be parsed and loaded. Instead, the macros those packages (and documentclasses) provide have to be implemented in
   JavaScript.
-- every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently unsupported; this
-  will be fixed by an intermediate AST.
+- every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently
+  unsupported; this also applies to the macros defined in the document, see [below](#parsing-tex).
 
 
 ## ... due to HTML and CSS
@@ -75,9 +75,33 @@ I therefore take a slightly different approach:
 - First, I don't care about <TeX/>, but only <latex/>, and most <latex/> documents do not use <TeX/> syntax, or `\def` in
   particular. Therefore, this parser assumes standard <latex/> syntax and catcodes.
 
-- Second, for now there is no way of defining macros in the document (there is no `\def` or `\newcommand`), only
-  expanding macros is supported. So if a new <latex/> macro is needed, reimplement it in JavaScript directly, thus
-  circumventing the problem altogether, see [Custom Macros](extending.md#custom-macros).
+- Second, macros can be defined in the document with `\newcommand`, `\renewcommand`, and `\providecommand`, but not
+  with `\def`, and there is no `\newenvironment` yet. Anything more complicated has to be implemented in JavaScript.
+
+
+### Macros defined in the document
+
+A macro that was defined with `\newcommand` is expanded by substituting the source of its arguments for the parameters
+in its body, and then parsing the result on its own, with a nested run of the parser. <TeX/> instead puts the tokens of
+the expansion back in front of the remaining input. Most documents won't notice the difference, but that means for
+<latex/>.js:
+
+- The expansion has to be complete. Groups and environments must be balanced in the body, so one macro cannot open a
+  group or an environment that another one closes (`\newcommand\bq{\begin{quote}}`). And a macro at the end of a body
+  cannot take its arguments from the text that follows the expansion (`\newcommand\strong{\textbf}` with
+  `\strong{text}`).
+
+- A macro is either horizontal or vertical material. If its body begins with a vertical-mode macro or environment
+  (like `\section` or `\begin{quote}`), or contains a paragraph break outside of groups, the macro is a sequence of
+  paragraphs: it ends the paragraph it is used in, and the text after it starts a new one. Otherwise, the macro is part
+  of the paragraph it is used in.
+
+- Macros that the parser handles itself cannot be used to build other syntax: for instance, a macro that expands to
+  `\item`, to `\begin` without its `\end`, or to `\verb`.
+
+- The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
+  `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,
+  `\thesection`, `\labelitemi`), but not by those.
 
 
 ### Expansion and Execution

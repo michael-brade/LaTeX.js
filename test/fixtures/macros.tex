@@ -84,3 +84,208 @@ some text \echoOGO{again} [ % test
 <p>more​ in a new paragraph.</p>
 </div>
 .
+
+\newcommand without arguments
+.
+\newcommand{\name}{Michael}
+\newcommand\greeting{Hello, \name!}
+\greeting{} And \name\ again; a space after \name is skipped.
+.
+<div class="body">
+<p>Hello, Michael!​ And Michael​ again; a space after Michaelis skipped.</p>
+</div>
+.
+
+\newcommand with arguments
+.
+\newcommand{\hello}[1]{Hello, \textbf{#1}!}
+\newcommand*{\swap}[2]{#2 #1}
+\hello{World} \swap{one}{two} \swap ab \hello{\swap{nested}{macros}}
+.
+<div class="body">
+<p>Hello, <span class="bf">World</span>! two one b a Hello, <span class="bf">macros nested</span>!</p>
+</div>
+.
+
+\newcommand with an optional argument and spaces and comments
+.
+\newcommand{\range}[
+   2%
+][0]{[#1, #2]}
+\range{5}
+\range[% this removes the spaces
+   1%
+   ]{5}
+\range[%
+  {[}]{]}
+\range[
+]{5}
+.
+<div class="body">
+<p>[0, 5] [1, 5] [[, ]] [ , 5]</p>
+</div>
+.
+
+parameters next to macros and letters, and escaped characters
+.
+\newcommand\ital[1]{\itshape#1}
+\newcommand\wrap[2]{#1#2}
+\newcommand\pct[1]{#1\% \#1}
+{\ital{italic}} {\wrap{\bfseries}{bold}} \pct{100} \wrap{a\}b}{ % a comment }
+c}
+.
+<div class="body">
+<p><span class="it">italic</span>​ <span class="bf">bold</span>​ 100% #1 a}b c</p>
+</div>
+.
+
+comments in a definition and in the arguments are dropped, as in TeX
+.
+\newcommand\pair[2]{(#1,% #3 is no parameter in a comment, and } does not end the body
+    #2)}
+\pair{a% } does not end the argument
+}{b}
+.
+<div class="body">
+<p>(a,b)</p>
+</div>
+.
+
+a comment before an empty line in a definition does not remove the paragraph break
+.
+\newcommand\pars{one paragraph%
+
+another paragraph}
+\pars
+.
+<div class="body">
+<p>one paragraph</p>
+<p>another paragraph</p>
+</div>
+.
+
+declarations in a macro stay in effect, its body is not a group
+.
+\newcommand\important{\bfseries}
+normal {\important bold} normal \important bold
+
+still bold
+.
+<div class="body">
+<p>normal <span class="bf">bold</span>​ normal <span class="bf">bold</span></p>
+<p><span class="bf">still bold</span></p>
+</div>
+.
+
+a macro definition ends with its group
+.
+\newcommand\x{outer}
+{\renewcommand\x{inner}\x} \x
+\begin{quote}
+    \renewcommand\x{quote}
+    \newcommand\y{local}
+    \x\ \y
+\end{quote}
+\x \providecommand\x{ignored}\providecommand\y{provided} \x\ \y
+.
+<div class="body">
+<p>inner​ outer</p>
+<div class="list quote">
+<p>quote​ local</p>
+</div>
+<p class="continue">outer outer​ provided</p>
+</div>
+.
+
+macros with vertical material
+.
+\newcommand{\note}[1]{%
+    \begin{quote}
+        \textbf{Note:} #1
+    \end{quote}
+}
+\newcommand\two{first paragraph
+
+second paragraph}
+Before.
+\note{Take care.}
+After.
+
+\two
+.
+<div class="body">
+<p>Before.</p>
+<div class="list quote">
+<p><span class="bf">Note:</span> Take care.</p>
+</div>
+<p class="continue">After.</p>
+<p>ﬁrst paragraph</p>
+<p>second paragraph</p>
+</div>
+.
+
+a paragraph break outside of groups makes a macro vertical material
+.
+\newcommand\one{first\par second}
+\newcommand\two{{one
+
+line} and more}
+\newcommand\three{a control space\
+
+ends the line}
+A \one B \two{} C \three D
+.
+<div class="body">
+<p>A</p>
+<p>ﬁrst</p>
+<p>second</p>
+<p>B one<br>line​ and more​ C</p>
+<p>a control space​ </p>
+<p>ends the line</p>
+<p>D</p>
+</div>
+.
+
+a macro may be defined before the macros it uses
+.
+\newcommand\outer{\inner{a}}
+\newcommand\inner[1]{\innermost{#1}{b}}
+\newcommand\innermost[2]{(#1, #2)}
+\outer
+.
+<div class="body">
+<p>(a, b)</p>
+</div>
+.
+
+\renewcommand of predefined macros
+.
+\documentclass{article}
+\renewcommand{\abstractname}{Summary}
+\renewcommand\labelitemi{\textasteriskcentered}
+\begin{document}
+\begin{abstract}
+Short.
+\end{abstract}
+\renewcommand\thesection{\Alph{section}}
+\section{First}
+Section \thesection.
+\begin{itemize}
+    \item item
+\end{itemize}
+\end{document}
+.
+<div class="body">
+<div class="list center">
+<span class="bf small">Summary</span></div>
+<div class="list quotation">
+<p class="small"><span class="small">Short.</span></p>
+</div>
+<h2 id="sec-1">A First</h2>
+<p>Section A.</p>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">∗</span></span><p>item</p>
+</li>
+</ul>
+</div>
+.

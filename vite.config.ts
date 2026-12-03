@@ -40,6 +40,7 @@ export default defineConfig(env => {
 
             peggy({
                 plugins: [ignoreInfiniteLoop],
+                allowedStartRules: ["latex", "fragment_h", "fragment_v"],
                 trace: false
             }),
 

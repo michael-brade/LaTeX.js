@@ -10,7 +10,7 @@ import builtin from "./latex/index.ts";
 
 
 /** a macro definition: the function, bound to its package instance, and the macro's metadata */
-interface MacroDef {
+export interface MacroDef {
     fn: MacroFn
     meta: MacroMeta
 }
@@ -222,6 +222,29 @@ export class MacroManager
     define(name: string, fn: MacroFn, meta: MacroMeta = { mode: "H" }): void
     {
         this.#document.set(name, { fn, meta })
+    }
+
+
+    // the definition of the macro that was made in the document, if there is one
+    documentDefinition(name: string): MacroDef | undefined
+    {
+        return this.#document.get(name)
+    }
+
+    // go back to an earlier state of the document's definition of a macro (at the end of a group):
+    // def is what documentDefinition() returned then
+    restore(name: string, def: MacroDef | undefined): void
+    {
+        if (def)
+            this.#document.set(name, def)
+        else
+            this.#document.delete(name)
+    }
+
+    // is the macro defined with LaTeX source as its body (\newcommand etc.)?
+    isExpansion(name: string): boolean
+    {
+        return !!this.#macroMeta(name)?.expansion
     }
 
 

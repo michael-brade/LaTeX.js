@@ -2,7 +2,7 @@ import { type Constructor } from "../util/mixin.ts"
 
 import { Core } from "./core.ts"
 import { MacroManager } from "../macro-manager.ts"
-import type { MacroFn } from "../macros.ts"
+import type { MacroFn, MacroMeta } from "../macros.ts"
 
 
 export function MacroManagement<TBase extends Constructor<Core>>(Base: TBase)
@@ -55,6 +55,10 @@ export function MacroManagement<TBase extends Constructor<Core>>(Base: TBase)
             if (!macroFn)
                 this.error(`no such macro: \\${name}`);
 
+            // the output of an expansion already has its attributes, the parser created it
+            if (this._manager.isExpansion(name))
+                addAttributes = false
+
             // a macro returns an array, or nothing if it only changes state
             return (macroFn(...args) ?? [])
                 // filter undefined/null elements
@@ -69,10 +73,11 @@ export function MacroManagement<TBase extends Constructor<Core>>(Base: TBase)
                 });
         }
 
-        // define a macro in the document (currently only without arguments); it overrides all packages
-        newcommand(name: string, func: MacroFn): void
+        // define a macro in the document with a function; it overrides all packages
+        // (for a macro with LaTeX source as its body see defineCommand())
+        newcommand(name: string, fn: MacroFn, meta?: MacroMeta): void
         {
-            this._manager.define(name, func);
+            this._manager.define(name, fn, meta)
         }
     }
 

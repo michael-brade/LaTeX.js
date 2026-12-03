@@ -1,6 +1,7 @@
 import { Core } from "./core.ts"
 import { MacroManagement } from "./macro-management.ts"
 import { Groups } from "./groups.ts"
+import { Expansion } from "./expansion.ts"
 import { Counters } from "./counters.ts"
 import { Lengths } from "./lengths.ts"
 import { Attributes } from "./attributes.ts"
@@ -42,10 +43,11 @@ export abstract class Generator<TNode = unknown> extends
     Attributes(
     Lengths(
     Counters(
+    Expansion(
     Groups(
     MacroManagement(
         Core
-    ))))))))))
+    )))))))))))
 {
     constructor(options: Options)
     {

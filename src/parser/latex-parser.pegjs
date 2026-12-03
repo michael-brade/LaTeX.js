@@ -9,6 +9,10 @@
     let m = g.macroManager;
     g.setErrorFn(error);
     g.setRangeFn(range);
+
+    // to expand macros that are defined in the document, the generator parses their body with a nested run
+    // of this parser (peg$parse is this very function): see the fragment rules
+    g.setParseFn((source, startRule) => peg$parse(source, { ...options, generator: g, startRule }));
 }
 
 // Note: this grammar is stateful. Predicates and actions change the state of the generator (groups,
@@ -66,6 +70,34 @@ document =
         g.createDocument(pars);
         g.logUndefinedRefs();
         return g;
+    }
+
+
+
+// The expansion of a macro that is defined in the document (\newcommand etc.), as horizontal or as vertical
+// material: these are start rules for the nested parse of Generator.expand(). They return the output.
+//
+// A macro body is not a group, so declarations in it stay in effect after it; but groups have to be balanced.
+
+fragment_h =
+    & { g.startBalanced(); return true; }
+    p:paragraph_with_linebreak*
+    fragment_end
+    { return g.createFragment(p); }
+
+fragment_v =
+    & { g.startBalanced(); return true; }
+    skip_all_space
+    pars:paragraph*
+    skip_all_space
+    fragment_end
+    { return g.createFragment(pars); }
+
+fragment_end =
+    (EOF / &{ error(g.isBalanced() ? "illegal use of a macro or of a character" : "unexpected end of a group"); })
+    {
+        g.isBalanced() || error("groups need to be balanced!");
+        g.endBalanced();
     }
 
 
@@ -134,8 +166,8 @@ primitive "primitive" =
     / punctuation
     / quotes
     / left_br
-                                              // a right bracket is only allowed if we are in an open (unbalanced) group
-    / b:right_br                              & { return !g.isBalanced() } { return b; }
+                                              // a right bracket is only text where it cannot end an optional argument
+    / b:right_br                              & { return g.allowsRightBracket() } { return b; }
     / nbsp
     / ctrl_space
     / diacritic
@@ -285,7 +317,8 @@ macro_args =
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
       / &{ return m.nextArg("m") }    mg:(macro_group   / &{ m.argError("macro group argument expected") })     { m.addParsedArg(mg); }
       / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
-      / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
+      / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r[0]); }
+      / &{ return m.nextArg("rb") }   r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
       / &{ return m.nextArg("r?") }   r: raw_optarg?                                                            { m.addParsedArg(r); }
       / &{ return m.nextArg("u") }    u:(url_group      / &{ m.argError("url group argument expected") })       { m.addParsedArg(u); }
 
@@ -347,10 +380,17 @@ cs_arg          =   macro_group
 // source with balanced groups, without comments; braces that are escaped don't count
 raw_text        =   t:($[^{}\\%]+ / raw_token)*                 { return t.join(""); }
 
+// like raw_text, up to the first paragraph break: raw_par is tried at each token, so an end of line is a
+// token of its own
+raw_htext       =   t:(!raw_par @($[^{}\\%\n\r\u2028\u2029]+ / $nl / raw_token))*
+                    { return t.join(""); }
+
 // like raw_text, up to a closing bracket outside of groups
 raw_opt_text    =   t:($[^{}\\%\]]+ / raw_token)*               { return t.join(""); }
 
-raw_token       =   $("\\" .)
+// a backslash and the character after it - but not an end of line: after a backslash (a control space), it still
+// ends the line, so that raw_par sees an empty line after it
+raw_token       =   $("\\" (!nl .)?)
                   / raw_comment
                   / begin_group t:raw_text end_group            { return "{" + t + "}"; }
 
@@ -359,10 +399,18 @@ raw_token       =   $("\\" .)
 raw_comment     =   line_comment par:(&nl { return "\n"; })?
                     { return par ?? ""; }
 
-// {source}, or a single token like TeX's undelimited arguments: a macro or a character
-raw_arg         =   _ begin_group r:raw_text end_group          { return r; }
-                  / _ r:$("\\" (identifier / .))                { return r; }
-                  / _ r:$[^ \t\r\n{}%#]                         { return r; }
+// the beginning of a paragraph break: \par, or the end of a line or of a comment that is followed by an empty line
+raw_par         =   $(escape par)
+                  / $(nl sp* &nl)
+                  / line_comment &nl                            { return "\n"; }
+
+// {source}, or a single token like TeX's undelimited arguments: a macro or a character; returns [source, mode]:
+// the mode is "V" (vertical material) if the source contains a paragraph break outside of groups, "H" otherwise
+raw_arg         =   _ begin_group h:raw_htext v:(p:raw_par t:raw_text { return p + t; })? end_group
+                                                                { return [h + (v ?? ""), v ? "V" : "H"]; }
+                  / _ r:$(escape par)                           { return [r, "V"]; }
+                  / _ r:$("\\" (identifier / .))                { return [r, "H"]; }
+                  / _ r:$[^ \t\r\n{}%#]                         { return [r, "H"]; }
 
 // [source]
 raw_optarg      =   _ begin_optgroup r:raw_opt_text end_optgroup

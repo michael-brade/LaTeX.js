@@ -43,6 +43,9 @@ interface EnumItem
     text: unknown
 }
 
+/** the source of a macro body, and "V" if it contains a paragraph break outside of groups, "H" otherwise */
+type RawBody = [source: string, mode: "H" | "V"]
+
 /** a rectangle in picture coordinates */
 interface Rect
 {
@@ -172,6 +175,29 @@ export class LaTeX
 
     @Macro("HV")
     empty() {}
+
+
+    // definitions of macros in the document: \newcommand*{\name}[args][default]{definition}
+    //
+    // the star only forbids paragraph breaks in the arguments, it is ignored
+
+    @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
+    newcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, [body, mode]: RawBody)
+    {
+        this.g.defineCommand("new", name, nargs, optional, body, mode);
+    }
+
+    @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
+    renewcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, [body, mode]: RawBody)
+    {
+        this.g.defineCommand("renew", name, nargs, optional, body, mode);
+    }
+
+    @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
+    providecommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, [body, mode]: RawBody)
+    {
+        this.g.defineCommand("provide", name, nargs, optional, body, mode);
+    }
 
 
     TeX()
