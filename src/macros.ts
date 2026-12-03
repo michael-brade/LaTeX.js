@@ -25,7 +25,6 @@ export type MandatoryArgType =
     | "i"    // Strict identifier containing letters only, wrapped in {}
     | "ie"   // Strict identifier (s.o.) or empty group
     | "k"    // Key entry containing anything except = or ,
-    | "r"    // Raw text wrapped in {}, without parsing it as LaTeX
     | "csv"  // Comma-separated values list wrapped in {}
     | "u"    // Standard URL string conforming to RFC3986
     | "c"    // Color specification (name, float value, or float triplet)
@@ -33,6 +32,8 @@ export type MandatoryArgType =
     | "c-ssp"// Color_set spec_group
     | "c-spl"// Color_spec list_group
     | "m"    // A macro reference name (e.g., \macro)
+    | "cs"   // A macro name, with or without {}: {\macro} or \macro
+    | "r"    // Raw argument: the unparsed source of a {} group without comments, or of a single token
     | "l"    // Length dimension expression wrapped in {}
     | "cl"   // Coordinate system layout or TeX length specification
     | "n"    // Numerical value expression evaluating to an integer
@@ -56,6 +57,7 @@ export const OPT_ARGS = [
     , "cl?"  // Optional coordinate system layout or TeX length expression
     , "n?"   // Optional numerical expression evaluating to an integer
     , "v?"   // Optional vector layout coordinate pair notation
+    , "r?"   // Optional raw argument: the unparsed source in [] without comments
 ] as const
 
 export type OptionalArgType = typeof OPT_ARGS[number];

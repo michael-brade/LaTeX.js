@@ -161,3 +161,43 @@ See Section~\ref{test_label}.
 <p>See Section&nbsp;<a href="#sec-1">1</a>.</p>
 </div>
 .
+
+
+a space at the beginning of a label name is part of it
+.
+\section{First}\label{label}
+\section{Second}\label{ label}
+\ref{label} and \ref{ label}
+.
+<div class="body">
+<h2 id="sec-1">1 First</h2>
+<h2 id="sec-2">2 Second</h2>
+<p><a href="#sec-1">1</a> and <a href="#sec-2">2</a></p>
+</div>
+.
+
+
+a comment in a label name is dropped, and a closing brace in it does not end the name
+.
+\section{Section Name}
+\label{ a label % }
+        with a comment}
+This is Section~\ref{ a label with a comment}.
+.
+<div class="body">
+<h2 id="sec-1">1 Section Name</h2>
+<p>This is Section&nbsp;<a href="#sec-1">1</a>.</p>
+</div>
+.
+
+
+a label name can be a single character without braces
+.
+\section{Section Name}\label a
+See Section~\ref a.
+.
+<div class="body">
+<h2 id="sec-1">1 Section Name</h2>
+<p>See Section&nbsp;<a href="#sec-1">1</a>.</p>
+</div>
+.

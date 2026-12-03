@@ -274,7 +274,6 @@ macro_args =
       / &{ return m.nextArg("ie") }   i:(ide_group      / &{ m.argError("id or empty group arg expected") })    { m.addParsedArg(i); }
       / &{ return m.nextArg("i?") }   i: id_optgroup?                                                           { m.addParsedArg(i); }
       / &{ return m.nextArg("k") }    k:(key_group      / &{ m.argError("key group argument expected") })       { m.addParsedArg(k); }
-      / &{ return m.nextArg("r") }    r:(raw_group      / &{ m.argError("raw group argument expected") })       { m.addParsedArg(r); }
       / &{ return m.nextArg("k?") }   k: key_optgroup?                                                          { m.addParsedArg(k); }
       / &{ return m.nextArg("kv?") }  k: keyval_optgroup?                                                       { m.addParsedArg(k); }
       / &{ return m.nextArg("csv") }  v:(csv_group      / &{ m.argError("comma-sep. values group expected") })  { m.addParsedArg(v); }
@@ -285,6 +284,9 @@ macro_args =
       / &{ return m.nextArg("lg?") }  l: length_group?                                                          { m.addParsedArg(l); }
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
       / &{ return m.nextArg("m") }    mg:(macro_group   / &{ m.argError("macro group argument expected") })     { m.addParsedArg(mg); }
+      / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
+      / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
+      / &{ return m.nextArg("r?") }   r: raw_optarg?                                                            { m.addParsedArg(r); }
       / &{ return m.nextArg("u") }    u:(url_group      / &{ m.argError("url group argument expected") })       { m.addParsedArg(u); }
 
       / &{ return m.nextArg("c") }     c:(color_group          / &{ m.argError("color group expected") })       { m.addParsedArg(c); }
@@ -333,6 +335,39 @@ macro_group     =   _ begin_group _
                     _ end_group
                     { return id; }
 
+// {\identifier} or \identifier
+cs_arg          =   macro_group
+                  / _ escape id:identifier { return id; }
+
+
+// raw arguments: their source is not parsed, it is the result but without comments;
+// these are needed for the definitions of macros in the document and their arguments,
+// and for names like the ones of \label and \ref.
+
+// source with balanced groups, without comments; braces that are escaped don't count
+raw_text        =   t:($[^{}\\%]+ / raw_token)*                 { return t.join(""); }
+
+// like raw_text, up to a closing bracket outside of groups
+raw_opt_text    =   t:($[^{}\\%\]]+ / raw_token)*               { return t.join(""); }
+
+raw_token       =   $("\\" .)
+                  / raw_comment
+                  / begin_group t:raw_text end_group            { return "{" + t + "}"; }
+
+// a comment is dropped along with the end of its line and the spaces at the beginning of the next line;
+// but before an empty line, an end of line remains, so that the paragraph break remains as well
+raw_comment     =   line_comment par:(&nl { return "\n"; })?
+                    { return par ?? ""; }
+
+// {source}, or a single token like TeX's undelimited arguments: a macro or a character
+raw_arg         =   _ begin_group r:raw_text end_group          { return r; }
+                  / _ r:$("\\" (identifier / .))                { return r; }
+                  / _ r:$[^ \t\r\n{}%#]                         { return r; }
+
+// [source]
+raw_optarg      =   _ begin_optgroup r:raw_opt_text end_optgroup
+                    { return r; }
+
 // [identifier]
 id_optgroup     =   _ begin_optgroup _
                         id:identifier
@@ -350,19 +385,6 @@ key_optgroup    =   _ begin_optgroup _
                         k:key
                     _ end_optgroup
                     { return k; }
-
-// {raw text}
-raw_group       =   _ begin_group _
-                        r:raw_contents
-                    _ end_group
-                    { return r; }
-
-raw_contents    =   parts:(raw_chars / nested_raw_group)*
-                    { return parts.join(""); }
-
-raw_chars       =   $(![{}] .)+
-
-nested_raw_group =  $(begin_group raw_contents end_group)
 
 
 // [key-val list]  (key1=val1,key2=val2)
@@ -965,12 +987,14 @@ EOF             "EOF"       = !. / escape endinput
 
 /* space handling */
 
-// (single characters only, a multi-character literal would be tried at every whitespace)
+// single characters only, a multi-character literal would be tried at every whitespace
 nl              "newline"   = "\r" "\n"? / [\n\u2028\u2029]     { return undefined; }       // catcode 5 (windows, os x, linux, unicode)
 sp              "whitespace"= [ \t]                             { return undefined; }       // catcode 10
 
-comment         "comment"   = "%"  (!nl .)* (nl sp* / EOF)                                  // catcode 14, including the newline
-                            / comment_env                       { return undefined; }       //             and the comment environment
+// including the newline and spaces at the beginning of the next line
+line_comment    "comment"   = "%" (!nl .)* (nl sp* / EOF)       { return undefined; }       // catcode 14
+
+comment         "comment"   = (line_comment / comment_env)      { return undefined; }       // comment is a line_comment or the comment environment
 
 // skip spaces and comments, but never a paragraph break: if one starts here, nothing is skipped
 // (a break cannot start in the middle of a run of spaces and comments without starting at its beginning)

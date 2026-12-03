@@ -119,7 +119,6 @@ The rest of the list (array entries) declares the arguments:
 | `i?` | [ ] | optional id                          | letters only |  |
 |  `k` | { } | key                                  | anything but = and , | |
 | `k?` | [ ] | optional key                         | anything but = and , | |
-|  `r` | { } | raw text                             | text without parsing it as <latex/>, with balanced nested groups preserved | |
 |`csv` | { } | comma-separated values               || |
 |`csv?`| [ ] | optional comma-separated values      ||  |
 |`kv?` | [ ] | optional key-value list              ||  |
@@ -130,6 +129,9 @@ The rest of the list (array entries) declares the arguments:
 |`c-ssp`| { } | color set specification             ||  |
 |`c-spl`| { } | color specification list            ||  |
 |  `m` | { } | macro                                | `\macro` | |
+| `cs` |     | macro name                           | `\macro`, with or without braces | |
+|  `r` | { } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
+| `r?` | [ ] | optional raw argument                | the source without comments and without parsing it as <latex/> (a `]` only inside a group) | |
 |  `l` | { } | length                               ||  |
 |`lg?` | { } | optional length group                ||  |
 | `l?` | [ ] | optional length                      |||
