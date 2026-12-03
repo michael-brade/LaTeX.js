@@ -53,3 +53,9 @@ console.log(report.results[0].messages);
 
 - CMU fonts: where did I get the woff/CSS files from? install fonttools and
   fix the missing smcp feature registration for latn and DFLT in cmuntt
+
+
+- try to get rid of most parser macros and handle them all in latex.ltx:
+  begin, end, noindent, vspace, smallskip, medskip, bigskip...
+  make the parser modular, let it know the LaTeX syntax and noting else
+  packages should be able to define their own grammars for their macros
