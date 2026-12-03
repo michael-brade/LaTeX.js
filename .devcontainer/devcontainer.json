@@ -34,6 +34,8 @@
     "containerUser": "node",
     "containerEnv": { },
 
+    "postCreateCommand": "npx puppeteer browsers install",
+
     "customizations": {
         "vscode": {
             "extensions": [
