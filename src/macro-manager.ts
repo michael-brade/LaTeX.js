@@ -271,6 +271,12 @@ export class MacroManager
         return this.#macroMeta(macro)?.mode === 'P';
     }
 
+    // does the macro skip the spaces after it if a space comes right before it (argument type "sh")?
+    hasSpaceHack(macro: string): boolean
+    {
+        return this.#macroMeta(macro)?.args?.includes("sh") ?? false
+    }
+
 
     // macro arguments
 

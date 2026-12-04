@@ -42,6 +42,8 @@ export type MandatoryArgType =
     | "f"    // Float value expression computation
     | "v"    // Vector layout coordinate pair notation (float, float)
     | "is"   // Lexer directive to instruct the parser to ignore subsequent spaces
+    | "sh"   // Space hack (LaTeX's \@bsphack/\@esphack): if a space comes right before the macro, ignore the spaces
+             // after it, so that only one remains (e.g. \label)
     | "items"
     | "enumitems"
     | "X"

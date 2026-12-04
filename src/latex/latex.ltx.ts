@@ -239,8 +239,6 @@ export class LaTeX
 
     today()             { return [ todayFormat.format(new Date()) ]; }
 
-    newline()           { return [ this.g.create(Elements.linebreak) ]; }
-
     negthinspace()      { return [ this.g.create(Elements.inline, undefined, "negthinspace") ]; }
 
 
@@ -271,7 +269,7 @@ export class LaTeX
 
 
     @Macro("H")
-    @Args("g")
+    @Args("g", "sh")
     marginpar(txt: unknown) { return [ this.g.marginpar(txt) ]; }
 
 
@@ -588,6 +586,13 @@ export class LaTeX
     @Args("s", "l")
     hspace(_s: boolean, l: Length)  { return [ this.g.createHSpace(l) ]; }
 
+    // \unskip removes the space before it, \ignorespaces skips the spaces after it: the parser does both, see
+    // the rule unskip_macro and the argument type "is"
+    @Macro("HV") unskip() {}
+
+    @Macro("HV") @Args("is")
+    ignorespaces() {}
+
     // stretch     arg_group
     //
     // hfill           = \hspace{\fill}
@@ -598,7 +603,7 @@ export class LaTeX
     // label, ref
 
     @Macro("HV")
-    @Args("r")
+    @Args("r", "sh")
     label(label: string)    { this.g.setLabel(label); }
 
     @Macro("H")
@@ -818,7 +823,7 @@ export class LaTeX
     @Macro("HV") thicklines()   { this.g.setLength("@wholewidth", new Length(this.g, 0.8, "pt")); }
 
     @Macro("HV")
-    @Args("l")
+    @Args("l", "is")
     linethickness(l: Length)
     {
         if (l.unit !== "sp")
@@ -1472,10 +1477,10 @@ export class LaTeX
     pagestyle(_s: string) {}
 
 
-    @Macro("HV") @Args("n?")
+    @Macro("HV") @Args("n?", "sh")
     linebreak(_o?: number) {}
 
-    @Macro("HV") @Args("n?")
+    @Macro("HV") @Args("n?", "sh")
     nolinebreak(_o?: number) {}
 
     @Macro("HV") fussy() {}
@@ -1483,15 +1488,15 @@ export class LaTeX
 
     // these make no sense without pagebreaks
 
-    @Macro("HV") @Args("n?")
+    @Macro("HV") @Args("n?", "sh")
     pagebreak(_o?: number) {}
 
-    @Macro("HV") @Args("n?")
+    @Macro("HV") @Args("n?", "sh")
     nopagebreak(_o?: number) {}
 
     @Macro("HV") samepage() {}
 
-    @Macro("HV") @Args("s", "l")
+    @Macro("HV") @Args("s", "l", "sh")
     enlargethispage(_s: boolean, _l: Length) {}
 
     @Macro("HV") newpage() {}
@@ -1501,6 +1506,17 @@ export class LaTeX
 
     @Macro("HV") @Args("i")
     thispagestyle(_s: string) {}
+
+    // there is no index, glossary and bibliography yet; like \label, these have the space hack
+
+    @Macro("HV") @Args("r", "sh")
+    index(_entry: string) {}
+
+    @Macro("HV") @Args("r", "sh")
+    glossary(_entry: string) {}
+
+    @Macro("HV") @Args("r", "sh")
+    nocite(_keys: string) {}
 }
 
 

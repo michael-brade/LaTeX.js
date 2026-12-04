@@ -147,7 +147,7 @@ export class XColor
 
     // {name/expression} or [model-list]{color spec list}
     @Macro('HV')
-    @Args([["c-ml?", "c-spl"], ["c"]])
+    @Args([["c-ml?", "c-spl"], ["c"]], "is")      // like in LaTeX, \color ignores the spaces after it
     public color(...args: any[]): void
     {
         if (args.length === 1)
