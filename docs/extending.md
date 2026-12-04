@@ -104,51 +104,51 @@ The first array entry of `args[<macro name>]` declares the macro type:
 
 The rest of the list (array entries) declares the arguments:
 
-| arg  | delimiters | meaning                       | content | output |
-| ---- | --- |--------------------------------------|------|-----|
-| `s`  |     | optional star                        |||
+|  arg  | delimiters | meaning                        | content | output |
+| ----- | ---- |--------------------------------------|---------|--------|
+| `s`   |      | optional star                        |||
 |||||
-|  `g` | { } | <latex/> code group (possibly long)     | TeX allows `\endgraf`, but not `\par`... so allow `\par` as well | |
-| `hg` | { } | restricted horizontal mode material  |||
-| `o?` | [ ] | optional arg                         | <latex/> code |  |
+|  `g`  | \{ } | <latex/> code group (possibly long)  | TeX allows `\endgraf`, but not `\par`... so allow `\par` as well | |
+| `hg`  | \{ } | restricted horizontal mode material  |||
+| `o?`  |  [ ] | optional arg                         | <latex/> code |  |
 |||||
-|  `h` |     | restricted horizontal mode material  ||  |
+|  `h`  |      | restricted horizontal mode material  ||  |
 |||||
-|  `i` | { } | id                                   | letters only |  |
-| `ie` | { } | id or empty                          | letters only, or nothing |  |
-| `i?` | [ ] | optional id                          | letters only |  |
-|  `k` | { } | key                                  | anything but = and , | |
-| `k?` | [ ] | optional key                         | anything but = and , | |
-|`csv` | { } | comma-separated values               || |
-|`csv?`| [ ] | optional comma-separated values      ||  |
-|`kv?` | [ ] | optional key-value list              ||  |
-|  `u` | { } | url                                  | a URL as specified by RFC3986 |  |
-|  `c` | { } | color specification                  | *name* or *float* or *float,float,float* |  |
-|`c-ml`| { } | color model list                     ||  |
-|`c-ml?`| [ ] | optional color model list           ||  |
-|`c-ssp`| { } | color set specification             ||  |
-|`c-spl`| { } | color specification list            ||  |
-|  `m` | { } | macro                                | `\macro` | |
-| `cs` |     | macro name                           | `\macro`, with or without braces | |
-|  `r` | { } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
-| `rb` | { } | raw body                             | like `r`, with its mode: `[source, mode]`, where `mode` is `V` (vertical material) if the source contains a paragraph break (`\par` or an empty line) outside of groups, and `H` otherwise | |
-| `r?` | [ ] | optional raw argument                | the source without comments and without parsing it as <latex/> (a `]` only inside a group) | |
-|  `l` | { } | length                               ||  |
-|`lg?` | { } | optional length group                ||  |
-| `l?` | [ ] | optional length                      |||
-| `cl` | { } | coordinate/length                    | `<float>` or TeX length |  |
-|`cl?` | [ ] | optional coordinate/length           ||  |
-|  `n` | { } | num expression                       ||  |
-| `n?` | [ ] | optional num expression              ||  |
-|  `f` | { } | float expression                     ||  |
-|  `v` | ( ) | vector, a pair of coordinates        | (float/length, float/length) |
-| `v?` |     | optional vector                      |||
+|  `i`  | \{ } | id                                   | letters only |  |
+| `ie`  | \{ } | id or empty                          | letters only, or nothing |  |
+| `i?`  |  [ ] | optional id                          | letters only |  |
+|  `k`  | \{ } | key                                  | anything but = and , | |
+| `k?`  |  [ ] | optional key                         | anything but = and , | |
+|`csv`  | \{ } | comma-separated values               || |
+|`csv?` |  [ ] | optional comma-separated values      ||  |
+|`kv?`  |  [ ] | optional key-value list              ||  |
+|  `u`  | \{ } | url                                  | a URL as specified by RFC3986 |  |
+|  `c`  | \{ } | color specification                  | *name* or *float* or *float,float,float* |  |
+|`c-ml` | \{ } | color model list                     ||  |
+|`c-ml?`| [ ]  | optional color model list            ||  |
+|`c-ssp`| \{ } | color set specification              ||  |
+|`c-spl`| \{ } | color specification list             ||  |
+|  `m`  | \{ } | macro                                | `\macro` | |
+| `cs`  |      | macro name                           | `\macro`, with or without braces | |
+|  `r`  | \{ } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
+| `rb`  | \{ } | raw body                             | like `r`, with its mode: `[source, mode]`, where `mode` is `V` (vertical material) if the source contains a paragraph break (`\par` or an empty line) outside of groups, and `H` otherwise | |
+| `r?`  | [ ]  | optional raw argument                | the source without comments and without parsing it as <latex/> (a `]` only inside a group) | |
+|  `l`  | \{ } | length                               ||  |
+|`lg?`  | \{ } | optional length group                ||  |
+| `l?`  | [ ]  | optional length                      |||
+| `cl`  | \{ } | coordinate/length                    | `<float>` or TeX length |  |
+|`cl?`  | [ ]  | optional coordinate/length           ||  |
+|  `n`  | \{ } | num expression                       ||  |
+| `n?`  | [ ]  | optional num expression              ||  |
+|  `f`  | \{ } | float expression                     ||  |
+|  `v`  | ( )  | vector, a pair of coordinates        | (float/length, float/length) |
+| `v?`  |      | optional vector                      |||
 |||||
-| `items` |  | the items of a list                  | `\item` ... | |
-|`enumitems`| | the items of an enumeration         | `\item` ... | |
+| `items` |  | the items of a list                    | `\item` ... | |
+|`enumitems`| | the items of an enumeration           | `\item` ... | |
 |||||
-| `is` |     | ignore (following) spaces            |||
-|  `X` |     | execute the macro now with the arguments parsed so far |||
+| `is`  |     | ignore (following) spaces             |||
+|  `X`  |     | execute the macro now with the arguments parsed so far |||
 
 So, in the following example, the macro `\title` would be a horizontal-vertical-mode macro that takes one mandatory
 TeX-group argument:
