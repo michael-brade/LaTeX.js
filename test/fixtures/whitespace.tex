@@ -113,6 +113,18 @@ text {\unskip} text, text {\ignorespaces} text,
 .
 
 
+\unskip removes only the last space: after a brace, a blank is a new space, a comment is nothing
+.
+x { \unskip}y, {a } \unskip b, x {
+\unskip}y, x {%
+\unskip}y.
+.
+<div class="body">
+<p>x y, a b, x y, xy.</p>
+</div>
+.
+
+
 
 a space is added after macros that take arguments
 .

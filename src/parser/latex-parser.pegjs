@@ -1106,39 +1106,52 @@ EOF             "EOF"       = !. / escape endinput
 
 /* space handling */
 
-// single characters only, a multi-character literal would be tried at every whitespace
-nl              "newline"   = "\r" "\n"? / [\n\u2028\u2029]     { return undefined; }       // catcode 5 (windows, os x, linux, unicode)
-sp              "whitespace"= [ \t]                             { return undefined; }       // catcode 10
+nl              "newline"   = "\r\n" / [\r\n\u2028\u2029]                                   // catcode 5 (windows, os x, linux, unicode)
+sp              "whitespace"= [ \t]                                                         // catcode 10
 
 // including the newline and spaces at the beginning of the next line
-line_comment    "comment"   = "%" (!nl .)* (nl sp* / EOF)       { return undefined; }       // catcode 14
+line_comment    "comment"   = "%" (!nl .)* (nl sp* / EOF)                                   // catcode 14
 
-comment         "comment"   = (line_comment / comment_env)      { return undefined; }       // comment is a line_comment or the comment environment
+comment         "comment"   = (line_comment / comment_env)                                  // comment is a line_comment or the comment environment
 
 // What TeX's input processor makes of blanks and ends of line depends on its state, see texState():
 //  - in state M, a blank or an end of line is a space token,
 //  - in state N, an end of line (an empty line) is \par,
 //  - all other blanks and ends of line are skipped, like comments.
 // The character is matched first, so that the state is only computed where it matters.
-space_token         "space" = c:$(sp / nl)  &{ return texState(offset() - c.length) === "M"; }
+space_token         "space" = sp            &{ return texState(offset() - 1) === "M"; }
+                            / c:$nl         &{ return texState(offset() - c.length) === "M"; }
 par_token "paragraph break" = c:$nl         &{ return texState(offset() - c.length) === "N"; }
                             / escape par
 skipped            "spaces" = sp            &{ return texState(offset() - 1) !== "M"; }
                             / c:$nl         &{ return texState(offset() - c.length) === "S"; }
                             / comment
 
-// skip spaces and comments, but never a paragraph break (like TeX skips spaces, e.g. before an argument)
-skip_space      "spaces"    = (space_token / skipped)*          { return undefined; }
-skip_all_space  "spaces"    = (nl / sp / comment)*              { return undefined; }
+// skip spaces and comments, but never a paragraph break (like TeX skips spaces, e.g. before an argument);
+// this is space_token? skipped*, since after a space token and after anything skipped, the state is S or N
+skip_space      "spaces"    = (sp
+                            / c:$nl         &{ return texState(offset() - c.length) !== "N"; }
+                            / comment)*                         { return undefined; }
+skip_all_space  "spaces"    = (sp / nl / comment)*              { return undefined; }
+
+// blanks, ends of line and comments up to the end of the input, where they end the paragraph and are no space;
+// but only with an end of line or a comment: a blank right before the end is a space, since Generator.expand()
+// turns the trailing blanks and end of line of an expansion in horizontal mode into one blank
+trailing_space              = sp* (nl / comment) skip_all_space EOF
 
 // a space token that is output, and the blanks that are skipped after it; but nothing at a paragraph break,
 // before \\ and \unskip, which remove the space before them, and at the end of the paragraph or document
-space           "spaces"    = &space_token
-                              !break
-                              !linebreak
-                              !unskip_macro
-                              !(skip_all_space (end_doc / escape (is_vmode / is_vmode_env)))
-                              space_token skip_space            { lastSpace = range().end; return g.brsp; }
+space           "spaces"    = !trailing_space
+                              space_token
+                              skip_space
+                              !(
+                                  par_token
+                              / linebreak_core
+                              / unskip_macro_core
+                              / end_doc
+                              / escape (is_vmode / is_vmode_env)
+                              )
+                              { lastSpace = range().end; return g.brsp; }
 
 // a backslash at the end of a line is a control space as well (\^^M); the next line starts in state N
 ctrl_space  "control space" = escape (sp / nl) skip_space       { lastSpace = range().end; return g.brsp; }  // latex.ltx, line 540
@@ -1149,14 +1162,15 @@ nbsp        "non-brk space" = "~"                               { lastSpace = ra
 // the lookahead rejects everything else at once - this rule is tried at every space in the document
 break     "paragraph break" = &[ \t\n\r\u2028\u2029%\\]
                               (
-                                // \par or an empty line, with the space token before it and everything skipped after it
-                                space_token? skipped* par_token (par_token / skipped)*
-                                // the end of the input, where an end of line or a comment is no space either
-                              / sp* (nl / comment) skip_all_space EOF
+                                // \par or empty lines, with the spaces and comments around them
+                                skip_space (par_token skip_space)+
+                                // the end of the input
+                              / trailing_space
                               )                                 { return true; }
 
 // \\ and \newline remove the space before them (\unskip) and skip the spaces after them (\ignorespaces)
-linebreak       "linebreak" = _ escape
+linebreak       "linebreak" = _ l:linebreak_core { return l; }
+linebreak_core              = escape
                               l:(
                                   "\\" _ '*'? _
                                   l:(begin_optgroup _
@@ -1166,13 +1180,16 @@ linebreak       "linebreak" = _ escape
                                 / "newline" !char _             { return null; }
                               )
                               {
-                                  if (l) return g.createBreakSpace(l);
-                                  else   return g.create(Elements.linebreak);
+                                return l ? g.createBreakSpace(l)
+                                         : g.create(Elements.linebreak);
                               }
 
+
 // the macros that remove the space before them like \unskip, also across the beginning or end of a group
-// (\\ and \newline are handled by linebreak)
-unskip_macro                = _ (begin_group / end_group)*
+// (\\ and \newline are handled by linebreak); after a brace, a comment is skipped, but a blank is a space token of
+// its own, and then \unskip removes that one instead
+unskip_macro                = _ unskip_macro_core
+unskip_macro_core           = ((begin_group / end_group) skipped*)*
                               escape ("put" / "unskip") !char
 
 
