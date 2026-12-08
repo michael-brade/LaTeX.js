@@ -1,31 +1,31 @@
 # Limitations
 
-- I don't create an intermediate AST yet, so <TeX/>'s conditional expressions are impossible
-- deprecated macros, or macros that are not supposed to be used in <latex/>, won't even exist in <latex/>.js.
-  Examples include: `eqnarray`, the old <latex/> 2.09 font macros `\it`, `\sl`, etc. Also missing are most of the plain<TeX/> macros.
+- Deprecated macros, or macros that are not supposed to be used in <latex/>, won't even exist in <latex/>.js.
+  Examples include: `eqnarray`, the old <latex/> 2.09 font macros `\it`, `\sl`, etc.
   See also [`l2tabuen.pdf`](https://mirrors.ctan.org/info/l2tabu/english/l2tabuen.pdf).
-- incorrect but legal markup in <latex/> won't produce the same result in <latex/>.js - like when using `\raggedleft` in the
-  middle of a paragraph; but the <latex/>.js result should be intuitively correct.
-- because of the limitations when parsing <TeX/> as a context-free grammar (see [below](#parsing-tex)), native <latex/> packages
-  cannot be parsed and loaded. Instead, the macros those packages (and documentclasses) provide have to be implemented in
-  JavaScript.
-- every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently
+- Because of the limitations when parsing <TeX/> as a context-free grammar (see [below](#parsing-tex)), native <latex/>
+  packages cannot be parsed and loaded. Instead, the macros those packages (and documentclasses) provide have to be
+  implemented in JavaScript.
+- Every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently
   unsupported; this also applies to the macros defined in the document, see [below](#parsing-tex).
+- This is a <latex/> implementation, so most of the plain<TeX/> macros are missing. Also, I don't create an intermediate
+  AST, so <TeX/>'s conditional expressions would be really hard to implement.
 
 
 ## ... due to HTML and CSS
 
 There are some limitations that could theoretically be fixed with (a lot) more effort:
 
-- <TeX/> boxes have a height and a depth, the depth being 0 if the box doesn't contain text that needs it. CSS boxes don't know
-  about depth, they only have a height. HTML text in a box does have a baseline, but it *always* adds the space under the baseline.
-  This causes little visual differences compared to <latex/>.
+- <TeX/> boxes have a height and a depth, the depth being 0 if the box doesn't contain text that needs it. CSS boxes
+  don't know about depth, they only have a height. HTML text in a box does have a baseline, but it *always* adds the
+  space under the baseline. This causes little visual differences compared to <latex/>.
 
 
 The following features in <latex/> just cannot be translated to HTML, not even when using JavaScript:
 
-- <TeX/> removes any whitespace from the beginning and end of a line, even consecutive ones that would be printed in the middle
-  of a line, like `\ ` or `~` or ^^0020. This is not possible in HTML (yet - maybe it will be with CSS4).
+- <TeX/> removes any whitespace from the beginning and end of a line when breaking a line right before or after it, even
+  consecutive ones that would be printed in the middle of a line, like `\ ` or `~` or ^^0020. This is not possible in
+  HTML (yet - maybe it will be with CSS4).
 - horizontal glue, like `\hfill` in a paragraph of text, is not possible
 - vertical glue makes no sense in HTML, and is impossible to emulate, except in boxes with fixed height
 - `\vspace{}` with a negative value in horizontal mode, i.e. in the middle of a paragraph of text, is not possible
