@@ -148,6 +148,7 @@ The rest of the list (array entries) declares the arguments:
 |`enumitems`| | the items of an enumeration           | `\item` ... | |
 |||||
 | `is`  |     | ignore (following) spaces             |||
+| `sh`  |     | space hack: if a space comes right before the macro, ignore the spaces after it so that only one remains |||
 |  `X`  |     | execute the macro now with the arguments parsed so far |||
 
 So, in the following example, the macro `\title` would be a horizontal-vertical-mode macro that takes one mandatory

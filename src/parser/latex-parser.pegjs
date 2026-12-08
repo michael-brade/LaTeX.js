@@ -15,21 +15,26 @@
     g.setParseFn((source, startRule) => peg$parse(source, { ...options, generator: g, startRule }));
 
 
-    // TeX's input processor (TeXbook, chapter 8) is in one of three states: N at the beginning of a line, M in the
-    // middle of a line, and S while it skips blanks. In state M, a blank or an end of line is a space token, and the
-    // state becomes S; in state S, an end of line is dropped, and in state N it is \par (an empty line); the next
-    // line starts in state N. A control word or a control space is followed by state S, any other character by M.
+    // TeX's input processor (TeXbook, chapter 8) is in one of three states:
+    //  - N at the beginning of a line; here EOL produces \par (an empty line), spaces are ignored;
+    //    every new line starts in state N
+    //  - M in the middle of a line; here a space or EOL produces a space token, and the state becomes S
+    //  - S while it skips blanks; here spaces and EOLs are ignored
+    // In any state: A control word or control space is followed by state S, any other non-space character
+    // (or control symbol) by state M.
     //
     // The state at a position only depends on the line up to it, so it is computed from the input when needed,
-    // rather than kept along: that way, it is right no matter how often the parser backtracks. The expansion of a
-    // macro (start rules fragment_*) continues a line, so it starts in state M.
+    // rather than kept along: that way, it is right no matter how often the parser backtracks.
+
+    // The expansion of a macro (start rules fragment_*) continues a line, so it starts in state M.
     const startState = options.startRule?.startsWith("fragment_") ? "M" : "N";
 
     // the same position is asked for repeatedly by the alternatives of the rules, so remember the last answer
     let statePos = -1;
     let stateAt;
 
-    function texState(pos) {
+    function texState(pos)
+    {
         if (pos === statePos)
             return stateAt;
 
@@ -58,7 +63,8 @@
 
     // does a control word (\name) end at position i? With an even number of backslashes before the letters, these
     // are linebreaks (\\) and the letters are text.
-    function endsWithControlWord(i) {
+    function endsWithControlWord(i)
+    {
         let j = i;
         while (j > 0 && /[a-z]/i.test(input[j - 1]))
             --j;
@@ -72,7 +78,7 @@
 
 
     // LaTeX's space hack (\@bsphack/\@esphack): macros like \label skip the spaces after them if a space comes before
-    // them, so that there is only one. This is the position right after the last space that was output.
+    // them to prevent double spaces. This holds the position right after the last space that was output.
     let lastSpace = -1;
 }
 
@@ -262,11 +268,11 @@ hv_macro =
 
 // macros that only work in horizontal mode (include \leavevmode)
 hmode_macro =
-    sb:("" { return lastSpace === offset(); })  // is there a space right before the macro? (for the space hack)
+    sb:("" { return lastSpace === offset(); })  // is there a space right before the macro?
     escape
     h:(
       name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "H"); } r:macro_call
-      // the space hack (\@bsphack/\@esphack, argument type "sh"): skip the spaces after the macro
+      // the space hack: skip the spaces after the macro
       (&{ return sb && m.hasSpaceHack(name); } skip_space)?
       // a macro without output between two spaces leaves both, like in TeX - so the second must not collapse
       s:(&{ return sb && r == undefined; } @space)?
@@ -1146,10 +1152,10 @@ space           "spaces"    = !trailing_space
                               skip_space
                               !(
                                   par_token
-                              / linebreak_core
-                              / unskip_macro_core
-                              / end_doc
-                              / escape (is_vmode / is_vmode_env)
+                                / linebreak_core
+                                / unskip_macro_core
+                                / end_doc
+                                / escape (is_vmode / is_vmode_env)
                               )
                               { lastSpace = range().end; return g.brsp; }
 
@@ -1185,11 +1191,10 @@ linebreak_core              = escape
                               }
 
 
-// the macros that remove the space before them like \unskip, also across the beginning or end of a group
-// (\\ and \newline are handled by linebreak); after a brace, a comment is skipped, but a blank is a space token of
-// its own, and then \unskip removes that one instead
+// macros that remove the space(s) before them (\put and \unskip), also across the beginning or end of a group
+// (\\ and \newline are handled by linebreak above)
 unskip_macro                = _ unskip_macro_core
-unskip_macro_core           = ((begin_group / end_group) skipped*)*
+unskip_macro_core           = ((begin_group / end_group) skipped*)*   // walk through any spaces and braces
                               escape ("put" / "unskip") !char
 
 
