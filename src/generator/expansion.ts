@@ -43,7 +43,7 @@ const MAX_EXPANSION_DEPTH = 100
 
 // macros that are handled by the parser and are not in the macro table
 const PARSER_MACROS = new Set([
-    "begin", "end", "noindent", "vspace", "smallskip", "medskip", "bigskip", "the", "showthe", "message",
+    "begin", "end", "noindent", "newline", "vspace", "smallskip", "medskip", "bigskip", "the", "showthe", "message",
     "verb", "symbol", "char", "value", "real", "endinput"
 ])
 
@@ -293,8 +293,9 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             if (this._expansions.length >= MAX_EXPANSION_DEPTH)
                 this.error(`\\${name}: too many nested expansions (recursive macro?)`)
 
-            // An end of line at the end of the source is just a space, like the one that follows it in a
-            // file - at the end of the input, the parser would take it for a paragraph break.
+            // An end of line at the end of the source is just a space, like the one that follows it in a file - at the
+            // end of the input, the parser would take it for a paragraph break; a single blank stays a space there (see
+            // trailing_space in the grammar).
             if (mode === "H")
                 source = source.replace(/[ \t\r\n]+$/, " ")
 

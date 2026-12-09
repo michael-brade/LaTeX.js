@@ -73,7 +73,9 @@ A class may also declare `static symbols`, a <[Map]<[string], [string]>> from ma
 becomes a macro without arguments that produces that string.
 
 A macro of type `H` or `V` (see below) returns an array of nodes and strings; a string becomes text with the current
-font attributes. A macro that doesn't create output, e.g. one of type `HV`, returns nothing.
+font attributes. A macro that doesn't create output, e.g. one of type `HV`, returns nothing. Like in <latex/>, the
+spaces on both sides of such a macro remain, e.g. in `a \setcounter{c}{1} b`; declare the argument type `is` or `sh`
+(see below) to skip the spaces after it.
 
 If you are going to define custom macros in an external file and you want to use that with the CLI, you will have to
 name the file just like the class, or you will have to default export it. The web component loads its `macros` as an
@@ -110,6 +112,7 @@ The rest of the list (array entries) declares the arguments:
 |||||
 |  `g`  | \{ } | <latex/> code group (possibly long)  | TeX allows `\endgraf`, but not `\par`... so allow `\par` as well | |
 | `hg`  | \{ } | restricted horizontal mode material  |||
+|`hg-is`| \{ } | restricted horizontal mode material without the spaces at its start (only in `\frame` right now) |||
 | `o?`  |  [ ] | optional arg                         | <latex/> code |  |
 |||||
 |  `h`  |      | restricted horizontal mode material  ||  |
@@ -148,6 +151,7 @@ The rest of the list (array entries) declares the arguments:
 |`enumitems`| | the items of an enumeration           | `\item` ... | |
 |||||
 | `is`  |     | ignore (following) spaces             |||
+| `sh`  |     | space hack: if a space comes right before the macro, ignore the spaces after it so that only one remains |||
 |  `X`  |     | execute the macro now with the arguments parsed so far |||
 
 So, in the following example, the macro `\title` would be a horizontal-vertical-mode macro that takes one mandatory
@@ -165,7 +169,7 @@ the argument is parsed with it; the second one closes the group again.
 
 Instead of an argument type, an entry can also be an array of alternative argument lists. The parser chooses the list
 whose first argument matches the next character in the source: `[` for an optional argument, `{` for a mandatory one.
-For instance, `xcolor` declares `\color` as `['HV', [['c-ml?', 'c-spl'], ['c']]]`.
+For instance, `xcolor` declares `\color` as `['HV', [['c-ml?', 'c-spl'], ['c']], 'is']`.
 
 ### Environments
 

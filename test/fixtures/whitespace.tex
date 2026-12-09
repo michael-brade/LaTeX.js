@@ -67,9 +67,11 @@ first line \newline
 .
 
 
-!
 \mbox: restricted horizontal mode and linebreaks and paragraphs
 .
+\documentclass{article}
+\usepackage{echo}
+\begin{document}
 x\mbox{
 one \gobbleO space,
 two \gobbleO[] spaces,
@@ -92,51 +94,65 @@ a
 
 
 space at the beginning and two at the end } .
+\end{document}
 .
 <div class="body">
-<p>x<span class="hbox"><span>​ one space, two ​ spaces, two ​ spaces, no whitespace, one space, one space, one space, xxxxx</span></span>x</p>
-<p><span class="hbox"><span> there is a space at the beginning and two at the end </span></span> .</p>
+<p>x<span class="hbox"><span>​ one space, two ​ spaces, two ​ spaces, no whitespace, onespace, one space, one space, xxxxx</span></span>x</p>
+<p><span class="hbox"><span>​ there is a space at the beginning and two at the end </span></span> .</p>
 </div>
 .
 
 
-!
 \unskip breaks out of groups, \ignorespaces does not
 .
 text {\unskip} text, text {\ignorespaces} text,
 .
 <div class="body">
-<p>text text, text  text</p>
+<p>text​ text, text ​ text,</p>
+</div>
+.
+
+
+\unskip removes only the last space: after a brace, a blank is a new space, a comment is nothing
+.
+x { \unskip}y, {a } \unskip b, x {
+\unskip}y, x {%
+\unskip}y.
+.
+<div class="body">
+<p>x y, a b, x y, xy.</p>
 </div>
 .
 
 
 
-!
 a space is added after macros that take arguments
 .
-% TODO: add a brsp after ] and }
+\documentclass{article}
+\usepackage{echo}
+\begin{document}
 one \gobbleO space,
 two \gobbleO[] spaces,
 two \gobbleO{} spaces,
 two \echoOGO{} spaces,
 two \echoO[] spaces.
+\end{document}
 .
 <div class="body">
-<p>one space, two ​ spaces, two ​ spaces.</p>
+<p>one space, two ​ spaces, two ​ spaces, two ++ spaces, two -- spaces.</p>
 </div>
 .
 
 
 
-!
 space hack to prevent multiple spaces
 .
-x \pagebreak x \nopagebreak x \vspace{1mm} x \label{hi} x \marginpar{test} x \index{something} x \glossary{word} x \nocite x \enlargethispage x
+x \pagebreak x \nopagebreak x \vspace{1mm} x \label{hi} x \marginpar{test} x \index{something} x \glossary{word} x \nocite{key} x \enlargethispage{1cm} x
 .
 <div class="body">
-<p>x x x x x x x x x x</p>
+<p>x x x <span class="vspace-inline" style="margin-bottom:3.78px"></span>x x <span class="mpbaseline" id="marginref-1"></span>x x x x x</p>
 </div>
+<div class="margin-right"><div class="marginpar"><div id="1"><span class="mpbaseline"></span>test</div></div></div>
 .
 
 
@@ -324,5 +340,124 @@ xx
 .
 <div class="body">
 <p>xx ​ text​ text ​ text ​ ​ xx</p>
+</div>
+.
+
+
+an empty line ends the paragraph, also after a comment, a macro and the comment environment
+.
+text\empty
+ % a comment
+
+more text%
+
+x\begin{comment}
+this is a comment environment
+\end{comment}
+
+the end
+.
+<div class="body">
+<p>text</p>
+<p>more text</p>
+<p>x</p>
+<p>the end</p>
+</div>
+.
+
+
+\par and empty lines do nothing in restricted horizontal mode, but the space before them remains
+.
+\mbox{a\par b} \mbox{a\par
+b} \mbox{a%
+b} \mbox{a%
+
+b} \mbox{a\empty
+
+b} \mbox{a
+
+b} \mbox{a \newline b}
+.
+<div class="body">
+<p>
+<span class="hbox"><span>ab</span></span> <span class="hbox"><span>ab</span></span> <span class="hbox"><span>ab</span></span> <span class="hbox"><span>ab</span></span> <span class="hbox"><span>ab</span></span> <span class="hbox"><span>a b</span></span> <span class="hbox"><span>ab</span></span>
+</p>
+</div>
+.
+
+
+blanks after a control space are skipped, and so are those at the beginning of the line after a \ at its end
+.
+a\
+   b, a\ 
+  b, a \  b, a\ \ b.
+.
+<div class="body">
+<p>a​ b, a​ b, a ​ b, a​ ​ b.</p>
+</div>
+.
+
+
+the space hack only skips the spaces after a macro if a space comes before it
+.
+x\label{a} y, x \label{b}y, x \label{c} y, x \label{d}
+y.
+.
+<div class="body">
+<p>x y, x y, x y, x y.</p>
+</div>
+.
+
+
+a space at the start of a group stays, also after macros without output
+.
+x\mbox{ y},
+x\mbox{\setlength{\unitlength}{1cm} y},
+x\mbox{\setlength{\unitlength}{1cm}%
+  \setlength{\unitlength}{1cm} y},
+  x\mbox{\setlength{\unitlength}{1cm}y}
+.
+<div class="body">
+<p>x<span class="hbox"><span>​ y</span></span>
+, x<span class="hbox"><span>​ y</span></span>
+, x<span class="hbox"><span>​ y</span></span>
+, x<span class="hbox"><span>y</span></span>
+</p>
+</div>
+.
+
+
+a space at the start of the group argument of \frame is skipped
+.
+x\frame{ y },
+x\frame{
+  \setlength{\unitlength}{1cm}
+  y},
+x\frame{%
+  \setlength{\unitlength}{1cm}%
+  y}.
+.
+<div class="body">
+<p>x<span class="hbox pframe" style="border-width:0.531px">y </span>
+, x<span class="hbox pframe" style="border-width:0.531px">​ y</span>
+, x<span class="hbox pframe" style="border-width:0.531px">y</span>.
+</p>
+</div>
+.
+
+
+no space at the end of a paragraph or of the document
+.
+\documentclass{article}
+\begin{document}
+text 
+
+more text
+% comment
+\end{document}
+.
+<div class="body">
+<p>text</p>
+<p>more text</p>
 </div>
 .

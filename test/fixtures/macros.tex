@@ -164,6 +164,21 @@ another paragraph}
 </div>
 .
 
+a blank or an end of line at the end of a body is a space, a comment is not
+.
+\newcommand\withblank{x }
+\newcommand\witheol{x
+}
+\newcommand\withcomment{x%
+}
+\newcommand\withparam[1]{#1 }
+\withblank y, \witheol y, \withcomment y, \withparam{x}y.
+.
+<div class="body">
+<p>x y, x y, xy, x y.</p>
+</div>
+.
+
 declarations in a macro stay in effect, its body is not a group
 .
 \newcommand\important{\bfseries}

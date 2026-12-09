@@ -21,6 +21,7 @@ export type ArgType =
 export type MandatoryArgType =
     | "g"    // <latex/> code group (possibly long, allows \par)
     | "hg"   // Restricted horizontal mode material enclosed in {}
+    | "hg-is"// Like "hg", but skipping the spaces at the start of the group
     | "h"    // Restricted horizontal mode material without explicit delimiters
     | "i"    // Strict identifier containing letters only, wrapped in {}
     | "ie"   // Strict identifier (s.o.) or empty group
@@ -42,6 +43,8 @@ export type MandatoryArgType =
     | "f"    // Float value expression computation
     | "v"    // Vector layout coordinate pair notation (float, float)
     | "is"   // Lexer directive to instruct the parser to ignore subsequent spaces
+    | "sh"   // Space hack (LaTeX's \@bsphack/\@esphack): if a space comes right before the macro, ignore the spaces
+             // after it, so that only one remains (e.g. \label)
     | "items"
     | "enumitems"
     | "X"
