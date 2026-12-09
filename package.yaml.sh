@@ -70,11 +70,17 @@ scripts:
     #  - typescript (7) and @typescript/old (6, a dependency of @typescript/typescript6) both have
     #    a "tsc" bin, and npm may link either one; make sure node_modules/.bin/tsc is TypeScript 7
     #    (also used by vite-plugin-checker during vite build).
-    #  - The website's playground loads the css/, fonts/ and js/ folders of the build from /latexjs/:
-    #    link them into docs/public/ here
+    #  - doclinks: see below
     prepare: >-
         patch-package &&
         ln -sf ../typescript/bin/tsc node_modules/.bin/tsc &&
+        npm run doclinks
+        ;
+
+    # The website's playground loads the css/, fonts/ and js/ folders of the build from /latexjs/:
+    # link them into docs/public/latexjs/ (git-ignored). Also run by devdocs and docs, so a fresh
+    # checkout without npm install still gets them.
+    doclinks: >-
         mkdirp docs/public/latexjs &&
         ln -sfn ../../../dist/css ../../../dist/fonts ../../../dist/js docs/public/latexjs/
         ;
@@ -129,13 +135,14 @@ scripts:
 
     # docs/website and playground
 
-    devdocs: vitepress dev docs;
+    devdocs: npm run doclinks && vitepress dev docs;
 
     # builds the website into the gh-pages worktree website/ and commits it there (doesn't push);
     # vitepress empties its outDir, so the worktree's .git file is moved away during the build
     # and always moved back, even if the build fails
     docs: >-
         npm run build &&
+        npm run doclinks &&
         { [ -d website ] || { git worktree prune && git worktree add website gh-pages; }; } &&
         mv website/.git .website.git &&
         ( vitepress build docs; status=$?; mv .website.git website/.git; exit $status ) &&

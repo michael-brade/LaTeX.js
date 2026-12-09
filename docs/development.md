@@ -37,6 +37,7 @@ npm run typecheck    # tsc for src/, test/, and docs/ (including the .vue files)
 npm test             # vitest run --project unit: all tests except the integration tests
 npm run testc        # vitest run --coverage --project unit, report in test/coverage/; needs `npm run build`, not devbuild: source maps
 npm run test-int     # integration tests: npm pack tarball installed into consumer projects (needs a build, network)
+npm run doclinks     # link dist/{css,fonts,js} into docs/public/latexjs/ for the website (devdocs and docs run it)
 npm run devdocs      # `vitepress dev docs` (needs a build)
 npm run docs         # build + generate the website into the gh-pages worktree ./website and commit it there
 npm run clean        # remove the build output, test/coverage/, the VitePress cache and the website/ worktree
@@ -163,8 +164,10 @@ server bundle. Test playground changes with a built site too (`vitepress build` 
 with `devdocs`.
 
 The website uses the library from `dist/`: `"latex.js"` resolves through `exports`, and
-`docs/public/latexjs/{css,fonts,js}` are symlinks to `dist/{css,fonts,js}` that `npm run prepare` creates (it runs
-on `npm ci` and `npm install`; the playground loads them from `/latexjs/`, `vitepress build` copies the real files).
+`docs/public/latexjs/{css,fonts,js}` are symlinks to `dist/{css,fonts,js}` (the playground loads them from
+`/latexjs/`, `vitepress build` copies the real files). They are git-ignored; `npm run doclinks` creates them, and
+`prepare` (on `npm ci` and `npm install`), `devdocs` and `docs` run it. Run it yourself before calling `vitepress`
+directly in a fresh checkout.
 After changes in `src/`, rebuild (`npm run devbuild` is faster) and restart `devdocs`; for changes of the CSS, fonts or
 scripts, a rebuild is enough.
 
