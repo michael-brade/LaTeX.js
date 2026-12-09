@@ -132,3 +132,14 @@ However, <latex/> documents themselves usually don't rely on or need this featur
 
 This also means that you cannot use `\vs^^+ip` to have <latex/>.js interpret it as `\vskip`. Again, this is a feature
 that most people will probably never need.
+
+### Spaces
+
+`\unskip`, `\ignorespaces`, and the space hack of macros like `\label` and `\index` (which leave only one space if
+there is a space on both sides of them) are done by the parser, which only sees the source, not the expansion of
+macros, so:
+
+- `\unskip` and `\put` only remove a space that is written directly before them (braces and comments may come in
+  between), not one that a macro produced.
+- The space hack only applies after a space that is written directly before the macro, and a macro in the expansion of
+  another macro only skips the spaces in that expansion.
