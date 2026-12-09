@@ -80,6 +80,9 @@
     // LaTeX's space hack (\@bsphack/\@esphack): macros like \label skip the spaces after them if a space comes before
     // them to prevent double spaces. This holds the position right after the last space that was output.
     let lastSpace = -1;
+
+    // the position where the actual content (not spaces) of the current group starts
+    let groupStart = -1;
 }
 
 // Note: this grammar is stateful. Predicates and actions change the state of the generator (groups,
@@ -220,7 +223,7 @@ text "text" =
 
     // groups
     / begin_group                             & { g.enterGroup(true); return true; } // copy attributes
-      s:space?                                  { return g.createText(s); }
+      s:space?                                  { groupStart = range().end; return g.createText(s); }
     / end_group                               & { if (!g.isBalanced()) { g.exitGroup(); return true; } } // end group only in unbalanced state
       s:space?                                  { return g.createText(s); }
 
@@ -269,13 +272,19 @@ hv_macro =
 // macros that only work in horizontal mode (include \leavevmode)
 hmode_macro =
     sb:("" { return lastSpace === offset(); })  // is there a space right before the macro?
+    gs:("" { return groupStart === offset(); }) // is the macro at the start of a group?
     escape
     h:(
       name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "H"); } r:macro_call
       // the space hack: skip the spaces after the macro
       (&{ return sb && m.hasSpaceHack(name); } skip_space)?
-      // a macro without output between two spaces leaves both, like in TeX - so the second must not collapse
-      s:(&{ return sb && r == undefined; } @space)?
+      // the space after a macro without output must not collapse if
+      //  - there is a space before the macro
+      //  - or the macro is at the start of a group
+      s:(&{ return r == undefined && (sb || gs); } @space)?
+      // a macro without output at the start of a group moves the start of the group behind it
+      // (and behind the comments and blanks that TeX skips after it)
+      (&{ return r == undefined && gs && !s; } skipped* { groupStart = range().end; })?
       { return s ? g.createFragment(r, g.createText(s)) : r; }
     / logging
     / &is_hmode_env e:h_environment { return e; }
@@ -616,8 +625,9 @@ url_group       =   _ begin_group _
 // In the document and in environments, the default state is unbalanced until end of document or environment.
 // In an argument, the default state is balanced (so that we know when to take } as end of argument),
 // so first enter the group, then start a new level of balancing.
-arg_group       =   _ begin_group      & { g.enterGroup(); g.startBalanced(); return true; }
+arg_group       =   _ begin_group
                         s:space?
+                        & { groupStart = offset(); g.enterGroup(); g.startBalanced(); return true; }
                         p:paragraph_with_linebreak*
                     end_group
                     {
@@ -635,8 +645,9 @@ horizontal      =   l:line*
                     { return g.createFragment(l); }
 
 // restricted horizontal mode group
-arg_hgroup      =   _ begin_group      & { g.enterGroup(); g.startBalanced(); return true; }
+arg_hgroup      =   _ begin_group
                         s:space?
+                        & { groupStart = offset(); g.enterGroup(); g.startBalanced(); return true; }
                         h:horizontal
                     end_group
                     {
@@ -648,9 +659,9 @@ arg_hgroup      =   _ begin_group      & { g.enterGroup(); g.startBalanced(); re
 
 
 // [<LaTeX code/text>]
-opt_group       =   _ begin_optgroup   & { g.enterGroup(); g.startBalanced(); return true; }
+opt_group       =   _ begin_optgroup    & { g.enterGroup(); g.startBalanced(); return true; }
                         p:paragraph_with_linebreak*
-                    end_optgroup                & { return g.isBalanced(); }
+                    end_optgroup        & { return g.isBalanced(); }
                     {
                         g.isBalanced() || error("groups inside an optional argument need to be balanced!");
                         g.endBalanced();

@@ -409,6 +409,24 @@ y.
 .
 
 
+a space at the start of a group stays, also after macros without output
+.
+x\mbox{ y},
+x\mbox{\setlength{\unitlength}{1cm} y},
+x\mbox{\setlength{\unitlength}{1cm}%
+  \setlength{\unitlength}{1cm} y},
+  x\mbox{\setlength{\unitlength}{1cm}y}
+.
+<div class="body">
+<p>x<span class="hbox"><span>​ y</span></span>
+, x<span class="hbox"><span>​ y</span></span>
+, x<span class="hbox"><span>​ y</span></span>
+, x<span class="hbox"><span>y</span></span>
+</p>
+</div>
+.
+
+
 no space at the end of a paragraph or of the document
 .
 \documentclass{article}
