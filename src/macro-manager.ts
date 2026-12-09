@@ -242,6 +242,15 @@ export class MacroManager
     }
 
 
+    // define a default in the format layer: a documentclass or package loaded afterwards, the custom
+    // macros and the document override it
+    defineDefault(name: string, fn: MacroFn, meta: MacroMeta = { mode: "H" }): void
+    {
+        const def = { fn, meta }
+        this.#format.set(name, def)
+        this.#resolved.set(name, this.#document.get(name) ?? this.#custom.get(name) ?? def)
+    }
+
     // the definition of the macro that was made in the document, if there is one
     documentDefinition(name: string): MacroDef | undefined
     {

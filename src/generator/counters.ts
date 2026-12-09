@@ -47,31 +47,12 @@ export function Counters<TBase extends Constructor<MacroManagementAPI>>(Base: TB
             this._counters.set(c, 0);
             this._resets.set(c, []);
 
+            // like \newcounter in LaTeX, which defines \the<counter> as \arabic{<counter>}: a default that
+            // the documentclass, packages, custom macros and the document can redefine
+            this._manager.defineDefault("the" + c, () => [ this.arabic(this.counter(c)) ]);
+
             if (parent)
                 this.addToReset(c, parent);
-        }
-
-
-        // \the<counter>: unless defined by a package or the document, it is the arabic value of the counter
-        // (like \newcounter in LaTeX, which defines \the<counter> as \arabic{<counter>})
-        _theCounter(name: string): string | undefined
-        {
-            const c = name.startsWith("the") ? name.slice(3) : undefined;
-            return c && this.hasCounter(c) ? c : undefined;
-        }
-
-        override hasMacro(name: string): boolean
-        {
-            return super.hasMacro(name) || this._theCounter(name) !== undefined;
-        }
-
-        override macro(name: string, args: unknown[] = [], addAttributes: boolean = true): any[]
-        {
-            const c = super.hasMacro(name) ? undefined : this._theCounter(name);
-            if (c)
-                return [this.createText(this.arabic(this.counter(c)))];
-
-            return super.macro(name, args, addAttributes);
         }
 
 

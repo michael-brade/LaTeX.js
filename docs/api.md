@@ -149,7 +149,8 @@ methods:
 **Counters and lengths**
 
 - `newCounter(name, parent)`: creates a counter that is reset whenever the optional counter `parent` is stepped;
-  `\the<name>` shows its value in arabic numerals unless a macro `the<name>` is defined
+  like `\newcounter`, it defines `\the<name>`, which shows the value in arabic numerals; a documentclass or package
+  loaded afterwards, the custom macros and the document can redefine it. It is an error if the counter already exists
 - `counter(name)`, `setCounter(name, value)`, `stepCounter(name)`
 - `arabic(n)`, `roman(n)`, `Roman(n)`, `alph(n)`, `Alph(n)`: a number formatted like `\arabic` etc.
 - `newLength(name)`, `length(name)`, `setLength(name, length)`: lengths are `Length` objects, like the parsed arguments of
