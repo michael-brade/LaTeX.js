@@ -79,7 +79,6 @@ export class LaTeX
     public static args: Record<string, [MacroMode, ...MacroArgs]> = {
         par:        [ "V" ],
         item:       [ "V" ],
-        dashbox:    [ "H", "cl", "v", "i?", "g" ],       // \dashbox{dashlen}(width,height)[pos]{text}  TODO
     };
 
 
@@ -843,6 +842,10 @@ export class LaTeX
 
 
     // frames
+
+    // \dashbox{dashlen}(width,height)[pos]{text}
+    // @HMacro("cl", "v", "i?", "g")
+    // TODO
 
     // \frame{text} - frame without padding, linewidth given by picture linethickness
     //
