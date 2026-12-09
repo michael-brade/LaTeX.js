@@ -231,14 +231,14 @@ text "text" =
 // this rule must always return a string
 primitive "primitive" =
       char
-    / space                                     { return g.sp; }
+    / space             { return g.sp; }
     / hyphen
     / digit
     / punctuation
     / quotes
     / left_br
-                                              // a right bracket is only text where it cannot end an optional argument
-    / b:right_br                              & { return g.allowsRightBracket() } { return b; }
+                        // a right bracket is only text where it cannot end an optional argument
+    / @right_br         & { return g.allowsRightBracket() }
     / nbsp
     / ctrl_space
     / diacritic
@@ -274,7 +274,7 @@ hmode_macro =
     sb:("" { return lastSpace === offset(); })  // is there a space right before the macro?
     gs:("" { return groupStart === offset(); }) // is the macro at the start of a group?
     escape
-    h:(
+    @(
       name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "H"); } r:macro_call
       // the space hack: skip the spaces after the macro
       (&{ return sb && m.hasSpaceHack(name); } skip_space)?
@@ -287,12 +287,12 @@ hmode_macro =
       (&{ return r == undefined && gs && !s; } skipped* { groupStart = range().end; })?
       { return s ? g.createFragment(r, g.createText(s)) : r; }
     / logging
-    / &is_hmode_env e:h_environment { return e; }
+    / &is_hmode_env @h_environment
 
     / noindent
 
     / smbskip_hmode
-    / v:vspace_hmode (&{ return sb; } skip_space)? { return v; }   // \vspace in horizontal mode has the space hack
+    / @vspace_hmode (&{ return sb; } skip_space)?  // \vspace in horizontal mode has the space hack
     / the
 
     / verb
@@ -300,21 +300,19 @@ hmode_macro =
     / &is_preamble only_preamble            // preamble macros are not allowed
     / !begin !end !is_vmode unknown_macro   // now we have checked hv-macros and h-macros - if it's not a v-macro it is undefined
     )
-    { return h; }
 
 
 // macros that only work in vertical mode (include \par or check for \ifvmode)
 vmode_macro =
     skip_all_space
     escape
-    m:(
-      name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "V"); } @macro_call
-    / logging
-    / &is_vmode_env e:environment { return e; }
-    / vspace_vmode
-    / smbskip_vmode
+    @(
+        name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "V"); } @macro_call
+      / logging
+      / &is_vmode_env @environment
+      / vspace_vmode
+      / smbskip_vmode
     )
-    { return m; }
 
 
 
@@ -368,12 +366,14 @@ identifier "identifier" =
     $char+
 
 // key can contain pretty much anything but = and ,
-key =
-    $(char / digit / sp / [-$&_/@] / ![=,] utf8_char)+
+key_atom = char / digit / [-$&_/@] / ![=,] utf8_char
+
+key
+  = $(key_atom+ (sp+ key_atom+)*)
 
 key_val "key=value" =
-    k:key v:(_ '=' _ v:(key / &{ error("value expected") }) { return v.trim(); })?
-    { return [k.trim(), v == null ? true : v ]; }
+    k:key v:(_ "=" _ @(key / &{ error("value expected"); }))?
+    { return [k, v ?? true]; }
 
 
 macro_args =
@@ -439,25 +439,22 @@ nextArgStar =
 
 // {identifier}
 id_group        =   _ begin_group _
-                        id:identifier
+                        @identifier
                     _ end_group
-                    { return id; }
 
 // {identifier or empty}
 ide_group       =   _ begin_group _
-                        id:identifier?
+                        @identifier?
                     _ end_group
-                    { return id; }
 
 // {\identifier}
 macro_group     =   _ begin_group _
-                        escape id:identifier
+                        escape @identifier
                     _ end_group
-                    { return id; }
 
 // {\identifier} or \identifier
 cs_arg          =   macro_group
-                  / _ escape id:identifier { return id; }
+                  / _ escape @identifier
 
 
 // raw arguments: their source is not parsed, it is the result but without comments;
@@ -483,10 +480,10 @@ raw_token       =   $("\\" (!nl .)?)
 
 // a comment is dropped along with the end of its line and the spaces at the beginning of the next line;
 // but before an empty line, an end of line remains, so that the paragraph break remains as well
-raw_comment     =   line_comment par:(&nl { return "\n"; })?
-                    { return par ?? ""; }
+raw_comment     = line_comment @(&nl { return "\n"; })?
 
-// the beginning of a paragraph break: \par, or the end of a line or of a comment that is followed by an empty line
+
+// the beginning of a paragraph break: \par, or the end of a line, or of a comment that is followed by an empty line
 raw_par         =   $(escape par)
                   / $(nl sp* &nl)
                   / line_comment &nl                            { return "\n"; }
@@ -500,31 +497,29 @@ raw_arg         =   _ begin_group h:raw_htext v:(p:raw_par t:raw_text { return p
                   / _ r:$[^ \t\r\n{}%#]                         { return [r, "H"]; }
 
 // [source]
-raw_optarg      =   _ begin_optgroup r:raw_opt_text end_optgroup
-                    { return r; }
+raw_optarg      =   _ begin_optgroup
+                        @raw_opt_text
+                    end_optgroup
 
 // [identifier]
 id_optgroup     =   _ begin_optgroup _
-                        id:identifier
+                        @identifier
                     _ end_optgroup
-                    { return id; }
 
 // {key}
 key_group       =   _ begin_group _
-                        k:key
+                        @key
                     _ end_group
-                    { return k; }
 
 // [key]
 key_optgroup    =   _ begin_optgroup _
-                        k:key
+                        @key
                     _ end_optgroup
-                    { return k; }
 
 
 // [key-val list]  (key1=val1,key2=val2)
 keyval_optgroup =   _ begin_optgroup
-                        kv_list:(_ ',' {return null;} / _ kv:key_val {return kv;})*
+                        kv_list:(_ ',' {return null;} / _ @key_val)*
                     _ end_optgroup
                     {
                         return new Map(kv_list.filter(kv => kv != null));
@@ -532,15 +527,14 @@ keyval_optgroup =   _ begin_optgroup
 
 // {val1,val2,val3}
 csv_group       =   _ begin_group _
-                        v_list:(_ ',' {return null;} / _ v:key {return v.trim();})*
+                        v_list:(_ ',' {return null;} / _ @key)*
                     _ end_group
                     {
                         return v_list.filter(v => v != null);
                     }
 
 // lengths
-length_unit     =   _ u:("sp" / "pt" / "px" / "dd" / "mm" / "pc" / "cc" / "cm" / "in" / "ex" / "em") !char _
-                    { return u; }
+length_unit     =   _ @("sp" / "pt" / "px" / "dd" / "mm" / "pc" / "cc" / "cm" / "in" / "ex" / "em") !char _
 
   // TODO: should be able to use variables and maths: 2\parskip etc.
 length          =   l:float u:length_unit (plus float length_unit)? (minus float length_unit)?
@@ -548,34 +542,29 @@ length          =   l:float u:length_unit (plus float length_unit)? (minus float
 
 // {length}
 length_group    =   _ begin_group _
-                        l:length
+                        @length
                     end_group
-                    { return l; }
 
 // [length]
 length_optgroup =   _ begin_optgroup _
-                        l:length
+                        @length
                     end_optgroup
-                    { return l; }
 
 
 // {num expression}
 expr_group      =   _ begin_group
-                        n:num_expr
+                        @num_expr
                     end_group
-                    { return n; }
 
 // [num expression]
 expr_optgroup  =   _ begin_optgroup
-                        n:num_expr
+                        @num_expr
                     end_optgroup
-                    { return n; }
 
 // {float expression}
 float_group     =   _ begin_group
                         // TODO
                     end_group
-                    { return f; }
 
 
 
@@ -583,8 +572,7 @@ float_group     =   _ begin_group
 // picture coordinates and vectors
 
 // float or length
-coordinate      =   _ c:(length / f:float { return g.length("unitlength").mul(f) }) _
-                    { return c; }
+coordinate      =   _ @(length / f:float { return g.length("unitlength").mul(f) }) _
 
 // (coord, coord)
 vector          =   _ "(" x:coordinate "," y:coordinate ")" _
@@ -593,26 +581,24 @@ vector          =   _ "(" x:coordinate "," y:coordinate ")" _
 
 // {coord}
 coord_group     =   _ begin_group
-                        c:coordinate
+                        @coordinate
                     end_group
-                    { return c; }
 
 // [coord]
 coord_optgroup  =   _ begin_optgroup
-                        c:coordinate
+                        @coordinate
                     end_optgroup
-                    { return c; }
 
 
 
-url_pct_encoded =   escape? p:$("%" hex hex) { return p; }
+url_pct_encoded =   escape? @$("%" hex hex)
 
 url_char        =   char / digit / [-._~:/?#[\]@!$&()*+,;=] / "'" / url_pct_encoded
                     / &{ error("illegal char in url given"); }
 
 // {url}
 url_group       =   _ begin_group _
-                        url:(!(_ end_group) c:url_char {return c;})+
+                        url:(!(_ end_group) @url_char)+
                     _ end_group
                     { return url.join(""); }
 
@@ -689,15 +675,15 @@ opt_group       =   _ begin_optgroup    & { g.enterGroup(); g.startBalanced(); r
 
 
 // \value{counter}
-value           =   escape "value" c:id_group               { return c; }
+value           =   escape "value" @id_group
 
 // \real{<float>}
 real            =   escape "real" _
-                    begin_group _ f:float _ end_group       { return f; }
+                    begin_group _ @float _ end_group
 
 
 
-num_value       =   "(" expr:num_expr ")"                   { return expr; }
+num_value       =   "(" @num_expr ")"
                   / integer
                   / real
                   / c:value                                 { return g.counter(c); }
@@ -735,33 +721,28 @@ num_expr        =   _ head:num_term tail:(_ ("+" / "-") _ num_term)* _
 
 // {color expression}
 color_group             =   _ begin_group
-                                c:color
+                                @color
                             end_group
-                            { return c; }
 
 // {color model-list}
 color_modellist_group   =   _ begin_group
-                                ml:model_list
+                                @model_list
                             end_group
-                            { return ml; }
 
 // [color model-list]
 color_modellist_optgroup=   _ begin_optgroup
-                                ml:model_list
+                                @model_list
                             end_optgroup
-                            { return ml; }
 
 // {color spec-list}
 color_setspec_group     =   _ begin_group
-                                cssp:color_set_spec
+                                @color_set_spec
                             end_group
-                            { return cssp; }
 
 // {color set spec}
 color_speclist_group    =   _ begin_group
-                                csl:color_spec_list
+                                @color_spec_list
                             end_group
-                            { return csl; }
 
 
 
@@ -856,10 +837,7 @@ columns =
     }
 
 column =
-    c:("l"/"c"/"r"/"p" l:length_group { return l; })
-    {
-        return c;
-    }
+    @("l"/"c"/"r"/"p" @length_group)
     /
     "*" reps:expr_group c:columns
     {
@@ -871,7 +849,7 @@ column =
     }
 
 column_separator =
-    s:("|" / "@" a:arg_group { return a; })
+    s:("|" / "@" @arg_group)
     {
         return {
             type: "separator",
@@ -1012,7 +990,7 @@ items =
         (skip_all_space hv_macro)*
         label:item
         size:item_size
-        pars:(!(item/end_env) p:paragraph { return p; })*   // collect paragraphs in pars
+        pars:(!(item/end_env) @paragraph)*   // collect paragraphs in pars
         {
             return {
                 label: label,
@@ -1045,7 +1023,7 @@ enumitems =
             };
         })
         size:item_size
-        pars:(!(item/end_env) p:paragraph { return p; })*   // collect paragraphs in pars
+        pars:(!(item/end_env) @paragraph)*   // collect paragraphs in pars
         {
             return {
                 label: label,
@@ -1200,14 +1178,13 @@ break     "paragraph break" = &[ \t\n\r\u2028\u2029%\\]
                               )                                 { return true; }
 
 // \\ and \newline remove the space before them (\unskip) and skip the spaces after them (\ignorespaces)
-linebreak       "linebreak" = _ l:linebreak_core { return l; }
+linebreak       "linebreak" = _ @linebreak_core
 linebreak_core              = escape
                               l:(
                                   "\\" _ '*'? _
-                                  l:(begin_optgroup _
-                                        l:length
-                                    end_optgroup _ {return l;})?
-                                  { return l; }
+                                  @(begin_optgroup _
+                                        @length
+                                    end_optgroup _)?
                                 / "newline" !char _             { return null; }
                               )
                               {
@@ -1265,11 +1242,8 @@ diacritic "diacritic macro" =
     escape
     d:$(char !char / !char .)  &{ return g.hasDiacritic(d); }
     _
-    c:(begin_group c:primitive? end_group s:space? { return g.diacritic(d, c) + (s ? s:""); }
-      /            c:primitive                     { return g.diacritic(d, c); })
-    {
-        return c;
-    }
+    @(begin_group c:primitive? end_group s:space? { return g.diacritic(d, c) + (s ? s:""); }
+     /            c:primitive                     { return g.diacritic(d, c); })
 
 
 
@@ -1293,7 +1267,7 @@ charsym     = escape "symbol"
 
 integer     =     i:int                                         { return parseInt(i, 10); }
             / "'" o:oct                                         { return parseInt(o, 8); }
-            / '"' h:(hex16/hex8)                                { return h; }
+            / '"' @(hex16/hex8)
 
 
 hex8  "8bit hex value"  = h:$(hex hex)                          { return parseInt(h, 16); }
@@ -1309,10 +1283,11 @@ float "float value"     = f:$(
 
 
 // distinguish length/counter: if it's not a counter, it is a length
-the                     = "the" !char _ t:(
+the                     = "the" !char _
+                          @(
                             c:value &{ return g.hasCounter(c);} { return g.createText("" + g.counter(c)); }
                             / escape id:identifier _            { return g.theLength(id); }
-                        )                                       { return t; }
+                          )
 
 // logging
 logging                 = "showthe" !char _ (
