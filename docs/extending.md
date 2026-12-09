@@ -133,6 +133,7 @@ The rest of the list (array entries) declares the arguments:
 |`c-spl`| \{ } | color specification list             ||  |
 |  `m`  | \{ } | macro                                | `\macro` | |
 | `cs`  |      | macro name                           | `\macro`, with or without braces | |
+| `reg` |      | register                             | a counter as `\value{counter}`, or a length `\name`: `{ counter: "name" }` or `{ length: "name" }` | |
 |  `r`  | \{ } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
 | `rb`  | \{ } | raw body                             | like `r`, with its mode: `[source, mode]`, where `mode` is `V` (vertical material) if the source contains a paragraph break (`\par` or an empty line) outside of groups, and `H` otherwise | |
 | `r?`  | [ ]  | optional raw argument                | the source without comments and without parsing it as <latex/> (a `]` only inside a group) | |

@@ -1,7 +1,7 @@
 import type { HtmlGenerator } from "../generator/html/generator.ts"
 
 import { Elements } from "../generator/generator.ts"
-import { Args, Macro, type MacroArgs, type MacroMode } from "../macros.ts"
+import { Args, Macro, type MacroArgs, type MacroMode, type Register } from "../macros.ts"
 import type { PackageOpts } from "../options.ts"
 import { Length, Vector } from "../types.ts"
 
@@ -1411,6 +1411,31 @@ export class LaTeX
 
     @Macro("H") @Args("i")
     fnsymbol(c: string)                     { return [ this.g.fnsymbol(this.g.counter(c)) ]; }
+
+
+
+    ////////////////////////////
+    // TeX: registers, logging
+    ////////////////////////////
+
+    // \the\value{counter}: the value in arabic numerals; \the\<length>: the length
+    @Macro("H") @Args("reg")
+    the(r: Register)
+    {
+        if ("counter" in r)
+            return [ String(this.g.counter(r.counter)) ];
+
+        this.g.length(r.length);            // error if there is no such length
+        return [ this.g.theLength(r.length) ];
+    }
+
+    // \showthe\value{counter}, \showthe\<length>: write the value to the console
+    @Macro("HV") @Args("reg")
+    showthe(r: Register)                    { console.log("counter" in r ? this.g.counter(r.counter) : this.g.length(r.length).value); }
+
+    // \message{text}: write the text to the console
+    @Macro("HV") @Args("g")
+    message(m: DocumentFragment)            { console.log(m.textContent); }
 
 
 

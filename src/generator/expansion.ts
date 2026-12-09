@@ -43,7 +43,7 @@ const MAX_EXPANSION_DEPTH = 100
 
 // macros that are handled by the parser and are not in the macro table
 const PARSER_MACROS = new Set([
-    "begin", "end", "noindent", "newline", "vspace", "smallskip", "medskip", "bigskip", "the", "showthe", "message",
+    "begin", "end", "noindent", "newline", "vspace", "smallskip", "medskip", "bigskip",
     "verb", "symbol", "char", "value", "real", "endinput"
 ])
 

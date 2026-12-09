@@ -261,11 +261,7 @@ primitive "primitive" =
 
 // macros that work in horizontal and vertical mode (those that basically don't produce text)
 hv_macro =
-    escape
-    (
-      name:identifier &{ return m.beginMacro(name, "HV"); } macro_call
-    / logging
-    )
+    escape name:identifier &{ return m.beginMacro(name, "HV"); } macro_call
     { return undefined; }
 
 
@@ -286,15 +282,12 @@ hmode_macro =
       // (and behind the comments and blanks that TeX skips after it)
       (&{ return r == undefined && gs && !s; } skipped* { groupStart = range().end; })?
       { return s ? g.createFragment(r, g.createText(s)) : r; }
-    / logging
     / &is_hmode_env @h_environment
 
     / noindent
 
     / smbskip_hmode
     / @vspace_hmode (&{ return sb; } skip_space)?  // \vspace in horizontal mode has the space hack
-    / the
-
     / verb
 
     / &is_preamble only_preamble            // preamble macros are not allowed
@@ -308,7 +301,6 @@ vmode_macro =
     escape
     @(
         name:identifier &{ return m.beginMacro(name, "HV", "V"); } @macro_call
-      / logging
       / &is_vmode_env @environment
       / vspace_vmode
       / smbskip_vmode
@@ -402,6 +394,7 @@ macro_args =
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
       / &{ return m.nextArg("m") }    mg:(macro_group   / &{ m.argError("macro group argument expected") })     { m.addParsedArg(mg); }
       / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
+      / &{ return m.nextArg("reg") }  r:(register       / &{ m.argError("\\value or length expected") })        { m.addParsedArg(r); }
       / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r[0]); }
       / &{ return m.nextArg("rb") }   r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
       / &{ return m.nextArg("r?") }   r: raw_optarg?                                                            { m.addParsedArg(r); }
@@ -676,6 +669,10 @@ opt_group       =   _ begin_optgroup    & { g.enterGroup(); g.startBalanced(); r
 
 // \value{counter}
 value           =   escape "value" @id_group
+
+// a register, for \the and \showthe: a counter as \value{counter}, or a length \name
+register        =   _ c:value                               { return { counter: c }; }
+                  / _ escape l:identifier _                 { return { length: l }; }
 
 // \real{<float>}
 real            =   escape "real" _
@@ -1280,18 +1277,3 @@ hex   "hex digit"       = [a-f0-9]i
 float "float value"     = f:$(
                             [+\-]? (int ('.' int?)? / '.' int)
                           )                                     { return parseFloat(f); }
-
-
-// distinguish length/counter: if it's not a counter, it is a length
-the                     = "the" !char _
-                          @(
-                            c:value &{ return g.hasCounter(c);} { return g.createText("" + g.counter(c)); }
-                            / escape id:identifier _            { return g.theLength(id); }
-                          )
-
-// logging
-logging                 = "showthe" !char _ (
-                            c:value &{ return g.hasCounter(c);} { console.log(g.counter(c)); }
-                            / escape l:identifier _             { console.log(g.length(l)); }
-                        )
-                        / "message" m:arg_group                 { console.log(m.textContent); }

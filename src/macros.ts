@@ -34,6 +34,7 @@ export type MandatoryArgType =
     | "c-spl"// Color_spec list_group
     | "m"    // A macro reference name (e.g., \macro)
     | "cs"   // A macro name, with or without {}: {\macro} or \macro
+    | "reg"  // A register (see Register): a counter as \value{counter}, or a length \name
     | "r"    // Raw argument: the unparsed source of a {} group without comments, or of a single token
     | "rb"   // Raw body: [source, mode], the source like "r", and its mode: "V" (vertical material) if it
              // contains a paragraph break outside of groups, "H" otherwise
@@ -48,6 +49,10 @@ export type MandatoryArgType =
     | "items"
     | "enumitems"
     | "X"
+
+
+/** the parsed argument of type "reg", for \the and \showthe: a counter (\value{name}) or a length (\name) */
+export type Register = { counter: string } | { length: string }
 
 
 export const OPT_ARGS = [
