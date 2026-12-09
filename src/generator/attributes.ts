@@ -92,15 +92,12 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 
         /// font attributes
 
-        // signals that an attribute of the current group changed
-        abstract attributesChanged(): void
-
         // The getters return the attribute that was set in the current group, or that the group
         // copied from its parent; undefined if it is still the one of the surrounding text.
 
         setFontFamily(family: string): void
         {
-            this._setAttribute("fontFamily", family);
+            this._stack.top.attrs.fontFamily = family;
         }
 
         fontFamily(): string | undefined
@@ -110,7 +107,7 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 
         setFontWeight(weight: string): void
         {
-            this._setAttribute("fontWeight", weight);
+            this._stack.top.attrs.fontWeight = weight;
         }
 
         fontWeight(): string | undefined
@@ -124,7 +121,7 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             if (shape === "em")
                 shape = this._activeAttributeValue("fontShape") === "it" ? "up" : "it";
 
-            this._setAttribute("fontShape", shape);
+            this._stack.top.attrs.fontShape = shape;
         }
 
         fontShape(): string | undefined
@@ -134,7 +131,7 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 
         setFontSize(size: string): void
         {
-            this._setAttribute("fontSize", size);
+            this._stack.top.attrs.fontSize = size;
         }
 
         fontSize(): string | undefined
@@ -152,15 +149,7 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 
         setTextDecoration(decoration: string): void
         {
-            this._setAttribute("textDecoration", decoration);
-        }
-
-        // set an attribute of the current group; this invalidates the cached inline attributes string
-        _setAttribute(attr: keyof TextAttributes, value: string): void
-        {
-            const top = this._stack.top;
-            top.attrs[attr] = value;
-            this.attributesChanged();
+            this._stack.top.attrs.textDecoration = decoration;
         }
 
         textDecoration(): string | undefined
