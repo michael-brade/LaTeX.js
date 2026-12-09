@@ -1,0 +1,872 @@
+@import url("../fonts/cmu.css");
+
+/*******************/
+/* default lengths */
+/*******************/
+
+:root, :host {
+    --size: 10pt;
+    --line-height: 1.2;
+
+    /* --linewidth makes no sense here; it is the width of the line in the current environment */
+
+    --paperwidth: 100%;         /* paper is the browser window */
+
+    /* TeX's even/oddsidemargin are not available in CSS, the HtmlGenerator translates the relevant lengths
+     * to marginleftwidth, marginrightwidth, and textwidth, as well as marginparwidth - all relative to the paper.
+     * So if a fixed width page is desired, simply set --paperwidth to an absolute value.
+     */
+
+    /* LaTeX defines these lengths in the em of the document's font size; they must not depend on the current font size,
+     * but em in a custom property is the em of the element that uses the property
+     */
+    --parindent: calc(1.5 * var(--size));
+    --parskip: 0px;             /* needs to be a length, otherwise calc(2px + var(--parskip)) will return 0 */
+
+    --smallskipamount: calc(0.3 * var(--size));
+    --medskipamount: calc(0.6 * var(--size));
+    --bigskipamount: calc(1.2 * var(--size));
+
+    --listparindent: 0px;
+    --itemindent: 0px;
+
+    --leftmargini: calc(2.5 * var(--size));
+    --leftmarginii: calc(2.2 * var(--size));
+    --leftmarginiii: calc(1.87 * var(--size));
+    --leftmarginiv: calc(1.7 * var(--size));
+    --leftmarginv: var(--size);
+    --leftmarginvi: var(--size);
+
+    --leftmargin: var(--leftmargini);
+
+    --labelsep: calc(0.5 * var(--size));
+
+    --fboxrule: 0.4pt;
+    --fboxsep: 3pt;
+
+    /* multicols */
+    --columnwidth: ;
+
+    --columnsep: 35pt;
+    --columnseprule: 0pt;
+    --columnseprulecolor: black;
+
+    --multicolsep: 12pt;
+}
+
+
+.twocolumn {
+    --parindent: var(--size);
+
+    --marginparsep: var(--size);
+
+    --leftmargini: calc(2 * var(--size));
+    --leftmarginv: calc(0.5 * var(--size));
+    --leftmarginvi: calc(0.5 * var(--size));
+}
+
+
+.list {
+    --topsep: calc(0.8 * var(--size));
+    --parsep: calc(0.4 * var(--size));
+    --itemsep: calc(0.4 * var(--size));
+    --leftmargin: var(--leftmargini);
+}
+
+.list .list {
+    --topsep: calc(0.4 * var(--size));
+    --parsep: calc(0.2 * var(--size));
+    --itemsep: var(--parsep);
+    --leftmargin: var(--leftmarginii);
+}
+
+.list .list .list {
+    --topsep: calc(0.2 * var(--size));
+    --parsep: 0;
+    --itemsep: var(--topsep);
+    --leftmargin: var(--leftmarginiii);
+}
+
+.list .list .list .list {
+    --topsep: 0;
+    --leftmargin: var(--leftmarginiv);
+}
+
+.list .list .list .list .list {
+    --leftmargin: var(--leftmarginv);
+}
+
+.list .list .list .list .list .list {
+    --leftmargin: var(--leftmarginvi);
+}
+
+
+
+/***************/
+/* page layout */
+/***************/
+
+/* .page is the element when used as a web component */
+body, .page {
+    display: grid;
+
+    grid-template-columns: [margin-left] var(--marginleftwidth) [body] var(--textwidth) [margin-right] var(--marginrightwidth);
+    grid-template-rows: auto;
+
+    margin: 0;
+    padding: 0;
+
+    max-width: var(--paperwidth);   /* elements wider than this overflow, but don't increase bodywidth */
+    min-width: var(--paperwidth);
+}
+
+
+/* LaTeX page body */
+.body {
+    grid-column: body;
+    grid-row: 1;
+}
+
+/* LaTeX page margins */
+.margin-left {
+    grid-column: margin-left;
+    grid-row: 1;
+    justify-self: end;
+
+    display: flex;
+}
+
+.margin-right {
+    grid-column: margin-right;
+    grid-row: 1;
+    justify-self: start;
+
+    display: flex;
+}
+
+.marginpar {
+    width: var(--marginparwidth);           /* ideally in percent relative to margin */
+    min-width: var(--marginparwidth);       /* min-width if in grid/flex container, to force this width */
+
+    margin-left: var(--marginparsep);
+    margin-right: var(--marginparsep);
+}
+
+.marginpar > * {
+    padding-bottom: var(--marginparpush);   /* use padding, which is included in offsetHeight, margin is not */
+}
+
+
+/* columns */
+.onecolumn {
+    column-count: 1;
+}
+
+.twocolumn {
+    column-count: 2;
+}
+
+.multicols {
+    margin-top: var(--multicolsep);
+    margin-bottom: var(--multicolsep);
+
+    column-gap: var(--columnsep);
+    column-rule: var(--columnseprule) solid var(--columnseprulecolor);
+    column-fill: balance;
+}
+
+.span-cols {
+    column-span: all;
+}
+
+
+/*********/
+/* fonts */
+/*********/
+
+html, .page {
+    font-size: var(--size);
+
+    text-align: justify;
+    line-height: var(--line-height);
+    hyphens: manual;
+}
+
+.katex {
+    font-size: 1em !important;
+}
+
+/* letters and digits in CMU, like the text; but we need the original KaTeX
+ * fallback because CMU is a text font and lacks some/most math symbols
+ * (∞ ≤ ∈ ∑ ∫ ...)
+ */
+.katex,
+.katex .mainrm,
+.katex .mathit,
+.katex .mathbf {
+    font-family: "Computer Modern Serif", KaTeX_Main, serif !important;
+}
+
+.katex .mathnormal,
+.katex .boldsymbol {
+    font-family: "Computer Modern Serif", KaTeX_Math, serif !important;
+}
+
+.katex .mathsf,
+.katex .textsf,
+.katex .mathboldsf,
+.katex .textboldsf,
+.katex .mathitsf,
+.katex .textitsf {
+    font-family: "Computer Modern Sans", KaTeX_SansSerif, sans-serif !important;
+}
+
+
+
+/* Family and shape are independent of each other and can be on different, nested elements, but not every family has
+ * its own font for each shape. So the family sets the fonts to use for the shapes, and the shape decides which one to
+ * take: exactly one of --up, --sl, and --sc is "initial", i.e., invalid, so that var() takes its fallback; the others
+ * are empty. Since all of them are inherited, the font is right no matter which of the two is set first.
+ */
+
+
+/***** family *****/
+
+/* global default reset/baseline */
+html, .page, h1, h2, h3, h4,
+.rm {
+    --font-up: "Computer Modern Serif", serif;
+    --font-sl: "Computer Modern Serif Slanted", serif;
+    --font-sc: "Computer Modern Serif", serif;
+
+    font-variant-ligatures: normal;
+}
+
+/* LaTeX has no sans-serif small-caps and uses the serif ones instead */
+.sf {
+    --font-up: "Computer Modern Sans", sans-serif;
+    --font-sl: "Computer Modern Sans", sans-serif;
+    --font-sc: "Computer Modern Serif", serif;
+
+    font-variant-ligatures: normal;
+}
+
+.tt {
+    --font-up: "Computer Modern Typewriter", monospace;
+    --font-sl: "Computer Modern Typewriter Slanted", monospace;
+    --font-sc: "Computer Modern Typewriter", monospace;
+
+    font-variant-ligatures: none;
+}
+
+/***** weight *****/
+
+.md {
+    font-weight: normal;
+}
+
+.bf {
+    font-weight: bold;
+}
+
+
+/***** shape *****/
+
+/* LaTeX doesn't support slanted small-caps by default */
+
+/* global default reset/baseline */
+html, .page, h1, h2, h3, h4,
+.up {
+    --up: initial;  /* active */
+    --sl: ;         /* only a space -> off */
+    --sc: ;         /* only a space -> off */
+
+    font-style: normal;
+    font-variant-caps: normal;
+}
+
+.it {
+    --up: initial;
+    --sl: ;
+    --sc: ;
+
+    font-style: italic;
+    font-variant-caps: normal;
+}
+
+.sl {
+    --up: ;
+    --sl: initial;
+    --sc: ;
+
+    font-style: oblique;
+    font-variant-caps: normal;
+}
+
+.sc {
+    --up: ;
+    --sl: ;
+    --sc: initial;
+
+    font-style: normal;
+    font-variant-caps: small-caps;
+}
+
+
+/* the font of the current family and shape */
+html, .page, h1, h2, h3, h4,
+.rm, .sf, .tt,
+.up, .it, .sl, .sc {
+    font-family: var(--up, var(--font-up))
+                 var(--sl, var(--font-sl))
+                 var(--sc, var(--font-sc));
+}
+
+
+
+
+/* size */
+
+/* these must be relative to the document's font size, and rem is not: in the web component, *
+ * that is the font size of the page around it - so use calc() on --size instead of rem      */
+
+.tiny {
+    font-size: calc(.5 * var(--size));
+}
+
+.scriptsize {
+    font-size: calc(.7 * var(--size));
+}
+
+.footnotesize {
+    font-size: calc(.82 * var(--size));
+}
+
+.small {
+    font-size: calc(.91 * var(--size));
+}
+
+.normalsize {
+    font-size: var(--size);
+}
+
+.large {
+    font-size: calc(1.2 * var(--size));
+}
+
+.Large {
+    font-size: calc(1.4 * var(--size));
+}
+
+.LARGE {
+    font-size: calc(1.7 * var(--size));
+}
+
+.huge {
+    font-size: calc(2 * var(--size));
+}
+
+.Huge {
+    font-size: calc(2.5 * var(--size));
+}
+
+
+
+
+/**************/
+/* sectioning */
+/**************/
+
+h1, h2, h3, h4 {
+    /* \normalfont: see the family and shape rules above */
+    text-align: left;
+}
+
+
+.titlepage {
+    height: 100vh;
+    min-height: calc(20 * var(--size));
+}
+
+.title {
+    font-size: calc(1.7 * var(--size));  /* LARGE */
+}
+
+.author, .date {
+    font-size: calc(1.2 * var(--size));  /* large */
+}
+
+
+
+/*************/
+/* alignment */
+/*************/
+
+.centering, .list.center {
+    text-indent: 0;
+    text-align: center;
+}
+
+.raggedright, .list.flushleft {
+    text-indent: 0;
+    text-align: left;
+}
+
+.raggedleft, .list.flushright {
+    text-indent: 0;
+    text-align: right;
+}
+
+
+/* alignment environments are lists (trivlist), so margin has to be removed */
+
+.list.center, .list.flushleft, .list.flushright {
+    margin-left: 0 !important;
+}
+
+/* a list on its own justifies */
+.list {
+    text-align: justify;
+}
+
+
+
+/*********/
+/* boxes */
+/*********/
+
+
+.hbox {
+    display: inline-block;
+    white-space: nowrap;
+    text-indent: 0;
+}
+
+.phantom {
+    visibility: hidden;
+}
+
+
+.llap {
+    display: inline-flex;
+    flex-direction: column;
+    width: 0;
+    align-items: flex-end;
+}
+
+.clap {
+    display: inline-flex;
+    flex-direction: column;
+    width: 0;
+    align-items: center;
+}
+
+.rlap {
+    display: inline-block;
+    width: 0;
+}
+
+
+.stretch {
+    display: inline-flex;
+    flex-direction: row;
+
+    justify-content: stretch;
+    align-items: stretch;
+}
+
+.smash {
+    display: inline-flex;
+    flex-direction: row;
+    height: 0px;
+    align-items: flex-end;
+}
+
+
+/* a class to align text to the baseline, and a class to locate the baseline */
+
+.align-baseline {
+    line-height: 0;
+}
+
+.align-baseline::after {
+    content: '';
+    display: inline-block;
+}
+
+.mpbaseline {
+    line-height: 0;
+    width: 0;
+    height: 0;
+    display: inline-block;
+}
+
+/* parbox/minipage */
+
+.parbox {
+    display: inline-block;
+    text-indent: 0;
+}
+
+/* pos: t (top) */
+.p-t {
+    display: inline-flex;
+}
+
+/* pos: c (center) */
+.p-c {
+    vertical-align: middle;
+}
+
+/* pos: b (bottom) */
+.p-b {
+    /* default */
+    vertical-align: baseline;       /* TODO: what if llap inside?? */
+}
+
+
+
+/* if we want a fixed height *and* bottom alignment */
+.pbh.p-b {
+    vertical-align: text-bottom;
+}
+
+
+/* the following are only possible if height was given, too */
+
+.p-t.p-ct {
+    vertical-align: baseline;
+}
+
+.p-t.p-cc {
+    vertical-align: text-top;
+    align-items: center;
+}
+
+/* pos: top, inner-pos: bottom */
+.p-t.p-cb {
+    vertical-align: text-top;
+    display: inline-flex;
+    align-items: flex-end;
+}
+
+/* pos and inner-pos: center */
+.p-c.p-cc {
+    display: inline-flex;
+    align-items: center;
+}
+
+.p-c.p-cb {
+    display: inline-flex;
+    align-items: flex-end;
+}
+
+
+.p-b.p-ct {
+    display: inline-flex;
+    align-items: flex-start;
+}
+
+.p-b.p-cc {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* pos: bottom, inner-pos: bottom */
+.p-b.p-cb {
+    vertical-align: baseline;
+    display: inline-flex;
+    align-items: flex-end;
+}
+
+.p-b.p-cb::before {
+    /* move the baseline to the bottom of a flex item */
+    content: "x";
+    display: inline-block;
+    width: 0;
+    visibility: hidden;
+}
+
+
+
+
+.underline {
+    border-bottom: 0.4pt solid;
+    line-height: 1;
+}
+
+
+.frame {
+    padding: var(--fboxsep);
+    border: var(--fboxrule) solid;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}
+
+
+/****************/
+/* environments */
+/****************/
+
+.pframe {
+    border-style: solid;
+}
+
+.picture {
+    display: inline-block;  /* so that it can be given a fixed size */
+    position: relative;
+    vertical-align: bottom; /* needed for \put */
+    text-indent: 0;         /* pictures in a paragraph still should not have indentation */
+    /* width: 0; */
+}
+
+/* the coordinate system of the picture */
+.picture-canvas {
+    display: flex;
+    align-items: flex-end;
+    position: absolute;
+    left: 0;
+    bottom: 0;
+}
+
+/* cannot do this, it pushes the whole picture up by the depth of the font :(
+.picture-canvas > .hbox::after {
+    content: "";
+    display: inline;
+}
+*/
+
+
+/* objects in a picture */
+.put-obj {
+    display: block;
+    position: relative;
+    line-height: 0;
+    /* width: 0; */         /* picture objects only have a height, but we cannot set the
+                               width to 0 directly because it breaks vertical baseline alignment of text */
+}
+
+/* make text align on the baseline in \put - needs line-height: 0 in .put-obj! */
+.put-obj:after {
+    content: '';
+    display: inline-block;
+}
+
+
+.strut {
+    display: block;
+}
+
+.picture-object {
+    position: absolute;
+    display: flex;          /* to align text and boxes at the bottom */
+                            /* line-height: 0px; works for boxes, but breaks text */
+}
+
+
+/**********/
+/* macros */
+/**********/
+
+code {
+    white-space: pre;
+}
+
+
+/**********/
+/* spaces */
+/**********/
+
+/* reset */
+p, ul, ol, dl, div {
+    margin: 0;
+    padding: 0;
+}
+
+p {
+    margin-top: var(--parskip);
+    text-indent: var(--parindent);
+}
+
+
+h1 + p, h1 + * p:first-child,
+h2 + p, h2 + * p:first-child,
+h3 + p, h3 + * p:first-child,
+h4 + p, h4 + * p:first-child,
+.noindent,
+.continue {
+    text-indent: 0;
+}
+
+
+
+
+/* predefined horizontal spaces */
+.negthinspace {
+    margin-left: -0.16666667em;
+}
+
+
+/* vertical space - insert the actual space (negative or positive) with margin-bottom */
+.vspace {
+    display: block;
+}
+
+/* vertical space that forces a linebreak */
+.breakspace {
+    display: table;
+}
+
+/* inline vertical space - this cannot be negative */
+.vspace-inline {
+    display: inline-block;
+    height: calc(1em * var(--line-height));     /* full maximum height, including the leading: line-height * font-size */
+    vertical-align: top;                        /* if bottom is used, space could be inserted above this line of text */
+}
+
+
+/* predefined vertical spaces */
+.smallskip {
+    margin-bottom: var(--smallskipamount);
+}
+
+.medskip {
+    margin-bottom: var(--medskipamount);
+}
+
+.bigskip {
+    margin-bottom: var(--bigskipamount);
+}
+
+
+/****************/
+/* environments */
+/****************/
+
+
+/* lists */
+
+.list {
+    margin: calc(var(--topsep) + var(--parskip)) 0;
+    margin-left: var(--leftmargin);
+}
+
+.list p:first-of-type {
+    text-indent: var(--itemindent);
+}
+
+.list p + p {
+    margin-top: var(--parsep);
+    text-indent: var(--listparindent);
+}
+
+.list li + li,
+.list dd + dt {
+    margin-top: calc(var(--itemsep) + var(--parsep));
+}
+
+
+/* labels */
+
+li {
+    list-style: none;
+}
+
+/* The first paragraph of an item is inline, so its lines belong to the li or the dl. Those don't have the font size of
+ * the paragraph, so they must not contribute to the line height.
+ */
+li, dl, dd {
+    line-height: 0;
+}
+
+li > *, dt, dd > * {
+    line-height: var(--line-height);
+}
+
+/* label should be next to the item, so the first element after the label needs to be inline */
+.itemlabel + * {
+    display: inline;
+}
+
+.itemlabel > * {
+    position: relative;
+    right: var(--labelsep);
+}
+
+
+
+
+/* description */
+
+dd, dd > p:first-child {
+    display: inline;
+}
+
+/* start a new line after dd and before dt */
+dd::after {
+    content: "";
+    display: block;
+}
+
+
+dt {
+    display: inline-block;
+    font-weight: bold;
+}
+
+.list dt {
+    margin-left: calc(-1 * var(--leftmargin));
+}
+
+dd {
+    margin-left: var(--labelsep);
+}
+
+
+
+/* quote, quotation, verse */
+
+.quote, .quotation, .verse {
+    margin-left: var(--leftmargin);
+    margin-right: var(--leftmargin);
+}
+
+.quotation {
+    --parsep: 0px;
+    --itemindent: calc(1.5 * var(--size));
+    --listparindent: var(--itemindent);
+}
+
+.verse {
+    text-align: left;
+
+    margin-left: calc(1.5em + var(--leftmargin));
+    --itemindent: calc(-1.5 * var(--size));
+    --listparindent: var(--itemindent);
+}
+
+
+
+
+
+/* the TeX and LaTeX logos */
+
+span.tex,
+span.latex {
+    text-transform: uppercase;
+}
+
+span.latex > .a {
+    font-size: 0.8em;
+    vertical-align: 0.2em;
+    margin-left:  -0.45em;
+    margin-right: -0.15em;
+}
+
+span.tex > .e,
+span.latex > .e {
+    margin-left: -0.2em;
+    margin-right: -0.2em;
+    position: relative;
+    top: 0.45ex;
+}
