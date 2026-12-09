@@ -845,8 +845,11 @@ export class LaTeX
     // frames
 
     // \frame{text} - frame without padding, linewidth given by picture linethickness
+    //
+    // LaTeX puts the text right after a \vrule width <dimen>, and TeX skips the spaces after that while it looks for
+    // more keywords, so hg-is is needed
     @Macro("H")
-    @Args("hg")
+    @Args("hg-is")
     frame(txt: unknown)
     {
         const el = this.g.create(Elements.inline, txt as Node, "hbox pframe");

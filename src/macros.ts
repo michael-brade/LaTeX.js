@@ -21,6 +21,7 @@ export type ArgType =
 export type MandatoryArgType =
     | "g"    // <latex/> code group (possibly long, allows \par)
     | "hg"   // Restricted horizontal mode material enclosed in {}
+    | "hg-is"// Like "hg", but skipping the spaces at the start of the group
     | "h"    // Restricted horizontal mode material without explicit delimiters
     | "i"    // Strict identifier containing letters only, wrapped in {}
     | "ie"   // Strict identifier (s.o.) or empty group

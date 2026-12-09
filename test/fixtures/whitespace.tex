@@ -427,6 +427,25 @@ x\mbox{\setlength{\unitlength}{1cm}%
 .
 
 
+a space at the start of the group argument of \frame is skipped
+.
+x\frame{ y },
+x\frame{
+  \setlength{\unitlength}{1cm}
+  y},
+x\frame{%
+  \setlength{\unitlength}{1cm}%
+  y}.
+.
+<div class="body">
+<p>x<span class="hbox pframe" style="border-width:0.531px">y </span>
+, x<span class="hbox pframe" style="border-width:0.531px">​ y</span>
+, x<span class="hbox pframe" style="border-width:0.531px">y</span>.
+</p>
+</div>
+.
+
+
 no space at the end of a paragraph or of the document
 .
 \documentclass{article}

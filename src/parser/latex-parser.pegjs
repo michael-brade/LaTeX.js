@@ -383,6 +383,7 @@ macro_args =
 
       / &{ return m.nextArg("g") }    a:(arg_group      / &{ m.argError("group argument expected") })           { m.addParsedArg(a); }
       / &{ return m.nextArg("hg") }   a:(arg_hgroup     / &{ m.argError("group argument expected") })           { m.addParsedArg(a); }
+      / &{ return m.nextArg("hg-is")} a:(arg_hgroup_is  / &{ m.argError("group argument expected") })           { m.addParsedArg(a); }
       / &{ return m.nextArg("h") }    h:(horizontal     / &{ m.argError("horizontal material expected") })      { m.addParsedArg(h); }
       / &{ return m.nextArg("o?") }   o: opt_group?                                                             { m.addParsedArg(o); }
 
@@ -655,6 +656,19 @@ arg_hgroup      =   _ begin_group
                         g.endBalanced();
                         g.exitGroup();
                         return g.createFragment(g.createText(s), h);
+                    }
+
+// restricted horizontal mode group without its leading spaces
+arg_hgroup_is   =   _ begin_group
+                        skip_space
+                        & { groupStart = offset(); g.enterGroup(); g.startBalanced(); return true; }
+                        h:horizontal
+                    end_group
+                    {
+                        g.isBalanced() || error("groups inside an argument need to be balanced!");
+                        g.endBalanced();
+                        g.exitGroup();
+                        return h;
                     }
 
 
