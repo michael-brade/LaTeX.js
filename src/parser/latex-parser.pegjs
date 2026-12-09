@@ -96,7 +96,7 @@
 // parses a full LaTeX document, or just the contents of the document environment; returns the generator
 latex =
     &with_preamble
-    (skip_all_space escape name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "P"); } macro_call)*
+    (skip_all_space escape name:identifier &{ return m.beginMacro(name, "HV", "P"); } macro_call)*
     skip_all_space
     (begin_doc / &{ error("expected \\begin{document}") })
         document
@@ -263,7 +263,7 @@ primitive "primitive" =
 hv_macro =
     escape
     (
-      name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV"); } macro_call
+      name:identifier &{ return m.beginMacro(name, "HV"); } macro_call
     / logging
     )
     { return undefined; }
@@ -275,7 +275,7 @@ hmode_macro =
     gs:("" { return groupStart === offset(); }) // is the macro at the start of a group?
     escape
     @(
-      name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "H"); } r:macro_call
+      name:identifier &{ return m.beginMacro(name, "HV", "H"); } r:macro_call
       // the space hack: skip the spaces after the macro
       (&{ return sb && m.hasSpaceHack(name); } skip_space)?
       // the space after a macro without output must not collapse if
@@ -307,7 +307,7 @@ vmode_macro =
     skip_all_space
     escape
     @(
-        name:identifier &{ return g.hasMacro(name) && m.beginMacro(name, "HV", "V"); } @macro_call
+        name:identifier &{ return m.beginMacro(name, "HV", "V"); } @macro_call
       / logging
       / &is_vmode_env @environment
       / vspace_vmode

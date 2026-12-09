@@ -305,12 +305,15 @@ export class MacroManager
     // macro arguments
 
     /**
-     * Begin parsing the arguments of the macro `name` if it is a macro of one of the given modes (a macro
-     * without a declaration is an H-mode macro). Returns false otherwise; the caller has already made sure
-     * that the macro exists. Ends with endArgs().
+     * Begin parsing the arguments of the macro `name` if macro exists and is of one of the given
+     * modes (a macro without a declaration is an H-mode macro).
+     * @returns false otherwise.
      */
     beginMacro(name: string, ...modes: MacroMode[]): boolean
     {
+        if (!this.hasMacro(name))
+            return false
+
         const meta = this.#macroMeta(name)
         const mode = meta?.mode ?? "H"
 
