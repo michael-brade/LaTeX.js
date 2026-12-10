@@ -677,10 +677,16 @@ code {
 /* spaces */
 /**********/
 
-/* A paragraph is a p - unless it contains block-level elements, like a list in a \parbox: where a browser
- * parses HTML, those would end the p. Then it is the custom element p-latex. */
+/* A paragraph is <p>, or, if it contains other block-level elements, the custom element <p-latex>. */
 p-latex {
     display: block;
+}
+
+/* text-indent is inherited, but only the paragraph itself should be indented, not the lists and headings in it;
+ * paragraphs have their own indentation rule (see below) and that rule has the same specificity, so it *has* to
+ * come after this one */
+p-latex > * {
+    text-indent: 0;
 }
 
 /* reset */
