@@ -3,7 +3,17 @@ empty currentlabel
 This\label{test} label is empty:~\ref{test}.
 .
 <div class="body">
-<p>This label is empty:&nbsp;<a href="#"></a>.</p>
+<p>This label is empty:&nbsp;.</p>
+</div>
+.
+
+
+forward-referencing an empty currentlabel
+.
+The label~\ref{test} is empty\label{test}.
+.
+<div class="body">
+<p>The label&nbsp;<a></a> is empty.</p>
 </div>
 .
 

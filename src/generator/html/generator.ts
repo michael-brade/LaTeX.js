@@ -527,13 +527,15 @@ export class HtmlGenerator extends Generator<Node>
         if (label)
             return this.createLink("#" + label.id, this.#cloneLabel(label));
 
-        return this.createLink("#", this.createText("??"));
+        return this.createLink(undefined, this.createText("??"));
     }
 
     override fillReference(ref: HTMLElement, label: CurrentLabel): void
     {
         ref.replaceChildren(...[this.#cloneLabel(label) ?? []].flat());
-        ref.setAttribute("href", "#" + label.id);
+
+        if (label.id)
+            ref.setAttribute("href", "#" + label.id);
     }
 
     // a copy of the label's content to display; there is none if \label was used without \@currentlabel

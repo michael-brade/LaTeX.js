@@ -70,10 +70,11 @@ export function References<TBase extends Constructor<GroupsAPI & MacroManagement
         abstract createAnchor(id: string): unknown
 
         // create a reference node linking to the given label; if the label is not known yet,
-        // create a placeholder (displaying "??") that is later passed to fillReference()
+        // create a placeholder (displaying "??", without a link) that is later passed to fillReference()
         abstract createReference(label?: CurrentLabel): unknown
 
-        // fill a placeholder reference created by createReference() with the now known label
+        // fill a placeholder reference created by createReference() with the now known label;
+        // it stays empty if \label was used without \@currentlabel
         abstract fillReference(ref: unknown, label: CurrentLabel): void
 
 
@@ -140,12 +141,12 @@ export function References<TBase extends Constructor<GroupsAPI & MacroManagement
 
 
         // if the label is not known yet, keep the reference node so that it can be filled
-        // once the label is set
+        // once the label is set; a label without \@currentlabel has nothing to display or to link to
         ref(label: string): unknown
         {
             const known = this._labels.get(label)
             if (known)
-                return this.createReference(known)
+                return known.id ? this.createReference(known) : undefined
 
             const el = this.createReference()
 
