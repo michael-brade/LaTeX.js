@@ -250,7 +250,7 @@ devDependencies:
     "@types/js-beautify": ^1.14.3
 
 overrides:
-    minimatch: ^11.0.5
+    minimatch: ^11.0.10
     glob: ^14.0.6
     serve-handler:
         minimatch: 3.1.5

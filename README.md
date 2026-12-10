@@ -1,4 +1,5 @@
 [![NPM version](https://img.shields.io/npm/v/latex.js.svg?style=plastic)](https://www.npmjs.org/package/latex.js)
+[![Repo size](https://img.shields.io/github/repo-size/michael-brade/LaTeX.js?style=plastic)](https://github.com/michael-brade/LaTeX.js)
 [![NPM downloads](https://img.shields.io/npm/dm/latex.js.svg?style=plastic)](https://www.npmjs.org/package/latex.js)
 [![CI](https://img.shields.io/github/actions/workflow/status/michael-brade/LaTeX.js/node.js.yml?branch=master&style=plastic)](https://github.com/michael-brade/LaTeX.js/actions/workflows/node.js.yml)
 [![Maintainability](https://qlty.sh/gh/michael-brade/projects/LaTeX.js/maintainability.svg)](https://qlty.sh/gh/michael-brade/projects/LaTeX.js)
