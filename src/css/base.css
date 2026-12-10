@@ -8,23 +8,15 @@
     /* TeX's pt is 1/72.27in, which is different from a CSS pt of 1/72in */
     --pt: calc(1in / 72.27);
 
-    /* The font sizes and the lengths that depend on the size option of the documentclass (10pt, 11pt, 12pt)
-     * are defined in css/size10.css, css/size11.css, and css/size12.css, which are generated from
-     * src/latex/documentclasses/size1{0,1,2}.ts
-     *
-     * The HtmlGenerator links one of them and writes the values that differ from it to the DOM.
-     */
-
     --line-height: 1.2;
 
     /* --linewidth makes no sense here; it is the width of the line in the current environment */
 
-    --paperwidth: 100%;         /* paper is the browser window */
-
-    /* TeX's even/oddsidemargin are not available in CSS, the HtmlGenerator translates the relevant lengths
-     * to marginleftwidth, marginrightwidth, and textwidth, as well as marginparwidth - all relative to the paper.
+    /* TeX's even/oddsidemargin are not available in CSS, the HtmlGenerator translates the relevant lengths to
+     * marginleftwidth, marginrightwidth, and textwidth, as well as marginparwidth - all relative to the paper.
      * So if a fixed width page is desired, simply set --paperwidth to an absolute value.
      */
+    --paperwidth: 100%;         /* paper is the browser window */
 
     --parskip: 0px;             /* needs to be a length, otherwise calc(2px + var(--parskip)) will return 0 */
 

@@ -214,8 +214,10 @@ export class HtmlGenerator extends Generator<Node>
     /* write the TeX lengths and page geometry to the DOM */
     applyLengthsAndGeometryToDom(el: HTMLElement): void
     {
-        // the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.):
-        // all of them for other sizes than 10pt, 11pt and 12pt, and the lengths set with \setlength in the preamble
+        // apply the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.),
+        // or all of them if the size is other than 10pt, 11pt, or 12pt;
+        // and apply the lengths set with \setlength in the preamble
+
         const defaults = cssVariables(standardSizes[this.sizeOption.standard]);
         defaults.set("parskip", 0);     // base.css
 
