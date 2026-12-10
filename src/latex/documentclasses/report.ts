@@ -46,13 +46,16 @@ export class Report extends Base
         if (sec !== "chapter")
             return super._numberedHeading(sec, ttl);
 
-        const chaphead = this.g.create(Elements.block, [
+        // inline because HTML doesn't allow a block in a heading; CSS fixes the display
+        const chaphead = this.g.create(Elements.inline, [
             ...this.g.macro("chaptername"),
             this.g.createText(this.g.symbol("space")),
             ...this.g.macro("thechapter")
-        ]);
+        ], "chapterhead");
 
-        return [ chaphead, ttl ];
+        // the space is irrelevant for display, but it fixes the DOM's textContent, which
+        // otherwise would return "Chapter 1A Chapter"
+        return [ chaphead, this.g.createText(this.g.symbol("space")), ttl ];
     }
 
     protected override _unnumberedHeading(ttl: unknown): unknown[]
