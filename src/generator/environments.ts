@@ -1,5 +1,6 @@
 import { type Constructor } from "../util/mixin.ts"
 
+import type { AttributesAPI } from "./attributes.ts"
 import type { GroupsAPI, StackItem } from "./groups.ts"
 import type { MacroManagementAPI } from "./macro-management.ts"
 
@@ -47,11 +48,13 @@ declare module "./groups.ts" {
         ended?: boolean
         // the output of the environment, if it is a vertical mode environment
         level?: Level
+        // of an argument: was the paragraph that it is in a continuing one (see Attributes) when it began?
+        continued?: number | false
     }
 }
 
 
-export function Environments<TBase extends Constructor<GroupsAPI & MacroManagementAPI>>(Base: TBase)
+export function Environments<TBase extends Constructor<GroupsAPI & MacroManagementAPI & AttributesAPI>>(Base: TBase)
 {
     /**
      * This mixin is part of the generator and handles the structure of the output: LaTeX environments,
@@ -140,12 +143,18 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
         beginArgument(kind: "arg" | "opt"): void
         {
             this.enterGroup(false, kind)
+            this._stack.top.continued = this._continue
             this.beginCapture()
         }
 
         endArgument(kind: "arg" | "opt"): unknown[]
         {
+            const continued = this._stack.top.continued
             this.exitGroup(kind)
+
+            // the lists and paragraphs in the argument are none of the paragraph that the argument is in
+            this._continue = continued ?? this._continue
+
             return this.endCapture()
         }
 
