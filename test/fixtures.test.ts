@@ -6,6 +6,7 @@ import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 import { decode } from 'he'; // TODO: switch to html-entities (?)
 import slugify from 'slugify';
 import { parse, HtmlGenerator, resetSvgIds } from 'latex.js';
+import { HtmlValidate, formatterFactory } from "html-validate/node";
 // import beautify from 'js-beautify';
 import { load as loadFixture, type Fixture } from './lib/load-fixtures.ts';
 import { takeScreenshot, launchBrowsers, closeBrowsers } from './lib/browsers.ts';
@@ -116,6 +117,18 @@ function htmlTest(fixture: Fixture, name: string): void {
     // htmlIs = beautify.html(htmlIs);
     // htmlShould = beautify.html(htmlShould);
     expect(htmlIs).toBe(htmlShould);
+
+    const htmlvalidate = new HtmlValidate({
+        extends: ['html-validate:recommended'],
+        rules: {
+            'no-inline-style': 'off',
+        },
+    });
+    const report = htmlvalidate.validateStringSync(fixture.result, name + ' ' + fixture.header);
+
+    const textFormatter = formatterFactory('text');
+
+    expect(report.valid, textFormatter(report.results)).toBe(true);
 }
 
 

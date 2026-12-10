@@ -232,6 +232,7 @@ devDependencies:
     "@vitest/coverage-v8": 5.1.x
 
     slugify: 1.6.x
+    html-validate: 11.28.x
 
     puppeteer: 25.17.x
 
