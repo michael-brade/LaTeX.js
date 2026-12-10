@@ -122,7 +122,8 @@ methods:
 - `create(kind, children, classes)`: an element of the given kind, with the given children (a node or an array of
   nodes) and CSS classes (a string). The kinds are `"inline"` and `"block"` (in HTML: `<span>` and `<div>`), `"par"`,
   `"linebreak"`, the sectioning kinds `"part"` to `"subparagraph"`, kinds for lists, title and abstract, and `"verb"`
-  and `"verbatim"`; see `Elements` in `src/generator/elements.ts`.
+  and `"verbatim"`; see `Elements` in `src/generator/elements.ts`. A `<p>` or `<span>` that contains block-level
+  elements becomes a [custom element](limitations.md#due-to-html-and-css).
 - `createText(text)`: a text node with the current font attributes, hyphenated
 - `createVerbatim(text)`: verbatim text like `\verb`: an element in typewriter font, without hyphenation, and of the
   current font attributes only with the size

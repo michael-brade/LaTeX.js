@@ -599,3 +599,32 @@ still small \end{small} normal
 <p>new paragraph</p>
 </div>
 .
+
+
+#
+a paragraph with a list in a box, between the paragraphs of a quotation
+.
+\begin{quotation}
+  The first paragraph of a quotation is indented, and so are the next ones.
+
+  The second paragraph has a
+  \fbox{\parbox{2cm}{\begin{itemize} \item list \end{itemize}}}
+  in a box, and is indented like the others.
+
+  The third paragraph.
+\end{quotation}
+.
+<div class="body">
+<div class="list quotation">
+<p>The ﬁrst paragraph of a quotation is indented, and so are the next ones.</p>
+<p-latex role="paragraph">The second paragraph has a <span-latex class="parbox p-c p-cc frame" style="width:75.591px;">
+<span-latex>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>list</p></li>
+</ul>
+</span-latex>
+</span-latex> in a box, and is indented like the others.</p-latex>
+<p>The third paragraph.</p>
+</div>
+</div>
+.

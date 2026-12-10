@@ -19,6 +19,10 @@ There are some limitations that could theoretically be fixed with (a lot) more e
 - <TeX/> boxes have a height and a depth, the depth being 0 if the box doesn't contain text that needs it. CSS boxes
   don't know about depth, they only have a height. HTML text in a box does have a baseline, but it *always* adds the
   space under the baseline. This causes little visual differences compared to <latex/>.
+- Paragraphs are `<p>` elements, and boxes are `<span>` elements. HTML doesn't allow block-level elements in either: a
+  browser that parses HTML even ends the `<p>` where one begins. So a paragraph or box that contains one, e.g. a list
+  in a `\parbox` or in a cell of a `tabular`, is a `<p-latex>` or `<span-latex>` element instead, which looks the same.
+  Your own CSS rules for `p` or `span` have to include them.
 
 
 The following features in <latex/> just cannot be translated to HTML, not even when using JavaScript:

@@ -17,14 +17,42 @@ function createTag<Tag extends keyof HTMLElementTagNameMap>(
 
 export function isBlockLevel(el: HTMLElement): boolean
 {
-    const blockRegex = /^(address|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|pre|table|ul|dd|dt|frameset|li|tbody|td|tfoot|th|thead|tr|html)$/i;
+    const blockRegex = /^(address|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|p-latex|pre|table|ul|dd|dt|frameset|li|tbody|td|tfoot|th|thead|tr|html)$/i;
     return blockRegex.test(el.nodeName);
 }
 
 
 /**
+ * Is the node a block-level element, or is one somewhere in it?
+ */
+export function containsBlock(node: Node): boolean
+{
+    if (node instanceof window.Element && isBlockLevel(node as HTMLElement))
+        return true;
+
+    return Array.from(node.childNodes ?? []).some(containsBlock);
+}
+
+
+/**
+ * The custom elements that take the place of the elements in which HTML doesn't allow block-level elements, if they
+ * contain some.
+ */
+export const BlockContainers: Record<string, HtmlElementFactory | undefined> = {
+    p       : () => {
+                const el = document.createElement("p-latex");
+                el.setAttribute("role", "paragraph");
+                return el;
+            },
+
+    span    : "span-latex",
+}
+
+
+/**
  * The HtmlElementFactory type is needed for typing `HtmlElements`.
- * a tag name, or a factory creating the (empty) element */
+ * a tag name, or a factory creating the (empty) element
+ */
 export type HtmlElementFactory = string | (() => HTMLElement)
 
 

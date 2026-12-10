@@ -677,22 +677,28 @@ code {
 /* spaces */
 /**********/
 
+/* A paragraph is a p - unless it contains block-level elements, like a list in a \parbox: where a browser
+ * parses HTML, those would end the p. Then it is the custom element p-latex. */
+p-latex {
+    display: block;
+}
+
 /* reset */
-p, ul, ol, dl, div {
+p, p-latex, ul, ol, dl, div {
     margin: 0;
     padding: 0;
 }
 
-p {
+:is(p, p-latex) {
     margin-top: var(--parskip);
     text-indent: var(--parindent);
 }
 
 
-h1 + p, h1 + * p:first-child,
-h2 + p, h2 + * p:first-child,
-h3 + p, h3 + * p:first-child,
-h4 + p, h4 + * p:first-child,
+h1 + :is(p, p-latex), h1 + * :is(p, p-latex):first-child,
+h2 + :is(p, p-latex), h2 + * :is(p, p-latex):first-child,
+h3 + :is(p, p-latex), h3 + * :is(p, p-latex):first-child,
+h4 + :is(p, p-latex), h4 + * :is(p, p-latex):first-child,
 .noindent,
 .continue {
     text-indent: 0;
@@ -751,11 +757,12 @@ h4 + p, h4 + * p:first-child,
     margin-left: var(--leftmargin);
 }
 
-.list p:first-of-type {
+/* the first paragraph, of either kind (:first-of-type would count each kind on its own) */
+.list :nth-child(1 of :is(p, p-latex)) {
     text-indent: var(--itemindent);
 }
 
-.list p + p {
+.list :is(p, p-latex) + :is(p, p-latex) {
     margin-top: var(--parsep);
     text-indent: var(--listparindent);
 }
@@ -798,7 +805,7 @@ li > *, dt, dd > * {
 
 /* description */
 
-dd, dd > p:first-child {
+dd, dd > :is(p, p-latex):first-child {
     display: inline;
 }
 

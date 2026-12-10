@@ -1,5 +1,5 @@
 import { Generator, Elements, isElementKind, type ElementKind } from '../generator.ts';
-import { HtmlElements, HtmlFactories, isBlockLevel, type HtmlElementFactory } from './elements.ts'
+import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, type HtmlElementFactory } from './elements.ts'
 
 import type { HtmlOptions, Hyphenator } from '../../options.ts';
 import type { CurrentLabel } from '../references.ts';
@@ -354,6 +354,15 @@ export class HtmlGenerator extends Generator<Node>
             el = document.createElement(type);
         }
 
+        // A <p> or <span> must not contain block-level elements, however deep (e.g. a list in a \parbox, or in a cell
+        // of a table). LaTeX has no such restriction, so use a custom element in this case.
+        //
+        // WARNING: This drops what the HtmlElementFactory made above with type(), except for its class, which is
+        // copied; so a factory for a <p> or <span> must not set any other attributes or they will be lost.
+        const container = BlockContainers[el.nodeName.toLowerCase()];
+        if (container && [children].flat(Infinity).some(child => child instanceof window.Node && containsBlock(child)))
+            el = typeof container === "function" ? container() : document.createElement(container);
+
         if (this.alignment())
             classes += " " + this.alignment();
 
@@ -421,16 +430,14 @@ export class HtmlGenerator extends Generator<Node>
     override createPicture(size: Vector, content: any, offset?: Vector): HTMLElement
     {
         // canvas
-        const canvas = this.createElement(HtmlFactories.pictureCanvas); // TODO: this might add CSS classes... ok?
-        appendChildren(canvas, content);
+        const canvas = this.createElement(HtmlFactories.pictureCanvas, content); // TODO: this might add CSS classes... ok?
 
         // offset sets the coordinates of the lower left corner, so shift negatively
         if (offset)
             canvas.setAttribute("style", `left:${offset.x.mul(-1).value};bottom:${offset.y.mul(-1).value}`);
 
         // picture
-        const pic = this.createElement(HtmlFactories.picture);
-        pic.appendChild(canvas);
+        const pic = this.createElement(HtmlFactories.picture, canvas);
         pic.setAttribute("style", `width:${size.x.value};height:${size.y.value}`);
 
         return pic;

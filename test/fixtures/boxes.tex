@@ -170,3 +170,29 @@ raisebox
 .
 .
 .
+
+
+#
+parbox - a list in a parbox is still part of the paragraph
+.
+Some text
+\fbox{\parbox{3cm}{a list:
+\begin{itemize}
+  \item one
+  \item two
+\end{itemize}}}
+and more text.
+
+A normal paragraph.
+.
+<div class="body">
+<p-latex role="paragraph">Some text <span-latex class="parbox p-c p-cc frame" style="width:113.386px;">
+<span-latex>a list:
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>one</p></li>
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>two</p></li>
+</ul>
+</span-latex></span-latex> and more text.</p-latex>
+<p>A normal paragraph.</p>
+</div>
+.
