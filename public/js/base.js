@@ -66,7 +66,7 @@ function positionMarginpars()
     var prevBottom = 0;
 
     mpars.forEach(function(mpar) {
-        var mpref = document.querySelector('.body #marginref-' + mpar.id);
+        var mpref = document.querySelector('.body #marginref-' + mpar.id.slice('marginpar-'.length));
 
         var baselineref = offsetBottom(mpref);
         var heightAB = heightAboveBaseline(mpar);

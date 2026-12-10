@@ -197,7 +197,7 @@ export class HtmlGenerator extends Generator<Node>
                     this.create(Elements.inline, null, "mpbaseline"),
                     mp.content
                 ])
-                el.id = mp.id.toString()
+                el.id = `marginpar-${mp.id.toString()}`
                 return el
             });
 
