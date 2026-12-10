@@ -106,7 +106,7 @@ export class Length
      */
     eq(l: Length): boolean
     {
-        return this.#unit === l.unit && this.cmp(l) !== 0;
+        return this.#unit === l.unit && this.cmp(l) === 0;
     }
 
     // add another length to this length and return the new length
