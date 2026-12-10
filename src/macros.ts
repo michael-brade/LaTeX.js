@@ -36,8 +36,9 @@ export type MandatoryArgType =
     | "cs"   // A macro name, with or without {}: {\macro} or \macro
     | "reg"  // A register (see Register): a counter as \value{counter}, or a length \name
     | "r"    // Raw argument: the unparsed source of a {} group without comments, or of a single token
-    | "rb"   // Raw body: [source, mode], the source like "r", and its mode: "V" (vertical material) if it
-             // contains a paragraph break outside of groups, "H" otherwise
+    | "rb"   // Raw body (see RawBody): [source, mode, macros], the source like "r", its mode: "V" (vertical
+             // material) if it contains a paragraph break outside of groups, "H" otherwise, and the macros it uses
+             // outside of groups
     | "l"    // Length dimension expression wrapped in {}
     | "cl"   // Coordinate system layout or TeX length specification
     | "n"    // Numerical value expression evaluating to an integer
@@ -46,13 +47,21 @@ export type MandatoryArgType =
     | "is"   // Lexer directive to instruct the parser to ignore subsequent spaces
     | "sh"   // Space hack (LaTeX's \@bsphack/\@esphack): if a space comes right before the macro, ignore the spaces
              // after it, so that only one remains (e.g. \label)
-    | "items"
-    | "enumitems"
     | "X"
 
 
 /** the parsed argument of type "reg", for \the and \showthe: a counter (\value{name}) or a length (\name) */
 export type Register = { counter: string } | { length: string }
+
+/**
+ * the parsed argument of type "rb", the body of a macro defined in the document:
+ *  - source: the source without comments
+ *  - mode: "V" (vertical material) if it contains a paragraph break outside of groups, "H" otherwise
+ *  - macros: the macros it uses outside of groups, before that paragraph break; for \begin{name} and \end{name},
+ *    this is the name of the environment. Whether one of them is a vertical mode macro is only known when the body
+ *    is used: macros can be redefined
+ */
+export type RawBody = [source: string, mode: "H" | "V", macros: string[]]
 
 
 export const OPT_ARGS = [

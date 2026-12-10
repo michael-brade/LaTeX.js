@@ -434,3 +434,168 @@ out space.
 <p>text more text, but now without space.</p>
 </div>
 .
+
+
+an environment that begins and ends another environment
+.
+\newenvironment{note}{\begin{quote}\itshape}{\end{quote}}
+Before.
+\begin{note}
+    First paragraph.
+
+    Second paragraph.
+\end{note}
+After.
+.
+<div class="body">
+<p>Before.</p>
+<div class="list quote">
+<p><span class="it">First paragraph.</span></p>
+<p><span class="it">Second paragraph.</span></p>
+</div>
+<p class="continue">After.</p>
+</div>
+.
+
+
+an environment with arguments that is a list
+.
+\newenvironment{steps}[1][Steps]{\textbf{#1:}\begin{enumerate}}{\end{enumerate}}
+\begin{steps}
+    \item one
+    \begin{steps}[Details]
+        \item nested
+    \end{steps}
+    \item two
+\end{steps}
+.
+<div class="body">
+<p><span class="bf">Steps:</span></p>
+<ol class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-1">1.</span></span></span><p>one</p>
+<p><span class="bf">Details:</span></p>
+<ol class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-2">(a)</span></span></span><p>nested</p>
+</li>
+</ol>
+</li>
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-3">2.</span></span></span><p>two</p>
+</li>
+</ol>
+</div>
+.
+
+
+a horizontal mode environment with arguments
+.
+\newenvironment{hl}[2][!]{\textbf{#2#1} \itshape}{ (end)}
+a \begin{hl}{Note} text \end{hl} b \begin{hl}[?]{What} x\end{hl}
+.
+<div class="body">
+<p>a <span class="bf">Note!</span> <span class="it">​ </span><span class="it">text </span><span class="it"> (end)</span>​ b <span class="bf">What?</span> <span class="it">​ </span><span class="it">x</span><span class="it"> (end)</span></p>
+</div>
+.
+
+
+an environment with paragraphs at its beginning and end
+.
+\newenvironment{boxed}[1]{\begin{center}\textbf{#1}\par}{\par\textit{done}\end{center}}
+\begin{boxed}{Title}
+    content
+\end{boxed}
+after
+.
+<div class="body">
+<div class="list center">
+<p><span class="bf">Title</span></p>
+<p>content</p>
+<p><span class="it">done</span></p>
+</div>
+<p class="continue">after</p>
+</div>
+.
+
+
+macros that begin and end an environment
+.
+\newcommand\bq{\begin{quote}}
+\newcommand\eq{\end{quote}}
+one
+\bq two \eq
+three
+\begin{quote} four \eq
+\bq five \end{quote}
+.
+<div class="body">
+<p>one</p>
+<div class="list quote">
+<p>two</p>
+</div>
+<p class="continue">three</p>
+<div class="list quote">
+<p>four</p>
+</div>
+<div class="list quote">
+<p>ﬁve</p>
+</div>
+</div>
+.
+
+
+\renewenvironment ends with its group
+.
+\renewenvironment{quote}{\begin{center}\itshape}{\end{center}}
+\begin{quote} centered \end{quote}
+{\renewenvironment{quote}{[}{]}\begin{quote}brackets\end{quote}}
+\begin{quote} centered again \end{quote}
+.
+<div class="body">
+<div class="list center">
+<p><span class="it">centered</span></p>
+</div>
+<p class="continue">[brackets]</p>
+<div class="list center">
+<p><span class="it">centered again</span></p>
+</div>
+</div>
+.
+
+
+a horizontal mode environment can contain paragraphs and vertical mode environments
+.
+normal \begin{small} small
+
+a new paragraph
+\begin{itemize}
+    \item a small item
+\end{itemize}
+still small \end{small} normal
+.
+<div class="body">
+<p class="small"><span class="normalsize">normal </span><span class="small">​ </span><span class="small">small</span></p>
+<p class="small"><span class="small">a new paragraph</span></p>
+<ul class="list">
+<li><span class="itemlabel small"><span class="hbox llap">•</span></span><p class="small"><span class="small">a small item</span></p>
+</li>
+</ul>
+<p class="continue"><span class="small">still small </span>​ normal</p>
+</div>
+.
+
+
+\par at the beginning of a paragraph
+.
+\par text
+
+\begin{center}
+    centered
+\end{center}\par new paragraph
+.
+<div class="body">
+<p>text</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<p>new paragraph</p>
+</div>
+.

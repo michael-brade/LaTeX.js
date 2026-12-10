@@ -129,6 +129,8 @@ methods:
 - `createFragment(...nodes)`: a fragment of the given nodes or arrays of nodes
 - `createLink(url, children)`, `createImage(width, height, url)`
 - `macro(name, args)`: the output of another macro, e.g. `this.g.macro("LaTeX")`
+- `beginList(item, list)`: called by the macro of a vertical-mode environment, makes the environment a list: `item`
+  makes its items, `list` the list from them, see [Environments](extending.md#environments)
 
 **Groups and fonts**
 
@@ -136,7 +138,8 @@ methods:
   By default, text created in the group only gets the font attributes set in the group itself: a macro's result gets
   the current attributes from `macro()` anyway, so they aren't repeated inside it. With `copyAttrs = true`, the text
   also gets the attributes of the enclosing groups, as in `{...}` in the text and in environments, whose output nobody
-  adds them to.
+  adds them to. Groups have to be nested properly: a group that a macro enters has to be exited by the same macro, or,
+  if it is the macro of an environment, by the macro at the end of the environment.
 - `setFontFamily(family)`: `"rm"`, `"sf"` or `"tt"`
 - `setFontWeight(weight)`: `"md"` or `"bf"`
 - `setFontShape(shape)`: `"up"`, `"it"`, `"sl"` or `"sc"`; `"em"` toggles between italic and upright

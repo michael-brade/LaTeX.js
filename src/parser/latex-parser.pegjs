@@ -125,19 +125,18 @@ end_doc =
 
 
 // parses everything between \begin{document} and \end{document}; returns the generator
+//
+// Output: what is parsed is either returned by its rule, like the text of a paragraph, or, where environments may
+// begin and end, it is added to the output of the generator with g.emit(): that is the content of the innermost
+// environment (or list item, or argument) that is not ended yet - which is nothing the grammar knows, because
+// a \begin and its \end do not have to be in the same piece of source (see v_environment).
 document =
-    & { g.startBalanced(); g.enterGroup(); return true; }
+    & { g.enterGroup(false, "document"); return true; }
     skip_all_space            // drop spaces at the beginning of the document
-    pars:paragraph*
+    (p:paragraph { g.emit(p); })*
     skip_all_space            // drop spaces at the end of the document
     {
-        g.exitGroup();
-        g.isBalanced() || error("groups need to be balanced!");
-        var l = g.endBalanced();
-        // this error should be impossible, it's just to be safe
-        l == 1 && g.isBalanced() || error("grammar error: " + l + " levels of balancing are remaining, or the last level is unbalanced!");
-
-        g.createDocument(pars);
+        g.createDocument(g.endDocument());
         g.logUndefinedRefs();
         return g;
     }
@@ -145,30 +144,28 @@ document =
 
 
 // The expansion of a macro that is defined in the document (\newcommand etc.), as horizontal or as vertical
-// material: these are start rules for the nested parse of Generator.expand(). They return the output.
+// material: these are start rules for the nested parse of Generator.expand().
 //
-// A macro body is not a group, so declarations in it stay in effect after it; but groups have to be balanced.
+// A macro body is not a group, so declarations in it stay in effect after it. It may also begin groups and
+// environments that it doesn't end, and the other way round.
 
+// returns the output: vertical material in it has to be complete
 fragment_h =
-    & { g.startBalanced(); return true; }
-    p:paragraph_with_linebreak*
+    & { g.beginCapture(); return true; }
+    (p:paragraph_with_linebreak { g.emit(p); })*
     fragment_end
-    { return g.createFragment(p); }
+    { return g.createFragment(g.endCapture()); }
 
+// the paragraphs are added to the output
 fragment_v =
-    & { g.startBalanced(); return true; }
     skip_all_space
-    pars:paragraph*
+    (p:paragraph { g.emit(p); })*
     skip_all_space
     fragment_end
-    { return g.createFragment(pars); }
+    { return undefined; }
 
 fragment_end =
-    (EOF / &{ error(g.isBalanced() ? "illegal use of a macro or of a character" : "unexpected end of a group"); })
-    {
-        g.isBalanced() || error("groups need to be balanced!");
-        g.endBalanced();
-    }
+    EOF / &{ error("illegal use of a macro or of a character"); }
 
 
 
@@ -222,9 +219,9 @@ text "text" =
     / math
 
     // groups
-    / begin_group                             & { g.enterGroup(true); return true; } // copy attributes
+    / begin_group                             & { g.enterGroup(true, "brace"); return true; } // copy attributes
       s:space?                                  { groupStart = range().end; return g.createText(s); }
-    / end_group                               & { if (!g.isBalanced()) { g.exitGroup(); return true; } } // end group only in unbalanced state
+    / end_group                               & { return g.endBraceGroup(); }   // not the } of an argument
       s:space?                                  { return g.createText(s); }
 
 
@@ -299,9 +296,11 @@ hmode_macro =
 vmode_macro =
     skip_all_space
     escape
+    !par                    // a paragraph break, see the break rule
     @(
-        name:identifier &{ return m.beginMacro(name, "HV", "V"); } @macro_call
-      / &is_vmode_env @environment
+        item
+      / name:identifier &{ return m.beginMacro(name, "HV", "V"); } @macro_call
+      / &is_vmode_env @v_environment
       / vspace_vmode
       / smbskip_vmode
     )
@@ -315,11 +314,16 @@ is_vmode =
     id:identifier &{ return m.isVmode(id); }
 
 
+// \begin or \end of an environment of that mode; an \end that does not end an environment here is just the
+// end of what is being parsed (see g.endsEnvironment())
 is_vmode_env =
-    (begin/end) begin_group id:identifier   &{ return m.isVmode(id); }
+    (begin / end &{ return g.endsEnvironment(); }) begin_group id:identifier
+                                            &{ return m.isVmode(id); }
 
 is_hmode_env =
-    begin begin_group id:identifier         &{ return m.isHmode(id) || m.isHVmode(id); }
+    e:(begin { return false; } / end &{ return g.endsEnvironment(); } { return true; }) begin_group id:identifier
+                                            // the document is ended by the latex rule
+                                            &{ return (m.isHmode(id) || m.isHVmode(id)) && !(e && id == "document"); }
 
 
 
@@ -417,8 +421,6 @@ macro_args =
         // the space hack: hmode_macro does it after the macro is executed
       / &{ return m.nextArg("sh") }
 
-      / &{ return m.nextArg("items") }      i:items                                                             { m.addParsedArg(i); }
-      / &{ return m.nextArg("enumitems") }  i:enumitems                                                         { m.addParsedArg(i); }
 
       // if the next char is one of optgroup or group but no branches available, continue with next rule or stop => fail the match
       / &(_ begin_optgroup) &{ return m.selectArgsBranch("[") }
@@ -450,7 +452,7 @@ cs_arg          =   macro_group
                   / _ escape @identifier
 
 
-// raw arguments: their source is not parsed, it is the result but without comments;
+// raw arguments: their source is not parsed, it is the result, but without comments;
 // these are needed for the definitions of macros in the document and their arguments,
 // and for names like the ones of \label and \ref.
 
@@ -458,16 +460,30 @@ cs_arg          =   macro_group
 raw_text        =   t:($[^{}\\%]+ / raw_token)*                 { return t.join(""); }
 
 // like raw_text, up to the first paragraph break: raw_par is tried at each token, so an end of line is a
-// token of its own
-raw_htext       =   t:(!raw_par @($[^{}\\%\n\r\u2028\u2029]+ / $nl / raw_token))*
-                    { return t.join(""); }
+// token of its own; returns [source, macros]: the macros (and environments) used outside of groups, see raw_macro
+raw_htext       =   t:(!raw_par @($[^{}\\%\n\r\u2028\u2029]+ / $nl / raw_macro / raw_token))*
+                    {
+                        // the tokens are source text, except the ones of raw_macro; a dropped comment is null
+                        return [
+                            t.map(s => Array.isArray(s) ? s[0] : s ?? "").join(""),
+                            t.filter(s => Array.isArray(s)).map(s => s[1])
+                        ];
+                    }
+
+// a macro, or the beginning or end of an environment: [source, name], with the name of the environment;
+// in a macro body, they decide whether the body is vertical material, see Generator._bodyMode()
+raw_macro       =   escape (begin / end)
+                    begin_group
+                        name:identifier "*"?
+                    end_group                                   { return [text(), name]; }
+                  / escape name:identifier                      { return [text(), name]; }
 
 // like raw_text, up to a closing bracket outside of groups
 raw_opt_text    =   t:($[^{}\\%\]]+ / raw_token)*               { return t.join(""); }
 
 // a backslash and the character after it - but not an end of line: after a backslash (a control space), it still
 // ends the line, so that raw_par sees an empty line after it
-raw_token       =   $("\\" (!nl .)?)
+raw_token       =   $(escape (!nl .)?)
                   / raw_comment
                   / begin_group t:raw_text end_group            { return "{" + t + "}"; }
 
@@ -481,13 +497,18 @@ raw_par         =   $(escape par)
                   / $(nl sp* &nl)
                   / line_comment &nl                            { return "\n"; }
 
-// {source}, or a single token like TeX's undelimited arguments: a macro or a character; returns [source, mode]:
-// the mode is "V" (vertical material) if the source contains a paragraph break outside of groups, "H" otherwise
+// {source}, or a single token like TeX's undelimited arguments: a macro or a character
+// returns [source, mode, macros]
+//  - mode:   "V" if the source contains a paragraph break outside of groups, "H" otherwise
+//  - macros: the names of the macros and environments used outside of groups. With mode "H", they can still make
+//            the source vertical material, see Generator._bodyMode(); with mode "V", that is already decided, so
+//            the ones after the paragraph break are missing
 raw_arg         =   _ begin_group h:raw_htext v:(p:raw_par t:raw_text { return p + t; })? end_group
-                                                                { return [h + (v ?? ""), v ? "V" : "H"]; }
-                  / _ r:$(escape par)                           { return [r, "V"]; }
-                  / _ r:$("\\" (identifier / .))                { return [r, "H"]; }
-                  / _ r:$[^ \t\r\n{}%#]                         { return [r, "H"]; }
+                                                                { return [h[0] + (v ?? ""), v ? "V" : "H", h[1]]; }
+                  / _ r:$(escape par)                           { return [r, "V", []]; }
+                  / _ r:$(escape identifier)                    { return [r, "H", [r.slice(1)]]; }
+                  / _ r:$(escape .)                             { return [r, "H", []]; }
+                  / _ r:$[^ \t\r\n{}%#]                         { return [r, "H", []]; }
 
 // [source]
 raw_optarg      =   _ begin_optgroup
@@ -599,21 +620,16 @@ url_group       =   _ begin_group _
 
 // {<LaTeX code/text>}
 //
-// group balancing: groups have to be balanced inside arguments, inside environments, and inside a document.
-// startBalanced() is used to start a new level inside of which groups have to be balanced.
-//
-// In the document and in environments, the default state is unbalanced until end of document or environment.
-// In an argument, the default state is balanced (so that we know when to take } as end of argument),
-// so first enter the group, then start a new level of balancing.
+// An argument is a group of its own kind: a } in its text can only end a group that began in the argument, and
+// everything that begins in the argument has to end there. Its content is added to the output while it is
+// parsed (see document), so the argument collects it.
 arg_group       =   _ begin_group
                         s:space?
-                        & { groupStart = offset(); g.enterGroup(); g.startBalanced(); return true; }
-                        p:paragraph_with_linebreak*
+                        & { groupStart = offset(); g.beginArgument("arg"); return true; }
+                        (p:paragraph_with_linebreak { g.emit(p); })*
                     end_group
                     {
-                        g.isBalanced() || error("groups inside an argument need to be balanced!");
-                        g.endBalanced();
-                        g.exitGroup();
+                        var p = g.endArgument("arg");
 
                         s != undefined && p.unshift(g.createText(s));
                         return g.createFragment(p);
@@ -624,42 +640,38 @@ arg_group       =   _ begin_group
 horizontal      =   l:line*
                     { return g.createFragment(l); }
 
-// restricted horizontal mode group
+// restricted horizontal mode group: it can't contain vertical mode environments, which add their nodes to the output
+// with g.emit(); everything in it is returned by its rules. So unlike in arg_group, there is nothing to capture, and
+// g.enterGroup() is enough instead of g.beginArgument()
 arg_hgroup      =   _ begin_group
                         s:space?
-                        & { groupStart = offset(); g.enterGroup(); g.startBalanced(); return true; }
+                        & { groupStart = offset(); g.enterGroup(false, "arg"); return true; }
                         h:horizontal
                     end_group
                     {
-                        g.isBalanced() || error("groups inside an argument need to be balanced!");
-                        g.endBalanced();
-                        g.exitGroup();
+                        g.exitGroup("arg");
                         return g.createFragment(g.createText(s), h);
                     }
 
 // restricted horizontal mode group without its leading spaces
 arg_hgroup_is   =   _ begin_group
                         skip_space
-                        & { groupStart = offset(); g.enterGroup(); g.startBalanced(); return true; }
+                        & { groupStart = offset(); g.enterGroup(false, "arg"); return true; }
                         h:horizontal
                     end_group
                     {
-                        g.isBalanced() || error("groups inside an argument need to be balanced!");
-                        g.endBalanced();
-                        g.exitGroup();
+                        g.exitGroup("arg");
                         return h;
                     }
 
 
 // [<LaTeX code/text>]
-opt_group       =   _ begin_optgroup    & { g.enterGroup(); g.startBalanced(); return true; }
-                        p:paragraph_with_linebreak*
-                    end_optgroup        & { return g.isBalanced(); }
+opt_group       =   _ begin_optgroup    & { g.beginArgument("opt"); return true; }
+                        (p:paragraph_with_linebreak { g.emit(p); })*
+                    (end_optgroup / &{ error("the ] of an optional argument is missing"); })
                     {
-                        g.isBalanced() || error("groups inside an optional argument need to be balanced!");
-                        g.endBalanced();
-                        g.exitGroup();
-                        return g.createFragment(p);
+                        // returns undefined if the group was empty ([])
+                        return g.createFragment(g.endArgument("opt"));
                     }
 
 
@@ -894,6 +906,11 @@ verb            =   "verb" s:"*"? _ !char
 /* environments */
 /****************/
 
+// \begin{env} and \end{env} are parsed, and executed, independently of each other: the generator keeps track of
+// the environments that are not ended yet. So they don't have to be in the same piece of source: a macro that
+// is defined in the document may begin an environment that another one ends.
+
+// returns the group of the environment
 begin_env "\\begin" =
     // escape already eaten by macro rule
     begin
@@ -902,12 +919,13 @@ begin_env "\\begin" =
         s:nextArgStar?
     end_group
     {
-        return { id, end: id + (s ? "*" : "") };
+        return g.environment(s);
     }
 
+// returns the name of the environment
 end_env "\\end" =
-    skip_all_space
-    escape end
+    // escape already eaten by macro rule
+    end
     begin_group id:identifier _ s:"*"? end_group
     {
         return id + (s ? "*" : "");
@@ -922,113 +940,56 @@ end_env "\\end" =
 //
 // all other environments are "inline" environments, and those indent
 
+
+// A horizontal mode environment is just a group: its macro is executed, and what follows is still part of
+// the paragraph (or of whatever the environment is in).
+// potential spaces after \begin and \end have to be added explicitely
 h_environment =
-    id:begin_env
+    begin_env
         macro_args                                          // parse macro args (which now become environment args)
-        node:( &. { return g.macro(id.id, m.endArgs().parsed, false); })  // then execute macro with args without consuming input
-        sb:(s:space? {return g.createText(s); })
-        p:paragraph_with_linebreak*                         // then parse environment contents (if macro left some)
-    end:(end_id:end_env { return g.end(id.end, end_id); })  // end the group before the space after \end is created
-    se:(s:space? {return g.createText(s); })
+        node:("" { return g.beginEnvironment(m.endArgs().parsed, false); })     // then execute macro with args
+        sb:(s:space? { return g.createText(s); })
     {
-        // if nodes are created by macro, add content as children to the last element
-        // if node is a text node, just add it
-        // potential spaces after \begin and \end have to be added explicitely
+        return g.createFragment(node, sb);
+    }
+    /
+    end:(id:end_env { return g.end(id); })                  // end the group before the space after \end is created
+    se:(s:space? { return g.createText(s); })
+    {
+        return g.createFragment(end, se);
+    }
 
-        var pf = g.createFragment(p);
-        if (pf && node && node.length > 0 && node[node.length - 1].nodeType === 1) {
-            node[node.length - 1].appendChild(sb);
-            node[node.length - 1].appendChild(pf);
-            return g.createFragment(node, end, se);
-        }
 
-        return g.createFragment(node, sb, pf, end, se);     // use pf, fragments in p are now empty!!
+// A vertical mode environment collects the paragraphs, the generator adds its output when it ends.
+//
+// The content is parsed here, as paragraphs, whatever the environment is in (e.g. an argument), as long as the
+// environment is not ended. If the source ends before, the content goes on in the source around it, and is
+// parsed as what that happens to be.
+v_environment =
+    env:begin_env  !{ g.break(); }
+        macro_args                                          // parse macro args (which now become environment args)
+        ("" { g.beginEnvironment(m.endArgs().parsed, true); })  // then execute macro with args
+        (&{ return !env.ended; } p:paragraph { g.emit(p); })*
+    {
+        return undefined;
+    }
+    /
+    id:end_env
+    {
+        g.end(id);
+        return undefined;
     }
 
 
 
-environment =
-    id:begin_env  !{ g.break(); }
-        macro_args                                          // parse macro args (which now become environment args)
-        node:( &. { return g.macro(id.id, m.endArgs().parsed, false); })  // then execute macro with args without consuming input
-        p:paragraph*                                        // then parse environment contents (if macro left some)
-    end_id:end_env
-    {
-        var end = g.end(id.end, end_id);
-
-        // if nodes are created by macro, add content as children to the last element
-        // if node is a text node, just add it
-
-        var pf = g.createFragment(p);
-        if (pf && node && node.length > 0 && node[node.length - 1].nodeType === 1) {
-            node[node.length - 1].appendChild(pf);
-            return g.createFragment(node, end);
-        }
-        return g.createFragment(node, pf, end);
-    }
-
-
-
-
-
-// lists: items, enumerated items
-
-
+// \item[label] begins an item of the list it is in, and ends the item before
 item =
-    skip_all_space escape "item" !char !{ g.break(); } og:opt_group? skip_all_space
-    { return og; }
-
-// the font size of the label
-item_size = ""  { return g.fontSize(); }
-
-// items without a counter
-items =
-    (
-        (skip_all_space hv_macro)*
-        label:item
-        size:item_size
-        pars:(!(item/end_env) @paragraph)*   // collect paragraphs in pars
-        {
-            return {
-                label: label,
-                size: size,
-                text: g.createFragment(pars)
-            };
-        }
-    )*
-
-// enumerated items
-enumitems =
-    (
-        (skip_all_space hv_macro)*
-        label:(label:item {
-            // null is no opt_group (\item ...)
-            // undefined is an empty one (\item[] ...)
-            if (label === null) {
-                var itemCounter = "enum" + g.roman(g.counter("@enumdepth"));
-                var itemId = "item-" + g.nextId();
-                g.stepCounter(itemCounter);
-                g.refCounter(itemCounter, itemId);
-                return {
-                    id:   itemId,
-                    node: g.macro("label" + itemCounter)
-                };
-            }
-            return {
-                id: undefined,
-                node: label
-            };
-        })
-        size:item_size
-        pars:(!(item/end_env) @paragraph)*   // collect paragraphs in pars
-        {
-            return {
-                label: label,
-                size: size,
-                text: g.createFragment(pars)
-            };
-        }
-    )*
+    "item" !char !{ g.break(); } og:opt_group? skip_all_space
+    {
+        // null is no opt_group (\item ...), undefined is an empty one (\item[] ...)
+        g.item(og);
+        return undefined;
+    }
 
 
 
@@ -1178,7 +1139,7 @@ break     "paragraph break" = &[ \t\n\r\u2028\u2029%\\]
 linebreak       "linebreak" = _ @linebreak_core
 linebreak_core              = escape
                               l:(
-                                  "\\" _ '*'? _
+                                  escape _ '*'? _
                                   @(begin_optgroup _
                                         @length
                                     end_optgroup _)?

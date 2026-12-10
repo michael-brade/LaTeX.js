@@ -65,3 +65,40 @@ continued
 <p class="continue">​ continued</p>
 </div>
 .
+
+
+\begingroup and \endgroup in different macros
+.
+\newcommand\startbold{\begingroup\bfseries}
+\newcommand\stopbold{\endgroup}
+\newenvironment{bold}{\startbold}{\stopbold}
+normal \startbold bold \stopbold normal \begin{bold}bold\end{bold} normal
+.
+<div class="body">
+<p>normal <span class="bf">bold </span>normal <span class="bf">bold</span>​ normal</p>
+</div>
+.
+
+
+\bgroup and \egroup are braces
+.
+normal \bgroup\itshape italic\egroup{} normal {\itshape italic\egroup normal \bgroup\itshape italic} normal
+.
+<div class="body">
+<p>normal <span class="it">italic</span>​ normal <span class="it">italic</span>normal <span class="it">italic</span>​ normal</p>
+</div>
+.
+
+
+a right bracket is text in a mandatory argument
+.
+\textbf{a]b} [c] \begin{description}\item[{d]}] e\end{description}
+.
+<div class="body">
+<p><span class="bf">a]b</span> [c]</p>
+<dl class="list">
+<dt>d]</dt><dd><p>e</p>
+</dd>
+</dl>
+</div>
+.

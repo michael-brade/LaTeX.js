@@ -1,7 +1,8 @@
 import type { HtmlGenerator } from "../generator/html/generator.ts"
 
 import { Elements } from "../generator/generator.ts"
-import { Args, Macro, type MacroArgs, type MacroMode, type Register } from "../macros.ts"
+import { Args, Macro } from "../macros.ts"
+import type { MacroArgs, MacroMode, RawBody, Register } from "../macros.ts"
 import type { PackageOpts } from "../options.ts"
 import { Length, Vector } from "../types.ts"
 
@@ -26,25 +27,6 @@ const todayFormat = new Intl.DateTimeFormat("en", {
     day: "numeric"
 });
 
-
-/** an item of itemize or description: the optional label and the content */
-interface Item
-{
-    label: unknown
-    size: string | undefined
-    text: unknown
-}
-
-/** an item of enumerate: the label node, with the id of its anchor if it is numbered */
-interface EnumItem
-{
-    label: { id?: string, node: unknown }
-    size: string | undefined
-    text: unknown
-}
-
-/** the source of a macro body, and "V" if it contains a paragraph break outside of groups, "H" otherwise */
-type RawBody = [source: string, mode: "H" | "V"]
 
 /** a rectangle in picture coordinates */
 interface Rect
@@ -176,26 +158,54 @@ export class LaTeX
     empty() {}
 
 
+    // groups: \begingroup ... \endgroup, and \bgroup ... \egroup, which are { and }
+    //
+    // they don't have to be in the same macro, or environment
+
+    @Macro("HV") begingroup()       { this.g.enterGroup(true, "semi"); }
+    @Macro("HV") endgroup()         { this.g.exitGroup("semi"); }
+
+    @Macro("HV") bgroup()           { this.g.enterGroup(true, "brace"); }
+    @Macro("HV") egroup()           { this.g.exitGroup("brace", "\\egroup"); }
+
+
     // definitions of macros in the document: \newcommand*{\name}[args][default]{definition}
     //
     // the star only forbids paragraph breaks in the arguments, it is ignored
 
     @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
-    newcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, [body, mode]: RawBody)
+    newcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: RawBody)
     {
-        this.g.defineCommand("new", name, nargs, optional, body, mode);
+        this.g.defineCommand("new", name, nargs, optional, body);
     }
 
     @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
-    renewcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, [body, mode]: RawBody)
+    renewcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: RawBody)
     {
-        this.g.defineCommand("renew", name, nargs, optional, body, mode);
+        this.g.defineCommand("renew", name, nargs, optional, body);
     }
 
     @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
-    providecommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, [body, mode]: RawBody)
+    providecommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: RawBody)
     {
-        this.g.defineCommand("provide", name, nargs, optional, body, mode);
+        this.g.defineCommand("provide", name, nargs, optional, body);
+    }
+
+
+    // definitions of environments in the document: \newenvironment*{name}[args][default]{begin}{end}
+
+    @Macro("HV") @Args("s", "i", "n?", "r?", "rb", "rb")
+    newenvironment(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined,
+                   begin: RawBody, end: RawBody)
+    {
+        this.g.defineEnvironment("new", name, nargs, optional, begin, end);
+    }
+
+    @Macro("HV") @Args("s", "i", "n?", "r?", "rb", "rb")
+    renewenvironment(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined,
+                     begin: RawBody, end: RawBody)
+    {
+        this.g.defineEnvironment("renew", name, nargs, optional, begin, end);
     }
 
 
@@ -474,33 +484,38 @@ export class LaTeX
 
     // lists: itemize, enumerate, description
 
-    // declared "X items": called first before the items are parsed (to start the list), then with the items
+    // A list environment begins the list with g.beginList(), which has two function arguments:
+    //  - the first function makes an item, it is called at every \item with the label that was given,
+    //    and returns the function that is called with the content of the item when the item ends.
+    //  - the second function creates the list from its items when the environment ends.
+    //
+    // The label has the font size that is active at its \item.
+
     @Macro("V")
-    @Args("X", "items")
-    itemize(...args: [Item[]] | [])
+    itemize()
     {
-        if (args.length === 0) {
-            this._startlist();
-            this.g.stepCounter("@itemdepth");
-            if (this.g.counter("@itemdepth") > 4)
-                this.g.error("too deeply nested");
-            return;
-        }
+        this._startlist();
+        this.g.stepCounter("@itemdepth");
+        if (this.g.counter("@itemdepth") > 4)
+            this.g.error("too deeply nested");
 
         const label = "labelitem" + this.g.roman(this.g.counter("@itemdepth"));
 
-        return [
-            this.g.create(Elements.unorderedList, args[0].map(item => {
+        this.g.beginList(
+            given => {
+                const size = this.g.fontSize();
+
+                // the label is in a group of its own: it is not aligned like the item, and the font changes of
+                // a default label (e.g. of \labelitemii) stay local
                 this.g.enterGroup();
-                // label: null means no opt_group was given (\item ...), undefined is an empty one (\item[] ...)
                 const makelabel = this.g.create(Elements.itemlabel,
-                                                this.llap(item.label !== null ? item.label : this.g.macro(label)),
-                                                item.size);
+                                                this.llap(given !== null ? given : this.g.macro(label)), size);
                 this.g.exitGroup();
 
-                return this.g.create(Elements.listitem, [ makelabel, item.text as Node ]);
-            }))
-        ];
+                return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ]);
+            },
+            items => [ this.g.create(Elements.unorderedList, items as Node[]) ]
+        );
     }
 
     enditemize()
@@ -511,30 +526,39 @@ export class LaTeX
 
 
     @Macro("V")
-    @Args("X", "enumitems")
-    enumerate(...args: [EnumItem[]] | [])
+    enumerate()
     {
-        if (args.length === 0) {
-            this._startlist();
-            this.g.stepCounter("@enumdepth");
-            if (this.g.counter("@enumdepth") > 4)
-                this.g.error("too deeply nested");
-            return;
-        }
+        this._startlist();
+        this.g.stepCounter("@enumdepth");
+        if (this.g.counter("@enumdepth") > 4)
+            this.g.error("too deeply nested");
 
         const itemCounter = "enum" + this.g.roman(this.g.counter("@enumdepth"));
         this.g.setCounter(itemCounter, 0);
 
-        return [
-            this.g.create(Elements.orderedList, args[0].map(item => {
-                const label = this.g.create(Elements.inline, item.label.node as Node);
-                if (item.label.id)
-                    this.g.setId(label, item.label.id);
+        this.g.beginList(
+            given => {
+                let node = given as Node | Node[] | undefined;
+                let id: string | undefined;
 
-                const makelabel = this.g.create(Elements.itemlabel, this.llap(label), item.size);
-                return this.g.create(Elements.listitem, [ makelabel, item.text as Node ]);
-            }))
-        ];
+                // an item without a label is numbered
+                if (given === null) {
+                    id = "item-" + this.g.nextId();
+                    this.g.stepCounter(itemCounter);
+                    this.g.refCounter(itemCounter, id);
+                    node = this.g.macro("label" + itemCounter);
+                }
+
+                const label = this.g.create(Elements.inline, node);
+                if (id)
+                    this.g.setId(label, id);
+
+                const makelabel = this.g.create(Elements.itemlabel, this.llap(label), this.g.fontSize());
+
+                return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ]);
+            },
+            items => [ this.g.create(Elements.orderedList, items as Node[]) ]
+        );
     }
 
     endenumerate()
@@ -545,21 +569,18 @@ export class LaTeX
 
 
     @Macro("V")
-    @Args("X", "items")
-    description(...args: [Item[]] | [])
+    description()
     {
-        if (args.length === 0) {
-            this._startlist();
-            return;
-        }
+        this._startlist();
 
-        return [
-            this.g.create(Elements.descriptionList, args[0].map(item => {
-                const dt = this.g.create(Elements.term, item.label as Node, item.size);
-                const dd = this.g.create(Elements.description, item.text as Node);
-                return this.g.createFragment([ dt, dd ]) as Node;
-            }))
-        ];
+        this.g.beginList(
+            given => {
+                const dt = this.g.create(Elements.term, given as Node | undefined, this.g.fontSize());
+
+                return content => [ dt, this.g.create(Elements.description, content as Node[]) ];
+            },
+            items => [ this.g.create(Elements.descriptionList, items as Node[]) ]
+        );
     }
 
     enddescription()            { this._endlist(); }

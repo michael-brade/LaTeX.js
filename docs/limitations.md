@@ -7,7 +7,7 @@
   packages cannot be parsed and loaded. Instead, the macros those packages (and documentclasses) provide have to be
   implemented in JavaScript.
 - Every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently
-  unsupported; this also applies to the macros defined in the document, see [below](#parsing-tex).
+  unsupported; for the macros and environments defined in the document, see [below](#parsing-tex).
 - This is a <latex/> implementation, so most of the plain<TeX/> macros are missing. Also, I don't create an intermediate
   AST, so <TeX/>'s conditional expressions would be really hard to implement.
 
@@ -75,29 +75,37 @@ I therefore take a slightly different approach:
 - First, I don't care about <TeX/>, but only <latex/>, and most <latex/> documents do not use <TeX/> syntax, or `\def` in
   particular. Therefore, this parser assumes standard <latex/> syntax and catcodes.
 
-- Second, macros can be defined in the document with `\newcommand`, `\renewcommand`, and `\providecommand`, but not
-  with `\def`, and there is no `\newenvironment` yet. Anything more complicated has to be implemented in JavaScript.
+- Second, macros and environments can be defined in the document with `\newcommand`, `\renewcommand`,
+  `\providecommand`, `\newenvironment`, and `\renewenvironment`, but not with `\def`. Anything more complicated has to
+  be implemented in JavaScript.
 
 
-### Macros defined in the document
+### Macros and environments defined in the document
 
 A macro that was defined with `\newcommand` is expanded by substituting the source of its arguments for the parameters
 in its body, and then parsing the result on its own, with a nested run of the parser. <TeX/> instead puts the tokens of
-the expansion back in front of the remaining input. Most documents won't notice the difference, but that means for
-<latex/>.js:
+the expansion back in front of the remaining input. The same goes for the code at the beginning and at the end of an
+environment that was defined with `\newenvironment`.
 
-- The expansion has to be complete. Groups and environments must be balanced in the body, so one macro cannot open a
-  group or an environment that another one closes (`\newcommand\bq{\begin{quote}}`). And a macro at the end of a body
-  cannot take its arguments from the text that follows the expansion (`\newcommand\strong{\textbf}` with
-  `\strong{text}`).
+Groups and environments don't have to be complete in a body: `\begin{quote}`, `\begingroup`, or `\bgroup` in one
+macro can be ended by `\end{quote}`, `\endgroup`, or `\egroup` in another one, or in the document. Most documents
+won't notice a difference to <latex/>, but there are some:
 
-- A macro is either horizontal or vertical material. If its body begins with a vertical-mode macro or environment
-  (like `\section` or `\begin{quote}`), or contains a paragraph break outside of groups, the macro is a sequence of
-  paragraphs: it ends the paragraph it is used in, and the text after it starts a new one. Otherwise, the macro is part
-  of the paragraph it is used in.
+- A macro at the end of a body cannot take its arguments from the text that follows the expansion
+  (`\newcommand\strong{\textbf}` with `\strong{text}`), and braces have to be balanced in a body.
 
-- Macros that the parser handles itself cannot be used to build other syntax: for instance, a macro that expands to
-  `\item`, to `\begin` without its `\end`, or to `\verb`.
+- A macro is either horizontal or vertical material. If its body contains, outside of groups, a vertical-mode macro
+  (like `\section`), the beginning or end of a vertical-mode environment (like `\begin{quote}`), or a paragraph
+  break, the macro is a sequence of paragraphs: it ends the paragraph it is used in, and the text after it starts a
+  new one. Otherwise, the macro is part of the paragraph it is used in. An environment is a vertical-mode environment
+  if the code at its beginning or at its end is vertical material.
+
+- The content of a vertical-mode environment is parsed as paragraphs as long as the environment is not ended. If it
+  begins in a macro and ends somewhere else, the content is parsed as whatever the macro was used in; that makes
+  no difference in the document or in another environment, but in a macro argument, the content doesn't become
+  paragraphs.
+
+- Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\item`, or `\verb`.
 
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,

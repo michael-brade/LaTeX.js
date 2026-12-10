@@ -106,7 +106,7 @@ The first array entry of `args[<macro name>]` declares the macro type:
 
 The rest of the list (array entries) declares the arguments:
 
-|  arg  | delimiters | meaning                        | content | output |
+|  arg  | delims | meaning                        | content | output |
 | ----- | ---- |--------------------------------------|---------|--------|
 | `s`   |      | optional star                        |||
 |||||
@@ -135,7 +135,7 @@ The rest of the list (array entries) declares the arguments:
 | `cs`  |      | macro name                           | `\macro`, with or without braces | |
 | `reg` |      | register                             | a counter as `\value{counter}`, or a length `\name`: `{ counter: "name" }` or `{ length: "name" }` | |
 |  `r`  | \{ } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
-| `rb`  | \{ } | raw body                             | like `r`, with its mode: `[source, mode]`, where `mode` is `V` (vertical material) if the source contains a paragraph break (`\par` or an empty line) outside of groups, and `H` otherwise | |
+| `rb`  | \{ } | raw body                             | like `r`, as `[source, mode, macros]`: `mode` is `V` if the source contains a paragraph break (`\par` or an empty line) outside of groups, and `H` otherwise; `macros` are the names of the macros that are used outside of groups before such a break, and of the environments that are begun or ended there (whether one of them is a vertical-mode macro is only known when the body is used, since macros can be redefined) | |
 | `r?`  | [ ]  | optional raw argument                | the source without comments and without parsing it as <latex/> (a `]` only inside a group) | |
 |  `l`  | \{ } | length                               ||  |
 |`lg?`  | \{ } | optional length group                ||  |
@@ -147,9 +147,6 @@ The rest of the list (array entries) declares the arguments:
 |  `f`  | \{ } | float expression                     ||  |
 |  `v`  | ( )  | vector, a pair of coordinates        | (float/length, float/length) |
 | `v?`  |      | optional vector                      |||
-|||||
-| `items` |  | the items of a list                    | `\item` ... | |
-|`enumitems`| | the items of an enumeration           | `\item` ... | |
 |||||
 | `is`  |     | ignore (following) spaces             |||
 | `sh`  |     | space hack: if a space comes right before the macro, ignore the spaces after it so that only one remains |||
@@ -174,12 +171,18 @@ For instance, `xcolor` declares `\color` as `['HV', [['c-ml?', 'c-spl'], ['c']],
 
 ### Environments
 
-An environment `\begin{name}`...`\end{name}` is defined by a macro `name`. It is executed with the arguments of the
-environment, and the content of the environment becomes the content of the last element the macro returned. If there
-is a macro `endname`, it is executed at `\end{name}`, and its output is added after the environment. An environment
-is a group, so font changes in it end with it. Its macro type decides where it can be used: an environment of type
-`V` ends the current paragraph and contains paragraphs itself, an environment of type `H` is part of the current
-paragraph.
+An environment `\begin{name}`...`\end{name}` is defined by a macro `name`, which is executed at `\begin{name}` with
+the arguments of the environment, and, if there is one, by a macro `endname`, which is executed at `\end{name}`. In
+between, the environment is a group, so font changes in it end with it.
+
+The type of the macro `name` decides what the environment is:
+
+- An `H` or `HV` macro makes a horizontal-mode environment, which is part of the current paragraph: so is what the two
+  macros return, and so is the content of the environment. Any declaration can be used like this, e.g.
+  `\begin{small}`.
+- A `V` macro makes a vertical-mode environment. It ends the current paragraph, and its content is a sequence of
+  paragraphs. If the last node that the macro `name` returns is an element, the content becomes its children;
+  otherwise, the content follows what the macro returns. What the macro `endname` returns follows the environment.
 
 ```js
 class CustomMacros
@@ -199,6 +202,38 @@ class CustomMacros
 ```
 
 translates `\begin{boxed}Some text.\end{boxed}` to `<div class="boxed"><p>Some text.</p></div>`.
+
+`\begin{name}` and `\end{name}` are executed independently of each other: the generator keeps track of the
+environments that are not ended yet. So the macros of an environment can begin and end another one, like
+`\begin{quote}` and `\end{quote}` in `\newenvironment{note}{\begin{quote}\itshape}{\end{quote}}`. Like in <latex/>,
+environments and groups still have to be nested properly.
+
+A list is a vertical-mode environment whose macro calls `this.g.beginList(item, list)`:
+
+- `item(label)` is called at each `\item`, with the label of the item: `null` if no label was given (`\item`),
+  `undefined` if it is empty (`\item[]`). It returns a function, which is called with the content of the item (an
+  array of nodes) when the item ends, and returns the node(s) of the item.
+- `list(items)` is called with the nodes of all the items when the environment ends, and returns an array with the
+  node(s) of the list.
+
+For instance, a list that has a check box as its default label:
+
+```js
+    static { this.args.checklist = ["V"] }
+    checklist() {
+        this.g.beginList(
+            label => {
+                if (label === null)
+                    label = this.g.createText("☐")
+
+                const itemlabel = this.g.create("itemlabel", this.g.create("inline", label, "hbox llap"))
+
+                return content => this.g.create("listitem", [itemlabel, ...content])
+            },
+            items => [this.g.create("unorderedList", items)]
+        )
+    }
+```
 
 ## Document Classes and Packages
 

@@ -80,6 +80,12 @@ export abstract class Generator<TNode = unknown> extends
      */
     abstract create(kind: ElementKind, children?: TNode | TNode[] | null, classes?: string): TNode
 
+    // can content be added to the node?
+    abstract override isContainer(node: TNode): boolean
+
+    // add the content to the node
+    abstract override append(node: TNode, content: TNode[]): void
+
     // give the node an id that can be linked to
     abstract setId(node: TNode, id: string): void
 

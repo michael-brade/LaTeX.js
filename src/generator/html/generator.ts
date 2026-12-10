@@ -323,6 +323,16 @@ export class HtmlGenerator extends Generator<Node>
         }
     }
 
+    override isContainer(node: Node): boolean
+    {
+        return node instanceof window.Element;
+    }
+
+    override append(node: Node, content: Node[]): void
+    {
+        appendChildren(node, content);
+    }
+
     override setId(node: HTMLElement, id: string): void
     {
         node.id = id;
@@ -370,14 +380,18 @@ export class HtmlGenerator extends Generator<Node>
     }
 
     // create a fragment; arguments may be Node(s) and/or arrays of Node(s)
+    // returns
+    //  - an empty fragment if no args were given
+    //  - undefined if args contained only empty/falsy values
     override createFragment(...args: (Node|Node[])[]): DocumentFragment | Node | undefined
     {
         // flatten the arguments and drop the missing (falsy) nodes
         const children = args.flat(Infinity).filter(Boolean) as Node[];
 
-        // only create an empty fragment if explicitely requested: no arguments given
+        // only create an empty fragment if explicitely requested (no arguments given),
+        // otherwise return undefined
         if (args.length > 0 && (!children || !children.length))
-            return;
+            return undefined;
 
         // don't wrap a single node
         if (children.length === 1 && children[0] && (children[0] as Node).nodeType)

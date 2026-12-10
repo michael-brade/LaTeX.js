@@ -1,9 +1,9 @@
 import { type Constructor } from "../util/mixin.ts"
 
-import type { GroupsAPI } from "./groups.ts"
+import type { GroupKind, GroupsAPI } from "./groups.ts"
 import type { MacroManagementAPI } from "./macro-management.ts"
 import type { MacroDef } from "../macro-manager.ts"
-import type { MacroArgs, MacroFn, MacroMeta } from "../macros.ts"
+import type { MacroArgs, MacroFn, MacroMeta, RawBody } from "../macros.ts"
 
 
 /** the start rules of the parser for the expansion of a macro: horizontal or vertical material */
@@ -24,8 +24,8 @@ export interface ActiveExpansion {
     width: number
     /** length of the expanded source */
     length: number
-    /** the level of group balancing of the expansion itself, outside of all its groups */
-    level: number
+    /** the number of groups when the expansion began */
+    depth: number
 }
 
 
@@ -41,20 +41,17 @@ declare module "./groups.ts" {
 // TeX's limit is much higher, but each level of expansion is a nested parse, which needs stack
 const MAX_EXPANSION_DEPTH = 100
 
+// environments that are handled by the parser
+const PARSER_ENVIRONMENTS = new Set([ "document", "comment" ])
+
 // macros that are handled by the parser and are not in the macro table
 const PARSER_MACROS = new Set([
-    "begin", "end", "noindent", "newline", "vspace", "smallskip", "medskip", "bigskip",
+    "begin", "end", "item", "par", "noindent", "newline", "vspace", "smallskip", "medskip", "bigskip",
     "verb", "symbol", "char", "value", "real", "endinput"
 ])
 
 // a control word (\name) at the end of a string; an even number of backslashes before it are line breaks (\\)
 const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/
-
-// The source of a macro body and of the arguments is a raw argument, from the parser: it has no comments.
-
-// a macro or an environment at the beginning of a macro body, after spaces
-const BODY_HEAD = /^\s*\\(?:begin\s*\{([a-zA-Z]+)\*?\}|([a-zA-Z]+))/
-
 
 // Split a macro body at its parameters: the result alternates between source text (string) and parameter
 // numbers (number, starting at 1); ## is a single #. Returns the illegal parameter if there is one.
@@ -109,6 +106,21 @@ function substitute(parts: (string | number)[], args: string[]): string
 }
 
 
+// The arguments of a macro that is defined in the document are not parsed, they are the source text to put in the
+// place of the parameters: the argument types of a macro with nargs arguments, the first one optional if it has a
+// default
+function argTypes(nargs: number, optional: string | undefined): MacroArgs
+{
+    return Array.from({ length: nargs }, (_, i) => i === 0 && optional !== undefined ? "r?" : "r")
+}
+
+// the values of the parameters: the arguments that were given, or the default of the optional one
+function argValues(nargs: number, optional: string | undefined, given: (string | undefined)[]): string[]
+{
+    return Array.from({ length: nargs }, (_, i) => given[i] ?? (i === 0 ? optional : undefined) ?? "")
+}
+
+
 export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementAPI>>(Base: TBase)
 {
     /**
@@ -118,8 +130,8 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
      * generator and all its state.
      *
      * Limits, compared to TeX: the expansion is parsed on its own, so
-     *  - it has to be complete: groups and environments must be balanced, and a macro at its end cannot
-     *    take its arguments from the text after the expansion;
+     *  - a macro at its end cannot take its arguments from the text after the expansion; but groups and
+     *    environments may begin in one expansion and end in another one, or in the document;
      *  - a macro is either horizontal or vertical material, see _bodyMode().
      */
     abstract class ExpansionMixin extends Base
@@ -159,12 +171,11 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
         }
 
 
-        // Is a right bracket just text here? Not where groups have to be balanced, in an argument: there
-        // it may end an optional argument. But an expansion is no argument, even though its groups have to
-        // be balanced.
+        // Is a right bracket just text here? Not in an optional argument, where it ends the argument; but
+        // the optional argument that a macro is expanded in is none of the expansion's business.
         allowsRightBracket(): boolean
         {
-            return !this.isBalanced() || this._groups.size === this._expansions.at(-1)?.level
+            return this.rightBracketIsText(this._expansions.at(-1)?.depth)
         }
 
 
@@ -180,11 +191,11 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             super.newcommand(name, fn, meta)
         }
 
-        override exitGroup(): void
+        override exitGroup(kind?: GroupKind, by?: string): void
         {
             const replaced = this._stack.top.macros
 
-            super.exitGroup()
+            super.exitGroup(kind, by)
 
             if (replaced)
                 for (const [name, def] of replaced)
@@ -199,12 +210,11 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
          * @param name the name of the macro, without the backslash
          * @param nargs the number of arguments
          * @param optional the default of the first argument, which makes it an optional argument
-         * @param body the source of the body, with the parameters #1 to #9
-         * @param mode "V" if the body contains a paragraph break outside of groups, "H" otherwise: the parser
-         *             determines it with the body (argument type "rb")
+         * @param body the body as the parser returns it (argument type "rb"): its source, with the parameters #1 to #9,
+         *             and what decides its mode, see _bodyMode()
          */
-        defineCommand(kind: DefinitionKind, name: string, nargs: number = 0, optional: string | undefined, body: string,
-                      mode: "H" | "V"): void
+        defineCommand(kind: DefinitionKind, name: string, nargs: number = 0, optional: string | undefined,
+                      body: RawBody): void
         {
             if (PARSER_MACROS.has(name))
                 this.error(`\\${name} cannot be redefined`)
@@ -223,20 +233,15 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             if (!Number.isInteger(nargs) || nargs < 0 || nargs > 9)
                 this.error(`\\${name}: the number of arguments has to be between 0 and 9`)
 
-            const parts = splitBody(body, nargs)
+            const parts = splitBody(body[0], nargs)
             if (typeof parts === "string")
                 this.error(`illegal parameter ${parts} in the definition of \\${name}`)
 
-            // the arguments are not parsed, they are the source text to put in the place of the parameters
-            const args: MacroArgs = []
-            for (let i = 0; i < nargs; ++i)
-                args.push(i === 0 && optional !== undefined ? "r?" : "r")
-
-            const bodyMode = () => this._bodyMode(name, body, mode)
+            const args = argTypes(nargs, optional)
+            const bodyMode = () => this._bodyMode(name, body)
 
             const fn = (...given: (string | undefined)[]) => {
-                const values = Array.from({ length: nargs }, (_, i) => given[i] ?? (i === 0 ? optional : undefined) ?? "")
-                const result = this.expand(name, substitute(parts, values), bodyMode())
+                const result = this.expand(name, substitute(parts, argValues(nargs, optional, given)), bodyMode())
 
                 return result == undefined ? [] : [ result ]
             }
@@ -247,27 +252,89 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
 
 
         /**
+         * \newenvironment, \renewenvironment: define the environment `name` with LaTeX source as the code
+         * at its beginning and at its end. These are the macros \<name>, which takes the arguments, and
+         * \end<name>.
+         *
+         * @param kind which of the two commands
+         * @param name the name of the environment
+         * @param nargs the number of arguments
+         * @param optional the default of the first argument, which makes it an optional argument
+         * @param begin the code at the beginning, with the parameters #1 to #9 (argument type "rb", like the
+         *              body of defineCommand())
+         * @param end the code at the end, without parameters (argument type "rb")
+         */
+        defineEnvironment(kind: "new" | "renew", name: string, nargs: number = 0, optional: string | undefined,
+                          begin: RawBody, end: RawBody): void
+        {
+            if (PARSER_ENVIRONMENTS.has(name))
+                this.error(`environment ${name} cannot be redefined`)
+
+            const defined = this.hasMacro(name)
+
+            if (kind === "new" && (defined || this.hasMacro("end" + name)))
+                this.error(`environment ${name} already defined, or \\${name} or \\end${name} is`)
+
+            if (kind === "renew" && !defined)
+                this.error(`environment ${name} undefined`)
+
+            if (!Number.isInteger(nargs) || nargs < 0 || nargs > 9)
+                this.error(`environment ${name}: the number of arguments has to be between 0 and 9`)
+
+            const beginParts = splitBody(begin[0], nargs)
+            if (typeof beginParts === "string")
+                this.error(`illegal parameter ${beginParts} in the definition of the environment ${name}`)
+
+            const endParts = splitBody(end[0], 0)
+            if (typeof endParts === "string")
+                this.error(`illegal parameter ${endParts} at the end of the environment ${name}: it has no arguments`)
+
+            const args = argTypes(nargs, optional)
+
+            // an environment has one mode: it is a vertical mode environment if any of its code is vertical
+            const mode = (): "H" | "V" =>
+                this._bodyMode(name, begin) === "V" || this._bodyMode("end" + name, end) === "V" ? "V" : "H"
+
+            const beginFn = (...given: (string | undefined)[]) => {
+                const result = this.expand(name, substitute(beginParts, argValues(nargs, optional, given)), mode())
+
+                return result == undefined ? [] : [ result ]
+            }
+
+            const endFn = () => {
+                const result = this.expand("end" + name, substitute(endParts, []), mode())
+
+                return result == undefined ? [] : [ result ]
+            }
+
+            this.newcommand(name, beginFn as MacroFn, { get mode() { return mode() }, args, expansion: true })
+            this.newcommand("end" + name, endFn as MacroFn, { get mode() { return mode() }, expansion: true })
+        }
+
+
+        /**
          * The mode of a macro with the given body. TeX changes modes while it executes a macro; here, the
          * body is either
-         *  - vertical material ("V"), a sequence of paragraphs: if it contains a paragraph break outside of
-         *    groups (then `mode`, from the parser, is "V"), or if it begins with a vertical mode macro or
-         *    environment;
+         *  - vertical material ("V"), a sequence of paragraphs: if it contains, outside of groups, a paragraph
+         *    break (the parser determined that already, see RawBody), a vertical mode macro, or the beginning or
+         *    end of a vertical mode environment;
          *  - or horizontal material ("H"), part of the paragraph it is used in, otherwise.
+         *
+         * The parser found the macros of the body, but whether they are vertical mode macros is only known now,
+         * when the body is used: they may have been (re)defined since.
          */
-        _bodyMode(name: string, body: string, mode: "H" | "V"): "H" | "V"
+        _bodyMode(name: string, [, mode, macros]: RawBody): "H" | "V"
         {
             if (mode === "V")
                 return "V"
 
-            // a macro that begins with itself
+            // a macro that uses itself
             if (this._classifying.has(name))
                 return "H"
 
             this._classifying.add(name)
             try {
-                const [, env, macro] = BODY_HEAD.exec(body) ?? []
-
-                return this._manager.isVmode(env ?? macro ?? "") ? "V" : "H"
+                return macros.some(macro => this._manager.isVmode(macro)) ? "V" : "H"
             } finally {
                 this._classifying.delete(name)
             }
@@ -283,7 +350,9 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
          * @param name the name of the macro, for error messages
          * @param source the source to parse
          * @param mode parse horizontal ("H") or vertical ("V") material
-         * @returns the output: a node, or undefined if there is none
+         * @returns the output of horizontal material: a node, or undefined if there is none; vertical
+         *      material is added to the output of the generator (see emit()), because it may begin an
+         *      environment without ending it, or the other way round
          */
         expand(name: string, source: string, mode: "H" | "V"): unknown
         {
@@ -308,7 +377,7 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
                 base: this.offset(),
                 width: outer ? outer.width / (outer.length + 2) : 1,
                 length: source.length,
-                level: this._groups.size + 1        // the fragment rules start a new level of balancing
+                depth: this._stack.size
             })
 
             let failed: string | undefined
