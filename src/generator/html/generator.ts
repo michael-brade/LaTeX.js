@@ -412,11 +412,14 @@ export class HtmlGenerator extends Generator<Node>
         return node instanceof window.Element;
     }
 
-    // text that is not just spaces (incl. brsp), or an element without content, like an image or \hspace
     override isHorizontal(node: Node | undefined): boolean
     {
-        return node != undefined &&
-            (!/^[ \t\n\u200B]*$/.test(node.textContent ?? "") || node.nodeType === 1 && !node.hasChildNodes());
+        // e.g. an \mbox, a picture, or the span of a font declaration
+        if (node?.hasChildNodes())
+            return Array.from(node.childNodes).some(child => this.isHorizontal(child));
+
+        // text that is not just spaces (incl. brsp), or an element without content, like an image or \hspace
+        return node instanceof window.Element || !/^[ \t\n\u200B]*$/.test(node?.textContent ?? "");
     }
 
     override append(node: Node, content: Node[]): void

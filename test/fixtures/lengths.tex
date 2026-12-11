@@ -28,6 +28,32 @@ This one is indented by 30pt again.
 .
 
 
+setlength after a box, an hspace or a picture at the start of a paragraph does not apply to that paragraph
+.
+\newcommand{\spaces}{\hspace{1cm}\hspace{2cm}}
+
+\setlength{\parindent}{10pt}
+
+\mbox{\hspace{1cm}}\setlength{\parindent}{20pt}
+
+{\bfseries\hspace{1cm}}\setlength{\parindent}{30pt}
+
+\spaces\setlength{\parindent}{40pt}
+
+\begin{picture}(10,10)\end{picture}\setlength{\parindent}{50pt}
+
+This paragraph is indented by 50pt.
+.
+<div class="body">
+<p style="--parindent: 13.284px;"><span class="hbox"><span><span style="margin-right:37.795px"></span></span></span></p>
+<p style="--parindent: 26.567px;"><span class="bf"><span style="margin-right:37.795px"></span></span></p>
+<p style="--parindent: 39.851px;"><span style="margin-right:37.795px"></span><span style="margin-right:75.591px"></span></p>
+<p style="--parindent: 53.134px;"><span class="picture" style="width:13.284px;height:13.284px"><span class="picture-canvas"></span></span></p>
+<p style="--parindent: 66.418px;">This paragraph is indented by 50pt.</p>
+</div>
+.
+
+
 #
 setlength in lists: leftmargin and labelsep apply to the lists after it, itemsep to the items after it
 .
