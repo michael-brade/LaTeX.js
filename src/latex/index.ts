@@ -17,6 +17,7 @@ import { Parskip } from './packages/parskip.ts'
 import { Stix } from './packages/stix.ts'
 import { Textcomp } from './packages/textcomp.ts'
 import { Textgreek } from './packages/textgreek.ts'
+import { Url } from './packages/url.ts'
 
 
 export default {
@@ -41,6 +42,7 @@ export default {
         parskip: Parskip,
         stix: Stix,
         textcomp: Textcomp,
-        textgreek: Textgreek
+        textgreek: Textgreek,
+        url: Url
     }
 }
