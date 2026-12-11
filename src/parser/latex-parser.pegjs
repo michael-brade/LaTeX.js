@@ -51,13 +51,14 @@
             --i;
 
         const blanks = i < pos;
-        const c = input.charCodeAt(i - 1);              // \n, \r, and the unicode line and paragraph separators
+        const c = input.charCodeAt(i - 1);                  // \n, \r, and the unicode line and paragraph separators
 
         statePos = pos;
-        stateAt = i === 0                                       ? (blanks && startState === "M" ? "S" : startState)
-                : c === 10 || c === 13 || c === 0x2028 || c === 0x2029 ? "N"
-                : blanks || endsWithControlWord(i)              ? "S"       // after a space, a control space, a control word
-                :                                                 "M";
+        stateAt = i === 0                           ? (blanks && startState === "M" ? "S" : startState)
+                : c === 10 || c === 13 ||
+                  c === 0x2028 || c === 0x2029      ? "N"
+                : blanks || endsWithControlWord(i)  ? "S"   // after a space, a control space, a control word
+                :                                     "M";
         return stateAt;
     }
 
@@ -265,12 +266,6 @@ primitive "primitive" =
 // A macro \name is dispatched on its mode: each of the following rules accepts the modes allowed in its
 // context. The identifier is parsed once, and m.beginMacro() consults the macro table once: if name is a
 // macro of one of the given modes, it starts the parsing of its arguments (see macro_call).
-
-
-// macros that work in horizontal and vertical mode (those that basically don't produce text)
-hv_macro =
-    escape name:identifier &{ return m.beginMacro(name, "HV"); } macro_call
-    { return undefined; }
 
 
 // macros that only work in horizontal mode (include \leavevmode)
@@ -1209,9 +1204,9 @@ ctrl_sym    "control symbol"= escape c:[$%#&{}_\-,/@]           { return g.contr
 
 // returns a unicode char/string
 symbol      "symbol macro"  = escape name:identifier &{ return g.hasSymbol(name); } _
-    {
-        return g.symbol(name);
-    }
+                            {
+                                return g.symbol(name);
+                            }
 
 
 diacritic "diacritic macro" =
