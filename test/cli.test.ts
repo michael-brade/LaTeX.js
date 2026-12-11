@@ -42,6 +42,12 @@ describe('LaTeX.js CLI test', () => {
             .toHaveProperty('stdout', '<div class="body"><p>A para\u00ADgraph.</p></div>' + EOL);
     });
 
+    // the fixtures ignore line breaks, so the lines of a verbatim environment are tested here
+    test('keep the lines and spaces of a verbatim environment', async () => {
+        await expect(latexjs.execute(['-b'], ["\\begin{verbatim}\n  first\n\n\tthird\n\\end{verbatim}"])).resolves
+            .toHaveProperty('stdout', '<div class="body"><pre><code class="tt">  first\n\n\tthird</code></pre></div>' + EOL);
+    });
+
     test('include custom macros', async () => {
         await expect(latexjs.execute(['-b', '-m', 'test/api/CustomMacros.ts'], ["A \\myMacro[custom] macro."])).resolves
             .toHaveProperty('stdout', '<div class="body"><p>A -cus\u00ADtom- macro.</p></div>' + EOL);

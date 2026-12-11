@@ -62,6 +62,7 @@ export class LaTeX
     // macros handled by the parser: declared here so that their mode and arguments are known
     public static args: Record<string, [MacroMode, ...MacroArgs]> = {
         par:        [ "V" ],
+        verbatim:   [ "V" ],
     };
 
 

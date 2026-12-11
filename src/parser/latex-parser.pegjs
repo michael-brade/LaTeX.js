@@ -83,6 +83,9 @@
 
     // the position where the actual content (not spaces) of the current group starts
     let groupStart = -1;
+
+    // the name of the verbatim environment being parsed, see verbatim_env
+    let verbatimName;
 }
 
 // Note: this grammar is stateful. Predicates and actions change the state of the generator (groups,
@@ -305,6 +308,7 @@ vmode_macro =
     !par                    // a paragraph break, see the break rule
     @(
         name:identifier &{ return m.beginMacro(name, "HV", "V"); } !{ g.enterVmode(); } @macro_call
+      / verbatim_env
       / &is_vmode_env @v_environment
     )
 
@@ -892,6 +896,31 @@ verb            =   "verb" s:"*"? _ !char
                     }
 
 
+
+
+// verbatim and verbatim* - the content up to \end{name} is taken as it is, except for the rest of the line of
+// \begin{name} if it is blank, and the end of the line before \end{name}
+
+verbatim_env "verbatim environment" =
+    begin begin_group name:$(identifier "*"?) end_group
+    &{ verbatimName = name; return name === "verbatim" || name === "verbatim*"; }
+    v:$(!verbatim_end .)*
+    (verbatim_end / &{ error("\\end{" + name + "} missing"); })
+    {
+        v = v.replace(/\r\n?|[\u2028\u2029]/g, "\n")
+             .replace(/^[ \t]*\n/, "")
+             .replace(/\n[ \t]*$/, "");
+
+        if (name === "verbatim*")
+            v = v.replace(/ /g, g.visp);
+
+        g.continue();
+        return g.create(Elements.verbatim, g.createVerbatim(v));
+    }
+
+// like in LaTeX, there must be no spaces in \end{name}
+verbatim_end =
+    escape "end{" e:$(identifier "*"?) "}" &{ return e === verbatimName; }
 
 
 /****************/
