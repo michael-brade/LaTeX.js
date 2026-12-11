@@ -1,15 +1,6 @@
 {{
     import { Length, Vector } from '../types.ts';
     import { Elements } from '../generator/generator.ts';
-
-    // TeX starts a paragraph with its first horizontal material, spaces are ignored in vertical mode.
-    // Returns true if node is text that is not just spaces (incl. g.brsp) or an element without content,
-    // like a rule or \hspace.
-    // (declarations like \setlength before it apply to the paragraph)
-    function isHorizontal(node) {
-        return node != undefined &&
-            (!/^[ \t\n\u200B]*$/.test(node.textContent ?? "") || node.nodeType === 1 && !node.hasChildNodes());
-    }
 }}
 
 // per-parse init
@@ -202,7 +193,7 @@ paragraph =
         if (!n) {
             // ...otherwise TeX starts the paragraph at its first horizontal material, so take the current
             // lengths snapshot right before it (each txt[i][1] holds all lengths after txt[i][0])
-            for (var i = 0; i < txt.length && !isHorizontal(txt[i][0]); i++)
+            for (var i = 0; i < txt.length && !g.isHorizontal(txt[i][0]); i++)
                 ls = txt[i][1];
         }
 

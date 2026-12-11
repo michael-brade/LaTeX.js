@@ -412,6 +412,13 @@ export class HtmlGenerator extends Generator<Node>
         return node instanceof window.Element;
     }
 
+    // text that is not just spaces (incl. brsp), or an element without content, like an image or \hspace
+    override isHorizontal(node: Node | undefined): boolean
+    {
+        return node != undefined &&
+            (!/^[ \t\n\u200B]*$/.test(node.textContent ?? "") || node.nodeType === 1 && !node.hasChildNodes());
+    }
+
     override append(node: Node, content: Node[]): void
     {
         appendChildren(node, content);
