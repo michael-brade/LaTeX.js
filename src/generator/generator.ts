@@ -94,10 +94,6 @@ export abstract class Generator<TNode = unknown> extends
     // can content be added to the node?
     abstract override isContainer(node: TNode): boolean
 
-    // is the node horizontal material, i.e. does it start a paragraph in TeX? Spaces don't (TeX ignores them in
-    // vertical mode), and neither does undefined: text that didn't produce anything, e.g. only declarations
-    abstract isHorizontal(node: TNode | undefined): boolean
-
     // add the content to the node
     abstract override append(node: TNode, content: TNode[]): void
 

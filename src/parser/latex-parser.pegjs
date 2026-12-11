@@ -168,36 +168,26 @@ fragment_end =
     EOF / &{ error("illegal use of a macro or of a character"); }
 
 
-lengths = "" { return g.currentLengths(); }
-
+// Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output. Until then it is in vertical
+// mode, where spaces are ignored and lengths can be set that it uses.
 paragraph =
     vmode_macro
     /
     bb:((escape noindent)? break)*
-    _ n:(escape noindent)? ls:lengths txt:(t:text l:lengths { return [t, l]; })+
+    _
+    !{ g.enterVmode(); } n:(escape noindent !{ g.leaveVmode(); })?
+    txt:text+
     be:break?
     {
         bb.length > 0 && g.break();
 
-        var nodes = txt.map(t => t[0]);
-
         // text that didn't produce anything (e.g. only declarations, or the end of a group) is no paragraph
-        if (!nodes.some(t => t != undefined)) {
+        if (!txt.some(t => t != undefined)) {
             be && g.break();
             return undefined;
         }
 
-        // We want the last current lengths before the first horizontal material, that's where TeX starts
-        // the paragraph and reads \parindent and \parskip. \noindent starts it right away, so ls already
-        // has the current lengths
-        if (!n) {
-            // ...otherwise TeX starts the paragraph at its first horizontal material, so take the current
-            // lengths snapshot right before it (each txt[i][1] holds all lengths after txt[i][0])
-            for (var i = 0; i < txt.length && !g.isHorizontal(txt[i][0]); i++)
-                ls = txt[i][1];
-        }
-
-        var p = g.create(Elements.par, nodes, n ? "noindent" : "", ls);
+        var p = g.create(Elements.par, txt, n ? "noindent" : "", g.paragraphLengths);
         be && g.break();
         return p;
     }
@@ -220,22 +210,30 @@ line =
 
 
 text "text" =
-    p:(
-        ligature
-      / primitive
-      / skipped                                 { return undefined; }   // blanks that TeX skips, and comments
-      / &unskip_macro space_token               { return undefined; }   // \unskip removes the space before it
-    )+                                          { return g.createText(p.join("")); }
-
-    / linebreak
-    / hmode_macro
-    / math
+    // in vertical mode, spaces are ignored, and the first output starts the paragraph
+    &{ return g.inVmode(); } @space
+    /
+    t:(
+        characters
+      / linebreak
+      / hmode_macro
+      / math
+    )                                           { t != undefined && g.leaveVmode(); return t; }
 
     // groups
     / begin_group                             & { g.enterGroup(true, "brace"); return true; } // copy attributes
       s:space?                                  { groupStart = range().end; return g.createText(s); }
     / end_group                               & { return g.endBraceGroup(); }   // not the } of an argument
       s:space?                                  { return g.createText(s); }
+
+
+characters =
+    p:(
+        ligature
+      / primitive
+      / skipped                                 { return undefined; }   // blanks that TeX skips, and comments
+      / &unskip_macro space_token               { return undefined; }   // \unskip removes the space before it
+    )+                                          { return g.createText(p.join("")); }
 
 
 // this rule must always return a string
@@ -385,7 +383,9 @@ key_val "key=value" =
     { return [k, v ?? true]; }
 
 
+// the arguments are in horizontal mode, but that doesn't start the paragraph that the macro is in
 macro_args =
+    start:("" { return g.paragraphLengths; }) !{ g.leaveVmode(); }
     (
         &{ return m.nextArg("X") }                                                                              { m.preExecMacro(); }
       / nextArgStar
@@ -439,6 +439,7 @@ macro_args =
       / &(_ begin_optgroup) &{ return m.selectArgsBranch("[") }
       / &(_ begin_group)    &{ return m.selectArgsBranch("{") /* requirement in pegjs: balance } */ }
     )*
+    { g.paragraphLengths = start; }
 
 // check if next possible argument is a star
 nextArgStar =
@@ -958,18 +959,18 @@ end_env "\\end" =
 // the paragraph (or of whatever the environment is in).
 // potential spaces after \begin and \end have to be added explicitely
 h_environment =
-    begin_env
+    n:(
+        begin_env
         macro_args                                          // parse macro args (which now become environment args)
-        node:("" { return g.beginEnvironment(m.endArgs().parsed, false); })     // then execute macro with args
-        sb:(s:space? { return g.createText(s); })
+        { return g.beginEnvironment(m.endArgs().parsed, false); }   // then execute macro with args
+      /
+        id:end_env
+        { return g.end(id); }                               // end the group before the space after \end is created
+    )
+    !{ n.length > 0 && g.leaveVmode(); }                    // see text
+    s:space?
     {
-        return g.createFragment(node, sb);
-    }
-    /
-    end:(id:end_env { return g.end(id); })                  // end the group before the space after \end is created
-    se:(s:space? { return g.createText(s); })
-    {
-        return g.createFragment(end, se);
+        return g.createFragment(n, g.createText(s));
     }
 
 
@@ -997,7 +998,7 @@ v_environment =
 
 // \item[label] begins an item of the list it is in, and ends the item before
 item =
-    "item" !char !{ g.break(); } og:opt_group? skip_all_space
+    "item" !char !{ g.break(); g.leaveVmode(); } og:opt_group? skip_all_space    // the label is in horizontal mode
     {
         // null is no opt_group (\item ...), undefined is an empty one (\item[] ...)
         g.item(og);
@@ -1120,7 +1121,8 @@ skip_all_space  "spaces"    = (sp / nl / comment)*              { return undefin
 trailing_space              = sp* (nl / comment) skip_all_space EOF
 
 // a space token that is output, and the blanks that are skipped after it; but nothing at a paragraph break,
-// before \\ and \unskip, which remove the space before them, and at the end of the paragraph or document
+// before \\ and \unskip, which remove the space before them, and at the end of the paragraph or document.
+// In vertical mode, TeX ignores spaces, so there is no output.
 space           "spaces"    = !trailing_space
                               space_token
                               skip_space
@@ -1131,7 +1133,10 @@ space           "spaces"    = !trailing_space
                                 / end_doc
                                 / escape (is_vmode / is_vmode_env)
                               )
-                              { lastSpace = range().end; return g.brsp; }
+                              {
+                                lastSpace = range().end;
+                                return g.inVmode() ? undefined : g.brsp;
+                              }
 
 // a backslash at the end of a line is a control space as well (\^^M); the next line starts in state N
 ctrl_space  "control space" = escape (sp / nl) skip_space       { lastSpace = range().end; return g.brsp; }  // latex.ltx, line 540
@@ -1210,11 +1215,9 @@ symbol      "symbol macro"  = escape name:identifier &{ return g.hasSymbol(name)
 
 
 diacritic "diacritic macro" =
-    escape
-    d:$(char !char / !char .)  &{ return g.hasDiacritic(d); }
+    escape d:$(char !char / !char .)                          & { return g.hasDiacritic(d); }
     _
-    @(begin_group c:primitive? end_group s:space? { return g.diacritic(d, c) + (s ? s:""); }
-     /            c:primitive                     { return g.diacritic(d, c); })
+    c:(begin_group @primitive? end_group / primitive)           { return g.diacritic(d, c); }
 
 
 

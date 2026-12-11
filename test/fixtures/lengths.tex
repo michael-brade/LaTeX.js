@@ -21,14 +21,14 @@ This one is indented by 30pt again.
 <p style="--parindent: 19.925px;">This paragraph has the default indent, although it ends with a setlength.</p>
 <p style="--parindent: 0px;">This paragraph has no indent.</p>
 <p style="--parindent: 39.851px; --parskip: 15.94px;">This paragraph starts after the setlengths, even without an empty line between them: it is indented by 30pt and has a parskip of 12pt before it.</p>
-<p style="--parindent: 79.701px; --parskip: 15.94px;">​ This paragraph is indented by 60pt.</p>
+<p style="--parindent: 79.701px; --parskip: 15.94px;">This paragraph is indented by 60pt.</p>
 <p style="--parindent: 79.701px; --parskip: 15.94px;">So is this one, but the group ends in it.</p>
 <p style="--parindent: 39.851px; --parskip: 15.94px;">This one is indented by 30pt again.</p>
 </div>
 .
 
 
-setlength after a box, an hspace or a picture at the start of a paragraph does not apply to that paragraph
+setlength after the first horizontal material of a paragraph does not apply to that paragraph
 .
 \newcommand{\spaces}{\hspace{1cm}\hspace{2cm}}
 
@@ -42,14 +42,71 @@ setlength after a box, an hspace or a picture at the start of a paragraph does n
 
 \begin{picture}(10,10)\end{picture}\setlength{\parindent}{50pt}
 
-This paragraph is indented by 50pt.
+\verb|x|\setlength{\parindent}{60pt}
+
+$x$\setlength{\parindent}{70pt}
+
+\ \setlength{\parindent}{80pt}This paragraph starts with a control space, so it is indented by 70pt.
+
+\noindent\setlength{\parindent}{90pt}This paragraph starts with the noindent.
+
+This paragraph is indented by 90pt.
 .
 <div class="body">
 <p style="--parindent: 13.284px;"><span class="hbox"><span><span style="margin-right:37.795px"></span></span></span></p>
 <p style="--parindent: 26.567px;"><span class="bf"><span style="margin-right:37.795px"></span></span></p>
 <p style="--parindent: 39.851px;"><span style="margin-right:37.795px"></span><span style="margin-right:75.591px"></span></p>
 <p style="--parindent: 53.134px;"><span class="picture" style="width:13.284px;height:13.284px"><span class="picture-canvas"></span></span></p>
-<p style="--parindent: 66.418px;">This paragraph is indented by 50pt.</p>
+<p style="--parindent: 66.418px;"><code class="tt">x</code></p>
+<p style="--parindent: 79.701px;"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span></p>
+<p style="--parindent: 92.985px;">​ This paragraph starts with a control space, so it is indented by 70pt.</p>
+<p class="noindent" style="--parindent: 106.268px;">This paragraph starts with the noindent.</p>
+<p style="--parindent: 119.552px;">This paragraph is indented by 90pt.</p>
+</div>
+.
+
+
+setlength in a macro applies to the paragraph if it comes before the text
+.
+\newcommand{\before}[2]{\setlength{\parindent}{#1}#2}
+\newcommand{\after}[2]{#2\setlength{\parindent}{#1}}
+\newcommand{\spaces}[1]{ \setlength{\parindent}{#1}}
+\newenvironment{spaced}{ }{}
+
+\before{10pt}{This paragraph is indented by 10pt.}
+
+{\before{20pt}{This paragraph is indented by 20pt, although the group ends in it.}}
+
+\after{30pt}{This paragraph is indented by 10pt, because the setlength comes after the text.}
+
+This paragraph is indented by 30pt.
+
+\spaces{40pt}\spaces{50pt}This paragraph is indented by 50pt, because the spaces in the macros don't start it.
+
+\begin{spaced}\setlength{\parindent}{60pt}This paragraph is indented by 60pt, for the same reason.\end{spaced}
+.
+<div class="body">
+<p style="--parindent: 13.284px;">This paragraph is indented by 10pt.</p>
+<p style="--parindent: 26.567px;">This paragraph is indented by 20pt, although the group ends in it.</p>
+<p style="--parindent: 13.284px;">This paragraph is indented by 10pt, because the setlength comes after the text.</p>
+<p style="--parindent: 39.851px;">This paragraph is indented by 30pt.</p>
+<p style="--parindent: 66.418px;">This paragraph is indented by 50pt, because the spaces in the macros don’t start it.</p>
+<p style="--parindent: 79.701px;">This paragraph is indented by 60pt, for the same reason.</p>
+</div>
+.
+
+
+setlength in the argument of a box does not apply to the paragraph, and text in an argument does not start it
+.
+\setlength{\parindent}{10pt}
+
+\mbox{\setlength{\parindent}{20pt}This} paragraph is indented by 10pt.
+
+{\title{The title}\setlength{\parindent}{30pt}This paragraph is indented by 30pt.}
+.
+<div class="body">
+<p style="--parindent: 13.284px;"><span class="hbox"><span>This</span></span> paragraph is indented by 10pt.</p>
+<p style="--parindent: 39.851px;">This paragraph is indented by 30pt.</p>
 </div>
 .
 

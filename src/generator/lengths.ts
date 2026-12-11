@@ -48,6 +48,12 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
         // the lengths maps that were returned by currentLengths(): they must not be changed anymore
         _frozenLengths = new WeakSet<Map<string, Length>>()
 
+        /**
+         * The lengths at the start of the current paragraph, which is where TeX reads \parindent and \parskip: at
+         * its first horizontal material. Until then, it is in vertical mode, and this is undefined.
+         */
+        paragraphLengths: ReadonlyMap<string, Length> | undefined
+
 
         override reset(): void
         {
@@ -56,6 +62,7 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             this._inDocument = false
             this._changedLengths.clear()
             this._frozenLengths = new WeakSet()
+            this.paragraphLengths = undefined
         }
 
         override enterGroup(copyAttrs: boolean = false, kind: GroupKind = "internal"): void
@@ -129,6 +136,23 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             // the next write to this map, in this group or in the one it is shared with, has to copy it
             this._frozenLengths.add(this._stack.top.lengths)
             return this._stack.top.lengths
+        }
+
+        // a new paragraph follows, which hasn't started yet
+        enterVmode(): void
+        {
+            this.paragraphLengths = undefined
+        }
+
+        // start the paragraph, if it hasn't started yet (like \leavevmode)
+        leaveVmode(): void
+        {
+            this.paragraphLengths ??= this.currentLengths()
+        }
+
+        inVmode(): boolean
+        {
+            return this.paragraphLengths === undefined
         }
 
         /**

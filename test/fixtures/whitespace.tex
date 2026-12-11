@@ -244,6 +244,44 @@ text with {  a group  }  and more text
 .
 
 
+spaces at the start of a paragraph are ignored, even in groups, but not in labels or arguments
+.
+\newcommand{\decl}{
+    \bfseries
+}
+
+{ a group}
+
+{\decl a macro without output}
+
+\begin{small}
+    an environment
+\end{small}
+
+{ } { }
+
+\begin{description}
+\item[ a label] text
+\end{description}
+
+\mbox{ an argument}
+
+\ a control space
+.
+<div class="body">
+<p>a group</p>
+<p><span class="bf">a macro without output</span></p>
+<p><span class="small">an environment </span></p>
+<dl class="list">
+<dt> a label</dt>
+<dd><p>text</p></dd>
+</dl>
+<p><span class="hbox"><span>​ an argument</span></span></p>
+<p>​ a control space</p>
+</div>
+.
+
+
 macros without arguments ignore spaces afterwards
 .
 some \empty  text.
