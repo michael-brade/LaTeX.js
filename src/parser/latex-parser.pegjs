@@ -898,12 +898,16 @@ verb            =   "verb" s:"*"? _ !char
 
 
 
-// verbatim and verbatim* - the content up to \end{name} is taken as it is, except for the rest of the line of
-// \begin{name} if it is blank, and the end of the line before \end{name}
+// verbatim, verbatim* and lstlisting (if listings is loaded) - the content up to \end{name} is taken as it is,
+// except for the rest of the line of \begin{name} if it is blank, and the end of the line before \end{name}
 
 verbatim_env "verbatim environment" =
     begin begin_group name:$(identifier "*"?) end_group
-    &{ verbatimName = name; return name === "verbatim" || name === "verbatim*"; }
+    &{
+        verbatimName = name;
+        return name === "verbatim" || name === "verbatim*" || name === "lstlisting" && m.isVmode(name);
+    }
+    (&{ return name === "lstlisting"; } raw_optarg)?        // the options of lstlisting are ignored
     v:$(!verbatim_end .)*
     (verbatim_end / &{ error("\\end{" + name + "} missing"); })
     {
