@@ -8,6 +8,7 @@ import { Color } from './packages/color.ts'
 import { XColor } from './packages/xcolor.ts'
 import { Echo } from './packages/echo.ts'
 import { Gensymb } from './packages/gensymb.ts'
+import { Geometry } from './packages/geometry.ts'
 import { Graphics } from './packages/graphics.ts'
 import { Graphicx } from './packages/graphicx.ts'
 import { Hyperref } from './packages/hyperref.ts'
@@ -33,6 +34,7 @@ export default {
         xcolor: XColor,
         echo: Echo,
         gensymb: Gensymb,
+        geometry: Geometry,
         graphics: Graphics,
         graphicx: Graphicx,
         hyperref: Hyperref,
