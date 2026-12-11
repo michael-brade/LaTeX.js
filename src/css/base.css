@@ -657,6 +657,28 @@ h1, h2, h3, h4 {
 
 
 /**********/
+/* floats */
+/**********/
+
+/* a float is placed where it is in the source (\intextsep) */
+figure {
+    margin: calc(1.2 * var(--size)) 0;
+}
+
+/* the content of a float is a parbox: no indentation */
+figure > :is(p, p-latex) {
+    text-indent: 0;
+}
+
+/* a caption is centered if it fits on one line, otherwise justified (\abovecaptionskip) */
+.caption {
+    width: fit-content;
+    margin: var(--size) auto 0;
+    text-indent: 0;
+}
+
+
+/**********/
 /* macros */
 /**********/
 
