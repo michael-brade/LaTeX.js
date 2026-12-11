@@ -169,18 +169,18 @@ fragment_end =
     EOF / &{ error("illegal use of a macro or of a character"); }
 
 
-// Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output. Until then it is in vertical
-// mode, where spaces are ignored and lengths can be set that it uses.
+// Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output or \noindent. Until then it
+// is in vertical mode, where spaces are ignored and lengths can be set that it uses.
 paragraph =
     vmode_macro
     /
-    bb:((escape noindent)? break)*
+    bb:break?
     _
-    !{ g.enterVmode(); } n:(escape noindent !{ g.leaveVmode(); })?
+    !{ g.enterVmode(); }
     txt:text+
     be:break?
     {
-        bb.length > 0 && g.break();
+        bb && g.break();
 
         // text that didn't produce anything (e.g. only declarations, or the end of a group) is no paragraph
         if (!txt.some(t => t != undefined)) {
@@ -188,7 +188,7 @@ paragraph =
             return undefined;
         }
 
-        var p = g.create(Elements.par, txt, n ? "noindent" : "", g.paragraphLengths);
+        var p = g.create(Elements.par, txt, g.paragraphStart.classes, g.paragraphStart.lengths);
         be && g.break();
         return p;
     }
@@ -198,7 +198,8 @@ paragraph =
 // here, an empty line or \par is just a linebreak - needed in some macro arguments
 paragraph_with_linebreak =
     text
-    / vmode_macro
+    / start:("" { return g.paragraphStart; })   // vertical material may contain other paragraphs
+      v:vmode_macro                             { g.paragraphStart = start; return v; }
     / break                                     { return g.create(Elements.linebreak); }
 
 
@@ -286,8 +287,6 @@ hmode_macro =
       (&{ return r == undefined && gs && !s; } skipped* { groupStart = range().end; })?
       { return s ? g.createFragment(r, g.createText(s)) : r; }
     / &is_hmode_env @h_environment
-
-    / noindent
 
     / smbskip_hmode
     / @vspace_hmode (&{ return sb; } skip_space)?  // \vspace in horizontal mode has the space hack
@@ -380,7 +379,7 @@ key_val "key=value" =
 
 // the arguments are in horizontal mode, but that doesn't start the paragraph that the macro is in
 macro_args =
-    start:("" { return g.paragraphLengths; }) !{ g.leaveVmode(); }
+    start:("" { return g.paragraphStart; }) !{ g.leaveVmode(); }
     (
         &{ return m.nextArg("X") }                                                                              { m.preExecMacro(); }
       / nextArgStar
@@ -434,7 +433,7 @@ macro_args =
       / &(_ begin_optgroup) &{ return m.selectArgsBranch("[") }
       / &(_ begin_group)    &{ return m.selectArgsBranch("{") /* requirement in pegjs: balance } */ }
     )*
-    { g.paragraphLengths = start; }
+    { g.paragraphStart = start; }
 
 // check if next possible argument is a star
 nextArgStar =
@@ -1054,7 +1053,6 @@ begin                       = "begin"    !char _   {}
 end                         = "end"      !char _   {}
 
 par                         = "par"      !char     {}
-noindent                    = "noindent" !char _   {}
 
 plus                        = "plus"     !char _   {}
 minus                       = "minus"    !char _   {}

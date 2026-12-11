@@ -46,7 +46,7 @@ const PARSER_ENVIRONMENTS = new Set([ "document", "comment" ])
 
 // macros that are handled by the parser and are not in the macro table
 const PARSER_MACROS = new Set([
-    "begin", "end", "item", "par", "noindent", "newline", "vspace", "smallskip", "medskip", "bigskip",
+    "begin", "end", "item", "par", "newline", "vspace", "smallskip", "medskip", "bigskip",
     "verb", "symbol", "char", "value", "real", "endinput"
 ])
 

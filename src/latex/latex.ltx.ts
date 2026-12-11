@@ -205,6 +205,10 @@ export class LaTeX
 
     // spacing
 
+    // start a paragraph without indentation; it has no effect in a paragraph
+    @Macro("H")
+    noindent()          { this.g.leaveVmode("noindent"); }
+
     @Macro("V")
     smallbreak()        { return [ this.g.createVSpaceSkip("smallskip") ]; }
 

@@ -43,6 +43,85 @@ This is a new paragraph.
 .
 
 
+\noindent applies to the paragraph that it starts, also in a group or a macro
+.
+\newcommand{\heading}[1]{\noindent\textbf{#1}}
+
+{\itshape\noindent This paragraph is not indented.}
+
+\begin{small}\noindent Nor is this one.\end{small}
+
+\heading{And this one} isn't, either.
+
+But this one \noindent is.
+
+\mbox{\noindent So} is this one.
+.
+<div class="body">
+<p class="noindent"><span class="it">This paragraph is not indented.</span></p>
+<p class="noindent"><span class="small">Nor is this one.</span></p>
+<p class="noindent"><span class="bf">And this one</span> isn’t, either.</p>
+<p>But this one is.</p>
+<p><span class="hbox"><span>So</span></span> is this one.</p>
+</div>
+.
+
+
+\noindent does not apply to the paragraphs in a box or macro in the paragraph, nor the other way round
+.
+\newcommand{\pars}{Indented.
+
+\noindent Not indented.}
+\newcommand{\inner}{{\pars}}
+
+\noindent Not indented: \parbox{3cm}{\begin{center}Indented.\end{center}}
+
+Indented: \parbox{3cm}{\begin{center}\noindent Not indented.\end{center}}
+
+\noindent Not indented: \inner
+
+Indented: \inner
+.
+<div class="body">
+<p-latex role="paragraph" class="noindent">Not indented: <span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
+<p>Indented.</p>
+</div></span-latex></span-latex></p-latex>
+<p-latex role="paragraph">Indented: <span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
+<p class="noindent">Not indented.</p>
+</div></span-latex></span-latex></p-latex>
+<p-latex role="paragraph" class="noindent">Not indented: <p>Indented.</p><p class="noindent">Not indented.</p></p-latex>
+<p-latex role="paragraph">Indented: <p>Indented.</p><p class="noindent">Not indented.</p></p-latex>
+</div>
+.
+
+
+\noindent without text after it is no paragraph
+.
+\noindent
+\begin{center}
+    centered
+
+    \noindent
+\end{center}
+\noindent
+
+This is a new paragraph.
+
+\noindent
+\section*{Section}
+
+\noindent
+.
+<div class="body">
+<div class="list center">
+<p>centered</p>
+</div>
+<p>This is a new paragraph.</p>
+<h2>Section</h2>
+</div>
+.
+
+
 UTF-8 text, punctuation, TeX symbols
 .
 A para\-graph with “quotes,” German »quotes«, umlauts (äöüÄÖÜ), ß, thin spaces 80\,000. Numbers?! Money \$10, \$5, and 5€.

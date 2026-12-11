@@ -17,6 +17,13 @@ declare module "./groups.ts" {
 }
 
 
+/** the start of a paragraph: the classes of the paragraph, and the lengths, see Generator.leaveVmode() */
+export interface ParagraphStart
+{
+    classes: string
+    lengths: ReadonlyMap<string, Length>
+}
+
 /** the lengths of a list at its start, see Generator.startList() */
 export interface ListStart
 {
@@ -49,10 +56,10 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
         _frozenLengths = new WeakSet<Map<string, Length>>()
 
         /**
-         * The lengths at the start of the current paragraph, which is where TeX reads \parindent and \parskip: at
-         * its first horizontal material. Until then, it is in vertical mode, and this is undefined.
+         * The start of the current paragraph, which is where TeX reads \parindent and \parskip: its first horizontal
+         * material, or \noindent. Until then, it is in vertical mode, and this is undefined.
          */
-        paragraphLengths: ReadonlyMap<string, Length> | undefined
+        paragraphStart: ParagraphStart | undefined
 
 
         override reset(): void
@@ -62,7 +69,7 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             this._inDocument = false
             this._changedLengths.clear()
             this._frozenLengths = new WeakSet()
-            this.paragraphLengths = undefined
+            this.paragraphStart = undefined
         }
 
         override enterGroup(copyAttrs: boolean = false, kind: GroupKind = "internal"): void
@@ -141,18 +148,18 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
         // a new paragraph follows, which hasn't started yet
         enterVmode(): void
         {
-            this.paragraphLengths = undefined
+            this.paragraphStart = undefined
         }
 
-        // start the paragraph, if it hasn't started yet (like \leavevmode)
-        leaveVmode(): void
+        // start the paragraph, if it hasn't started yet (like \leavevmode), with the given classes (e.g. "noindent")
+        leaveVmode(classes: string = ""): void
         {
-            this.paragraphLengths ??= this.currentLengths()
+            this.paragraphStart ??= { classes, lengths: this.currentLengths() }
         }
 
         inVmode(): boolean
         {
-            return this.paragraphLengths === undefined
+            return this.paragraphStart === undefined
         }
 
         /**
