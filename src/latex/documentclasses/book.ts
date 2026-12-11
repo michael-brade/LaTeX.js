@@ -20,7 +20,7 @@ export class Book extends Report
         const len = (value: number, unit: string) => new Length(this.g, value, unit);
         const pt = (value: number) => len(value, "pt");
 
-        const clo = this.g.sizeOption.size;
+        const clo = this.g.sizeOption;
 
         //// margins
         this.g.setLength("marginparsep", pt(clo.marginparsepBook));

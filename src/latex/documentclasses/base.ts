@@ -111,7 +111,7 @@ export class Base
 
         //// size option: size10.clo, size11.clo, size12.clo, or size10.clo scaled
         this.g.sizeOption = sizeOption(size);
-        const clo = this.g.sizeOption.size;
+        const clo = this.g.sizeOption;
 
         this.g.setLength("parindent", pt(clo.parindent));
         this.g.setLength("smallskipamount", pt(clo.smallskipamount));

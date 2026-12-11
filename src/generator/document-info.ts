@@ -18,9 +18,9 @@ export function DocumentInfo<TBase extends Constructor<Core>>(Base: TBase)
         // which are used later again when loading packages
         documentClass?: { name: string, options: PackageOpts }
 
-        // the size option of the documentclass (10pt, 11pt, 12pt, or others, scaled): its font sizes and lengths, and
-        // the standard size option of the stylesheet with the defaults; set by the documentclass
-        sizeOption: { standard: 10 | 11 | 12, size: SizeOption } = sizeOption(10)
+        // the size option of the documentclass (10pt, 11pt, 12pt, or others, scaled): its font sizes and lengths;
+        // set by the documentclass
+        sizeOption: SizeOption = sizeOption(10)
 
         // set by \title, \author, \date; these are output nodes, used by \maketitle
         _title?: unknown

@@ -393,7 +393,7 @@ export class LaTeX
         this.g.setLength("leftmargin", leftmargin);
         this.g.setLength("labelwidth", leftmargin.sub(this.g.length("labelsep")));
 
-        const spacing = listSpacing(this.g.sizeOption.size, depth, this.g.fontSize());
+        const spacing = listSpacing(this.g.sizeOption, depth, this.g.fontSize());
         if (spacing) {
             this.g.setLength("topsep", new Length(this.g, spacing.topsep, "pt"));
             this.g.setLength("parsep", new Length(this.g, spacing.parsep, "pt"));

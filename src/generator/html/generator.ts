@@ -12,7 +12,7 @@ import katex from 'katex'
 import { hyphenateSync as hyphenateEn } from "hyphen/en"
 
 import { Length, type Vector } from '../../types.ts'
-import { fontSizes, standardSizes, cssVariables, listSpacing } from '../../latex/documentclasses/size.ts'
+import { fontSizes, standardSizes, standardSize, cssVariables, listSpacing } from '../../latex/documentclasses/size.ts'
 
 
 
@@ -161,7 +161,7 @@ export class HtmlGenerator extends Generator<Node>
 
         // the font sizes and lengths of the size option (10pt, 11pt, 12pt)
         // when using a non-standard size, 10pt is used as base
-        el.appendChild(createStyleSheet(url(`css/size${this.sizeOption.standard}.css`)));
+        el.appendChild(createStyleSheet(url(`css/size${standardSize(this.sizeOption)}.css`)));
 
         // the stylesheets of the documentclass and the packages
         for (const style of this.macroManager.stylesheets())
@@ -217,9 +217,9 @@ export class HtmlGenerator extends Generator<Node>
         // the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.),
         // or those of the size option for other sizes than 10pt, 11pt and 12pt,
         // and the lengths set with \setlength in the preamble
-        const defaults = cssVariables(standardSizes[this.sizeOption.standard]);
+        const defaults = cssVariables(standardSizes[standardSize(this.sizeOption)]);
 
-        for (const [ name, pt ] of cssVariables(this.sizeOption.size)) {
+        for (const [ name, pt ] of cssVariables(this.sizeOption)) {
             const value = this.hasLength(name) ? this.length(name) : new Length(this, pt, "pt");
             if (!value.eq(new Length(this, defaults.get(name)!, "pt")))
                 el.style.setProperty("--" + name, value.value);
@@ -359,7 +359,7 @@ export class HtmlGenerator extends Generator<Node>
 
         // the rules for .list have the spacing of \@listi (according to the font size class) to \@listiii; a deeper
         // list keeps the spacing of the list around it, which could have been changed
-        const spacing = listSpacing(this.sizeOption.size, Math.min(depth, 3), size)!;
+        const spacing = listSpacing(this.sizeOption, Math.min(depth, 3), size)!;
         for (const name of [ "topsep", "parsep", "itemsep" ] as const) {
             const value = lengths.get(name)!;
             if (!value.eq(new Length(this, spacing[name], "pt")))

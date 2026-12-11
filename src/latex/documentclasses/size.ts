@@ -43,6 +43,7 @@ export interface ListSpacing
     itemsep: number
 }
 
+// all lengths declared by a size1x.clo in LaTeX's standard classes
 export interface SizeOption
 {
     // \@setfontsize of \normalsize, \small, etc.
@@ -97,14 +98,28 @@ export const standardSizes = {
 }
 
 
-// the size option of the documentclass option <pt>pt: exact for 10pt, 11pt and 12pt, otherwise 10pt scaled;
-// standard is the size option of the stylesheet with the defaults (css/size<standard>.css)
-export function sizeOption(pt: number): { standard: 10 | 11 | 12, size: SizeOption }
+// the size option of the documentclass option <pt>pt: exact for 10pt, 11pt and 12pt, otherwise 10pt scaled
+export function sizeOption(pt: number): SizeOption
 {
     if (pt === 10 || pt === 11 || pt === 12)
-        return { standard: pt, size: standardSizes[pt] };
+        return standardSizes[pt];
 
-    return { standard: 10, size: scale(size10, pt / 10) };
+    return scale(size10, pt / 10);
+}
+
+
+// the standard size the stylesheet of which (css/size<standardSize>.css) has the defaults for a size option:
+// its own, or 10pt if it is scaled
+export function standardSize(size: SizeOption): 10 | 11 | 12
+{
+    switch (size.fontSizes.normalsize) {
+        case size11.fontSizes.normalsize:
+            return 11;
+        case size12.fontSizes.normalsize:
+            return 12;
+        default:
+            return 10;
+    }
 }
 
 
