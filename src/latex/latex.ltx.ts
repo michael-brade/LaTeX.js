@@ -1592,6 +1592,10 @@ export class LaTeX
     @Macro("HV") fussy() {}
     @Macro("HV") sloppy() {}
 
+    // there is no larger space after a sentence in HTML
+    @Macro("HV") frenchspacing() {}
+    @Macro("HV") nonfrenchspacing() {}
+
     // these make no sense without pagebreaks
 
     @Macro("HV") @Args("n?", "sh")
