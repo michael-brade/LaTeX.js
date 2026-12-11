@@ -6,6 +6,7 @@ import { Report } from './documentclasses/report.ts'
 
 import { Color } from './packages/color.ts'
 import { XColor } from './packages/xcolor.ts'
+import { Csquotes } from './packages/csquotes.ts'
 import { Echo } from './packages/echo.ts'
 import { Gensymb } from './packages/gensymb.ts'
 import { Geometry } from './packages/geometry.ts'
@@ -32,6 +33,7 @@ export default {
     packages: {
         color: Color,
         xcolor: XColor,
+        csquotes: Csquotes,
         echo: Echo,
         gensymb: Gensymb,
         geometry: Geometry,
