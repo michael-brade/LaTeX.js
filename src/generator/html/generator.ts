@@ -410,6 +410,13 @@ export class HtmlGenerator extends Generator<Node>
         appendChildren(node, content);
     }
 
+    // the space may be in an element with the font attributes, see addAttributes()
+    override isVSpace(node: Node): boolean
+    {
+        const space = node.childNodes.length === 1 ? node.firstChild : node;
+        return space instanceof window.Element && (space.getAttribute("class") ?? "").split(" ").includes("vspace");
+    }
+
     override setId(node: HTMLElement, id: string): void
     {
         node.id = id;

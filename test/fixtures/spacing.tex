@@ -220,3 +220,39 @@ The first paragraph of a section is not indented.
 <dl class="list"><dt>label</dt><dd><span class="vspace" style="margin-bottom:37.795px"></span><p>The label is next to the text.</p></dd></dl>
 </div>
 .
+
+
+vertical space before the first item of a list comes before the list
+.
+\newcommand{\entry}[1]{\vspace{-2pt}\item #1}
+text
+\begin{itemize}
+    \vspace{2mm}
+    \item first item
+\end{itemize}
+\begin{enumerate}
+    \itshape\medskip
+    \item first item
+\end{enumerate}
+\begin{itemize}
+    \entry{an entry}
+    \entry{another entry}
+\end{itemize}
+.
+<div class="body">
+<p>text</p>
+<span class="vspace" style="margin-bottom:7.559px"></span>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>ﬁrst item</p></li>
+</ul>
+<span class="it"><span class="vspace medskip"></span></span>
+<ol class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-1"><span class="it">1</span><span class="it">.</span></span></span></span><p><span class="it">ﬁrst item</span></p></li>
+</ol>
+<span class="vspace" style="margin-bottom:-2.657px"></span>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>an entry</p><span class="vspace" style="margin-bottom:-2.657px"></span></li>
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>another entry</p></li>
+</ul>
+</div>
+.

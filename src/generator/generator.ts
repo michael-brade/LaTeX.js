@@ -99,6 +99,9 @@ export abstract class Generator<TNode = unknown> extends
     // add the content to the node
     abstract override append(node: TNode, content: TNode[]): void
 
+    // is the node vertical space between paragraphs (\vspace etc. in vertical mode)?
+    abstract override isVSpace(node: TNode): boolean
+
     // give the node an id that can be linked to
     abstract setId(node: TNode, id: string): void
 

@@ -214,7 +214,8 @@ A list is a vertical-mode environment whose macro calls `this.g.beginList(item, 
   `[]` if it is empty (`\item[]`). It returns a function, which is called with the content of the item (an array of
   nodes) when the item ends, and returns the node(s) of the item.
 - `list(items)` is called with the nodes of all the items when the environment ends, and returns an array with the
-  node(s) of the list.
+  node(s) of the list. Vertical space before the first `\item` comes before the list; any other output there is an
+  error, like in <latex/>.
 
 For instance, a list that has a check box as its default label:
 

@@ -84,23 +84,29 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
         // add the content to the node
         abstract append(node: unknown, content: unknown[]): void
 
+        // is the node vertical space between paragraphs (\vspace etc. in vertical mode)?
+        abstract isVSpace(node: unknown): boolean
+
 
         //// output
 
         // add nodes to the output: to the content of what is innermost and not complete yet
         emit(...nodes: unknown[]): void
         {
-            const level = this._levels.at(-1)!
+            // a list is innermost only before its first item, where only vertical space is allowed
+            const list = this._levels.at(-1)!.list
 
             for (const node of nodes.flat(Infinity)) {
                 if (node == undefined)
                     continue
 
                 // LaTeX: "Something's wrong--perhaps a missing \item"
-                if (level.list)
+                if (list && !this.isVSpace(node))
                     this.error("missing \\item: the content of a list has to be in its items")
 
-                level.nodes.push(node)
+                // the content of a list is its items: vertical space before the first one comes before the list,
+                // which in LaTeX is the same
+                this._levels.findLast(level => !level.list)!.nodes.push(node)
             }
         }
 
