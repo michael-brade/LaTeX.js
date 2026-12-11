@@ -149,12 +149,17 @@ document =
 // A macro body is not a group, so declarations in it stay in effect after it. It may also begin groups and
 // environments that it doesn't end, and the other way round.
 
-// returns the output: vertical material in it has to be complete
+// what is parsed is returned: vertical material in it has to be complete; but in vertical mode, until the paragraph
+// starts, it is added to the output, e.g. the space of a \vspace at the beginning
 fragment_h =
+    start:(
+        &{ return g.inVmode(); }
+        p:paragraph_with_linebreak              { if (g.inVmode()) g.emit(p); else return p; }
+    )*
     & { g.beginCapture(); return true; }
     (p:paragraph_with_linebreak { g.emit(p); })*
     fragment_end
-    { return g.createFragment(g.endCapture()); }
+    { return g.createFragment(start, g.endCapture()); }
 
 // the paragraphs are added to the output
 fragment_v =
@@ -171,17 +176,17 @@ fragment_end =
 // Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output or \noindent. Until then it
 // is in vertical mode, where spaces are ignored and lengths can be set that it uses.
 paragraph =
-    break                                       { g.break(); return undefined; }
-    /
-    vmode_macro
-    /
     !{ g.enterVmode(); }
-    txt:text+
-    {
-        // text that didn't produce anything (e.g. only declarations, or the end of a group) is no paragraph
-        if (txt.some(t => t != undefined))
-            return g.create(Elements.par, txt, g.paragraph.classes, g.paragraph.lengths);
-    }
+    @(
+        break                                   { g.break(); return undefined; }
+      / vmode_macro
+      / txt:text+
+        {
+            // text that didn't produce anything (e.g. only declarations, or the end of a group) is no paragraph
+            if (txt.some(t => t != undefined))
+                return g.create(Elements.par, txt, g.paragraph.classes, g.paragraph.lengths);
+        }
+    )
 
 
 
@@ -190,7 +195,7 @@ paragraph_with_linebreak =
     text
     / p:("" { return g.paragraph; })            // vertical material may contain other paragraphs
       v:vmode_macro                             { g.paragraph = p; return v; }
-    / break                                     { return g.create(Elements.linebreak); }
+    / break                                     { return g.inVmode() ? undefined : g.create(Elements.linebreak); }
 
 
 // a line in restricted horizontal mode: there, \\ does nothing but remove the spaces around it, and \par (or an
@@ -259,13 +264,13 @@ primitive "primitive" =
 // macro of one of the given modes, it starts the parsing of its arguments (see macro_call).
 
 
-// macros that only work in horizontal mode (include \leavevmode)
+// H macros (include \leavevmode), and, in horizontal mode, HV macros
 hmode_macro =
     sb:("" { return lastSpace === offset(); })  // is there a space right before the macro?
     gs:("" { return groupStart === offset(); }) // is the macro at the start of a group?
     escape
     @(
-      name:identifier &{ return m.beginMacro(name, "HV", "H"); } r:macro_call
+      name:identifier &{ return g.inVmode() ? m.beginMacro(name, "H") : m.beginMacro(name, "HV", "H"); } r:macro_call
       // the space hack: skip the spaces after the macro
       (&{ return sb && m.hasSpaceHack(name); } skip_space)?
       // the space after a macro without output must not collapse if
@@ -277,27 +282,22 @@ hmode_macro =
       (&{ return r == undefined && gs && !s; } skipped* { groupStart = range().end; })?
       { return s ? g.createFragment(r, g.createText(s)) : r; }
     / &is_hmode_env @h_environment
-
-    / smbskip_hmode
-    / @vspace_hmode (&{ return sb; } skip_space)?  // \vspace in horizontal mode has the space hack
     / verb
 
     / &is_preamble only_preamble            // preamble macros are not allowed
-    / !begin !end !is_vmode unknown_macro   // now we have checked hv-macros and h-macros - if it's not a v-macro it is undefined
+    / !begin !end unknown_macro
     )
 
 
-// macros that only work in vertical mode (include \par or check for \ifvmode)
+// V macros (include \par), and, in vertical mode, HV macros
 vmode_macro =
     skip_all_space
     escape
     !par                    // a paragraph break, see the break rule
     @(
         item
-      / name:identifier &{ return m.beginMacro(name, "HV", "V"); } @macro_call
+      / name:identifier &{ return m.beginMacro(name, "HV", "V"); } !{ g.enterVmode(); } @macro_call
       / &is_vmode_env @v_environment
-      / vspace_vmode
-      / smbskip_vmode
     )
 
 
@@ -343,8 +343,8 @@ only_preamble =
     { error("macro only allowed in preamble: " + m); }
 
 unknown_macro =
-    m:identifier
-    { error("unknown macro: \\" + m); }
+    id:identifier &{ return !m.hasMacro(id); }
+    { error("unknown macro: \\" + id); }
 
 
 
@@ -867,20 +867,6 @@ column_separator =
 
 
 // **** macros the parser has to know about due to special parsing that is neccessary **** //
-
-
-// spacing macros
-
-// vertical
-vspace_hmode    =   "vspace" "*"?   l:length_group      { return g.createVSpaceInline(l); }
-vspace_vmode    =   "vspace" "*"?   l:length_group      { return g.createVSpace(l); }
-
-smbskip_hmode   =   s:$("small"/"med"/"big")"skip" !char _ { return g.createVSpaceSkipInline(s + "skip"); }
-smbskip_vmode   =   s:$("small"/"med"/"big")"skip" !char _ { return g.createVSpaceSkip(s + "skip"); }
-
-//  \\[length] is defined in the linebreak rule further down
-
-
 
 
 // verb - one-line verbatim text

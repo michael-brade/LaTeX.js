@@ -92,3 +92,131 @@ And another paragraph.
 <p>And another paragraph.</p>
 </div>
 .
+
+
+vertical space at the start of a macro, a group or an environment comes before the paragraph
+.
+\newcommand{\separator}{{\par\bigskip}\noindent}
+\newcommand{\spaced}[1]{\medskip#1\medskip}
+\newenvironment{example}{\vspace*{1cm}}{\vspace{1cm}}
+
+First paragraph.
+
+\separator
+Second paragraph.
+
+\spaced{Third} paragraph with \spaced{more} space.
+
+{\smallskip Fourth paragraph.}
+
+\begin{example}
+    Fifth paragraph.
+\end{example}
+
+{\bigskip}
+
+Last paragraph.
+.
+<div class="body">
+<p>First paragraph.</p>
+<span class="vspace bigskip"></span>
+<p class="noindent">Second paragraph.</p>
+<span class="vspace medskip"></span>
+<p>Third<span class="vspace-inline medskip"></span> paragraph with <span class="vspace-inline medskip"></span>more<span class="vspace-inline medskip"></span> space.</p>
+<span class="vspace smallskip"></span>
+<p>Fourth paragraph.</p>
+<span class="vspace" style="margin-bottom:37.795px"></span>
+<p>Fifth paragraph. <span class="vspace-inline" style="margin-bottom:37.795px"></span></p>
+<span class="vspace bigskip"></span>
+<p>Last paragraph.</p>
+</div>
+.
+
+
+vertical space in a \parbox
+.
+\parbox{5cm}{
+    One paragraph.
+
+    \bigskip
+    Another paragraph with a \smallskip small skip.
+}
+.
+<div class="body">
+<p><span class="parbox p-c p-cc" style="width:188.976px;"><span>​ One paragraph.<span class="vspace bigskip"></span>Another paragraph with a <span class="vspace-inline smallskip"></span>small skip. </span></span></p>
+</div>
+.
+
+
+\bigskip etc. can be redefined
+.
+\renewcommand{\bigskip}{\vspace{1cm}}
+
+First paragraph.\bigskip
+
+\bigskip
+Second paragraph.
+.
+<div class="body">
+<p>First paragraph.<span class="vspace-inline" style="margin-bottom:37.795px"></span></p>
+<span class="vspace" style="margin-bottom:37.795px"></span>
+<p>Second paragraph.</p>
+</div>
+.
+
+
+#
+vertical space and font sizes
+.
+{\Huge Huge text with a big skip after it.\bigskip}
+
+{\Huge Huge text} with a big skip after it.\bigskip
+
+Normal text with a big skip after it.\bigskip
+
+{\tiny Tiny text with a big skip after it.\bigskip}
+
+{\Large\vspace{1em} Large text with 1em before it and after it.\vspace{1em}}
+
+The end.
+.
+<div class="body">
+<p><span class="Huge">Huge text with a big skip after it.</span><span class="Huge"><span class="vspace-inline bigskip"></span></span></p>
+<p><span class="Huge">Huge text</span>​ with a big skip after it.<span class="vspace-inline bigskip"></span></p>
+<p>Normal text with a big skip after it.<span class="vspace-inline bigskip"></span></p>
+<p><span class="tiny">Tiny text with a big skip after it.</span><span class="tiny"><span class="vspace-inline bigskip"></span></span></p>
+<span class="Large"><span class="vspace" style="margin-bottom:1em"></span></span>
+<p><span class="Large">Large text with 1em before it and after it.</span><span class="Large"><span class="vspace-inline" style="margin-bottom:1em"></span></span></p>
+<p>The end.</p>
+</div>
+.
+
+
+#
+vertical space after a heading and in lists
+.
+\section{Section}
+\vspace{1cm}
+The first paragraph of a section is not indented.
+
+\begin{itemize}
+    \item \vspace{1cm} The label is next to the text.
+
+    \vspace{1cm}
+    The second paragraph is not indented.
+\end{itemize}
+
+\begin{description}
+    \item[label] \vspace{1cm} The label is next to the text.
+\end{description}
+.
+<div class="body">
+<h2 id="sec-1">1 Section</h2>
+<span class="vspace" style="margin-bottom:37.795px"></span>
+<p>The ﬁrst paragraph of a section is not indented.</p>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><span class="vspace" style="margin-bottom:37.795px"></span><p>The label is next to the text.</p><span class="vspace" style="margin-bottom:37.795px"></span><p>The second paragraph is not indented.</p></li>
+</ul>
+<dl class="list"><dt>label</dt><dd><span class="vspace" style="margin-bottom:37.795px"></span><p>The label is next to the text.</p></dd></dl>
+</div>
+.

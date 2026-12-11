@@ -525,15 +525,7 @@ export class HtmlGenerator extends Generator<Node>
     override createVSpaceSkip(skip: "smallskip"|"medskip"|"bigskip"): HTMLElement
     {
         const span = document.createElement("span");
-        span.setAttribute("class", "vspace " + skip);
-        this.useLengths(span, [ skip + "amount" ]);
-        return span;
-    }
-
-    override createVSpaceSkipInline(skip: "smallskip"|"medskip"|"bigskip"): HTMLElement
-    {
-        const span = document.createElement("span");
-        span.setAttribute("class", "vspace-inline " + skip);
+        span.setAttribute("class", (this.inVmode() ? "vspace " : "vspace-inline ") + skip);
         this.useLengths(span, [ skip + "amount" ]);
         return span;
     }
@@ -541,15 +533,7 @@ export class HtmlGenerator extends Generator<Node>
     override createVSpace(length: Length): HTMLElement
     {
         const span = document.createElement("span");
-        span.setAttribute("class", "vspace");
-        span.setAttribute("style", "margin-bottom:" + length.value);
-        return span;
-    }
-
-    override createVSpaceInline(length: Length): HTMLElement
-    {
-        const span = document.createElement("span");
-        span.setAttribute("class", "vspace-inline");
+        span.setAttribute("class", this.inVmode() ? "vspace" : "vspace-inline");
         span.setAttribute("style", "margin-bottom:" + length.value);
         return span;
     }

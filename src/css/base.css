@@ -693,10 +693,9 @@ p, p-latex, ul, ol, dl, div {
 }
 
 
-h1 + :is(p, p-latex), h1 + * :is(p, p-latex):first-child,
-h2 + :is(p, p-latex), h2 + * :is(p, p-latex):first-child,
-h3 + :is(p, p-latex), h3 + * :is(p, p-latex):first-child,
-h4 + :is(p, p-latex), h4 + * :is(p, p-latex):first-child,
+:is(h1, h2, h3, h4) + :is(p, p-latex),
+:is(h1, h2, h3, h4) + .vspace + :is(p, p-latex),
+:is(h1, h2, h3, h4) + * :is(p, p-latex):first-child,
 .noindent,
 .continue {
     text-indent: 0;
@@ -721,11 +720,15 @@ h4 + :is(p, p-latex), h4 + * :is(p, p-latex):first-child,
     display: table;
 }
 
-/* inline vertical space - this cannot be negative */
+/* inline vertical space: an empty line with the space below it - this cannot be negative */
 .vspace-inline {
     display: inline-block;
-    height: calc(1em * var(--line-height));     /* full maximum height, including the leading: line-height * font-size */
-    vertical-align: top;                        /* if bottom is used, space could be inserted above this line of text */
+    text-indent: 0;
+}
+
+.vspace-inline::before {
+    content: '';
+    display: inline-block;
 }
 
 
@@ -760,7 +763,7 @@ h4 + :is(p, p-latex), h4 + * :is(p, p-latex):first-child,
     text-indent: var(--itemindent);
 }
 
-.list :is(p, p-latex) + :is(p, p-latex) {
+.list :is(p, p-latex) ~ :is(p, p-latex):not(.continue) {
     margin-top: var(--parsep);
     text-indent: var(--listparindent);
 }
@@ -789,8 +792,15 @@ li > *, dt, dd > * {
 }
 
 /* label should be next to the item, so the first element after the label needs to be inline */
-.itemlabel + * {
+.itemlabel + *, .itemlabel + .vspace + :is(p, p-latex) {
     display: inline;
+}
+
+/* vertical space between the label and the item: above their line - this cannot be negative */
+.itemlabel + .vspace, dd > .vspace:first-child {
+    display: inline-block;
+    height: calc(1em * var(--line-height));
+    vertical-align: bottom;
 }
 
 .itemlabel > * {
@@ -803,7 +813,7 @@ li > *, dt, dd > * {
 
 /* description */
 
-dd, dd > :is(p, p-latex):first-child {
+dd, dd > :is(p, p-latex):first-child, dd > .vspace:first-child + :is(p, p-latex) {
     display: inline;
 }
 

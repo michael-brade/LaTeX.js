@@ -72,10 +72,10 @@ packages.
 A class may also declare `static symbols`, a <[Map]<[string], [string]>> from macro name to a string, each of which
 becomes a macro without arguments that produces that string.
 
-A macro of type `H` or `V` (see below) returns an array of nodes and strings; a string becomes text with the current
-font attributes. A macro that doesn't create output, e.g. one of type `HV`, returns nothing. Like in <latex/>, the
-spaces on both sides of such a macro remain, e.g. in `a \setcounter{c}{1} b`; declare the argument type `is` or `sh`
-(see below) to skip the spaces after it.
+A macro returns an array of nodes and strings; a string becomes text with the current font attributes. A macro that
+doesn't create output, like most macros of type `HV` (see below), returns nothing. Like in <latex/>, the spaces on both
+sides of such a macro remain, e.g. in `a \setcounter{c}{1} b`; declare the argument type `is` or `sh` (see below) to
+skip the spaces after it.
 
 If you are going to define custom macros in an external file and you want to use that with the CLI, you will have to
 name the file just like the class, or you will have to default export it. The web component loads its `macros` as an
@@ -101,7 +101,7 @@ The first array entry of `args[<macro name>]` declares the macro type:
 | ---- | ------- |
 | `H`  | horizontal-mode macro |
 | `V`  | vertical-mode macro - ends the current paragraph |
-| `HV` | horizontal-vertical-mode macro: must return nothing, i.e., doesn't create output |
+| `HV` | horizontal-vertical-mode macro - neither starts nor ends a paragraph; if it creates output, `this.g.inVmode()` tells whether that is between paragraphs or part of one |
 | `P`  | only in preamble |
 
 The rest of the list (array entries) declares the arguments:

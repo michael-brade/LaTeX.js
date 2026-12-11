@@ -125,10 +125,9 @@ export abstract class Generator<TNode = unknown> extends
     abstract createDocument(fs: unknown): void
 
 
+    // vertical space: in vertical mode between paragraphs, in horizontal mode after the current line
     abstract createVSpaceSkip(skip: "smallskip" | "medskip" | "bigskip"): TNode
-    abstract createVSpaceSkipInline(skip: "smallskip" | "medskip" | "bigskip"): TNode
     abstract createVSpace(length: Length): TNode
-    abstract createVSpaceInline(length: Length): TNode
     abstract createBreakSpace(length: Length): TNode
     abstract createHSpace(length: Length): TNode
 

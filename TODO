@@ -39,6 +39,6 @@
 
 
 - try to get rid of most parser macros and handle them all in latex.ltx:
-  begin, end, vspace, smallskip, medskip, bigskip...
+  begin, end...
 - make the parser modular, let it know the LaTeX syntax and noting else
 - packages should be able to define their own grammars for their macros

@@ -209,6 +209,20 @@ export class LaTeX
     @Macro("H")
     noindent()          { this.g.leaveVmode("noindent"); }
 
+    // vertical space; in a paragraph, it comes after the current line
+    @Macro("HV")
+    @Args("s", "l", "sh")
+    vspace(_s: boolean, l: Length)  { return [ this.g.createVSpace(l) ]; }
+
+    @Macro("HV")
+    smallskip()         { return [ this.g.createVSpaceSkip("smallskip") ]; }
+
+    @Macro("HV")
+    medskip()           { return [ this.g.createVSpaceSkip("medskip") ]; }
+
+    @Macro("HV")
+    bigskip()           { return [ this.g.createVSpaceSkip("bigskip") ]; }
+
     @Macro("V")
     smallbreak()        { return [ this.g.createVSpaceSkip("smallskip") ]; }
 
