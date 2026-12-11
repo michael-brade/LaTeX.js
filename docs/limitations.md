@@ -134,7 +134,8 @@ won't notice a difference to <latex/>, but there are some:
   no difference in the document or in another environment, but in a macro argument, the content doesn't become
   paragraphs.
 
-- Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\par`, or `\verb`.
+- Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\par`, or `\verb`, and
+  neither can the environments `verbatim` and `verbatim*`.
 
 - The code of `\AtBeginDocument` and `\AtEndDocument` is parsed on its own at `\begin{document}` and `\end{document}`,
   like the body of a macro, but always as vertical material: a paragraph that begins in it also ends in it. So contrary
