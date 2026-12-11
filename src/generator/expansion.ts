@@ -15,6 +15,9 @@ export type ParseFragmentFn = (source: string, startRule: FragmentRule) => unkno
 /** which of \newcommand, \renewcommand, \providecommand */
 export type DefinitionKind = "new" | "renew" | "provide"
 
+/** the hooks of \AtBeginDocument and \AtEndDocument */
+export type DocumentHook = "begindocument" | "enddocument"
+
 
 declare module "./groups.ts" {
     interface StackItem {
@@ -131,12 +134,16 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
         // the macros whose mode is currently being determined, to end the recursion of recursive macros
         _classifying = new Set<string>()
 
+        // the code of the hooks, in the order it was added
+        _hooks: Record<DocumentHook, string[]> = { begindocument: [], enddocument: [] }
+
 
         override reset(): void
         {
             super.reset()
             this._expansions = []
             this._classifying.clear()
+            this._hooks = { begindocument: [], enddocument: [] }
         }
 
         public setParseFn(fn: ParseFragmentFn): void
@@ -312,6 +319,27 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             } finally {
                 this._classifying.delete(name)
             }
+        }
+
+
+        //// hooks
+
+        /** \AtBeginDocument, \AtEndDocument: add LaTeX source to the hook, to be parsed when it is used */
+        addToHook(hook: DocumentHook, code: string): void
+        {
+            this._hooks[hook].push(code)
+        }
+
+        /**
+         * Use the hook: parse its code in the order it was added, as vertical material, like the body of a macro
+         * (see expand()). The parser does this at \begin{document} and \end{document}.
+         */
+        useHook(hook: DocumentHook): void
+        {
+            const name = hook === "begindocument" ? "AtBeginDocument" : "AtEndDocument"
+
+            for (const code of this._hooks[hook])
+                this.expand(name, code, "V")
         }
 
 

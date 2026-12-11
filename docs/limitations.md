@@ -117,6 +117,9 @@ won't notice a difference to <latex/>, but there are some:
 
 - Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\par`, or `\verb`.
 
+- The code of `\AtBeginDocument` and `\AtEndDocument` is parsed like the body of a macro, at `\begin{document}` and
+  at `\end{document}`, as vertical material: text in it is a paragraph of its own.
+
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,
   `\thesection`, `\labelitemi`), but not by those.

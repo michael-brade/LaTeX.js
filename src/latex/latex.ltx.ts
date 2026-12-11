@@ -1537,6 +1537,14 @@ export class LaTeX
     PassOptionsToClass(_options: PackageOpts, _classes: string[]) {}
 
 
+    // code to parse at \begin{document} and \end{document}
+    @Macro("P") @Args("r")
+    AtBeginDocument(code: string)           { this.g.addToHook("begindocument", code); }
+
+    @Macro("HV") @Args("r")
+    AtEndDocument(code: string)             { this.g.addToHook("enddocument", code); }
+
+
     @Macro("P")
     makeatletter() {}
 

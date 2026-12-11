@@ -1,3 +1,26 @@
+the code of \AtBeginDocument and \AtEndDocument is used at the beginning and at the end of the document
+.
+\documentclass{article}
+\newcommand\name{World}
+\AtBeginDocument{\renewcommand\name{everyone}}
+\AtBeginDocument{\sffamily}
+\AtEndDocument{The end.}
+\begin{document}
+Hello \name.
+
+\AtEndDocument{Bye.}
+Text.
+\end{document}
+.
+<div class="body">
+<p><span class="sf">Hello </span><span class="sf">everyone</span><span class="sf">.</span></p>
+<p><span class="sf">Text.</span></p>
+<p><span class="sf">The end.</span></p>
+<p><span class="sf">Bye.</span></p>
+</div>
+.
+
+
 document with a preamble
 .
 \documentclass{book}
