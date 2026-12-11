@@ -323,3 +323,32 @@ Section \thesection.
 </ul>
 </div>
 .
+
+
+\renewcommand of a label: it is horizontal material, so a space at its start is part of the label
+.
+\renewcommand{\labelenumi}{ (\alph{enumi})}
+\begin{enumerate}
+    \item item
+\end{enumerate}
+.
+<div class="body">
+<ol class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-1"> (a)</span></span></span><p>item</p></li>
+</ol>
+</div>
+.
+
+
+\renewcommand of \item
+.
+\renewcommand{\item}{\textbullet~}
+\item first item
+
+\item second item
+.
+<div class="body">
+<p>•&nbsp;ﬁrst item</p>
+<p>•&nbsp;second item</p>
+</div>
+.

@@ -33,7 +33,7 @@ const PARSER_ENVIRONMENTS = new Set([ "document", "comment" ])
 
 // macros that are handled by the parser and are not in the macro table
 const PARSER_MACROS = new Set([
-    "begin", "end", "item", "par", "newline", "verb", "symbol", "char", "value", "real", "endinput"
+    "begin", "end", "par", "newline", "verb", "symbol", "char", "value", "real", "endinput"
 ])
 
 // a control word (\name) at the end of a string; an even number of backslashes before it are line breaks (\\)

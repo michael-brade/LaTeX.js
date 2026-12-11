@@ -170,7 +170,7 @@ export class MacroManager
             }
         }
 
-        // macros declared in the args table without a method are handled by the parser (\par, \item)
+        // macros declared in the args table without a method are handled by the parser (\par)
         for (const macro of Object.keys(PkgClass.args ?? {})) {
             if (!defined.has(macro))
                 layer.set(macro, {

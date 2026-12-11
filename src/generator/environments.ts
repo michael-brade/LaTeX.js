@@ -7,8 +7,8 @@ import type { MacroManagementAPI } from "./macro-management.ts"
 /**
  * A list environment makes its items with this function: it is called at every \item with the label
  * being
- *  - null if there was none (\item ...),
- *  - undefined if it was empty (\item[] ...)
+ *  - undefined if there was none (\item ...),
+ *  - [] if it was empty (\item[] ...)
  * and returns the function that is called with the content of the item when the item ends to create
  * the node(s) of the item.
  */

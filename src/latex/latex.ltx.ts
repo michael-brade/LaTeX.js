@@ -62,7 +62,6 @@ export class LaTeX
     // macros handled by the parser: declared here so that their mode and arguments are known
     public static args: Record<string, [MacroMode, ...MacroArgs]> = {
         par:        [ "V" ],
-        item:       [ "V" ],
     };
 
 
@@ -466,6 +465,17 @@ export class LaTeX
     //
     // The label has the font size that is active at its \item, and the item the lengths (\itemsep, \labelsep).
 
+    // \item[label] begins an item of the list it is in, and ends the item before
+    @Macro("V")
+    @Args("o?")
+    item(label?: unknown)
+    {
+        // a default label (e.g. \labelitemi) is made in horizontal mode, like a given one, which is an argument;
+        // \item is a V macro, so this paragraph ends again after it
+        this.g.leaveVmode();
+        this.g.item(label);
+    }
+
     @Macro("V")
     itemize()
     {
@@ -484,8 +494,7 @@ export class LaTeX
                 // the label is in a group of its own: it is not aligned like the item, and the font changes of
                 // a default label (e.g. of \labelitemii) stay local
                 this.g.enterGroup();
-                const makelabel = this.g.create(Elements.itemlabel,
-                                                this.llap(given !== null ? given : this.g.macro(label)), size);
+                const makelabel = this.g.create(Elements.itemlabel, this.llap(given ?? this.g.macro(label)), size);
                 this.g.exitGroup();
 
                 return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ], "", lengths);
@@ -518,7 +527,7 @@ export class LaTeX
                 let id: string | undefined;
 
                 // an item without a label is numbered
-                if (given === null) {
+                if (given === undefined) {
                     id = "item-" + this.g.nextId();
                     this.g.stepCounter(itemCounter);
                     this.g.refCounter(itemCounter, id);

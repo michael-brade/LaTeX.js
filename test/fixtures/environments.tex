@@ -227,6 +227,34 @@ this belongs to paragraph with enumerate
 .
 
 
+empty labels: unlike a missing label, an empty one is given, so the item is not numbered
+.
+\begin{enumerate}
+    \item first item
+    \item[] no number
+    \item[{}] no number either
+    \item second item
+\end{enumerate}
+\begin{description}
+    \item no term
+    \item[] an empty term
+\end{description}
+.
+<div class="body">
+<ol class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-1">1.</span></span></span><p>ﬁrst item</p></li>
+<li><span class="itemlabel"><span class="hbox llap"><span></span></span></span><p>no number</p></li>
+<li><span class="itemlabel"><span class="hbox llap"><span></span></span></span><p>no number either</p></li>
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-2">2.</span></span></span><p>second item</p></li>
+</ol>
+<dl class="list">
+<dt></dt><dd><p>no term</p></dd>
+<dt></dt><dd><p>an empty term</p></dd>
+</dl>
+</div>
+.
+
+
 #
 description environment
 .

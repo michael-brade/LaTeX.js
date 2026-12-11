@@ -110,7 +110,7 @@ won't notice a difference to <latex/>, but there are some:
   no difference in the document or in another environment, but in a macro argument, the content doesn't become
   paragraphs.
 
-- Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\item`, or `\verb`.
+- Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\par`, or `\verb`.
 
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,

@@ -295,8 +295,7 @@ vmode_macro =
     escape
     !par                    // a paragraph break, see the break rule
     @(
-        item
-      / name:identifier &{ return m.beginMacro(name, "HV", "V"); } !{ g.enterVmode(); } @macro_call
+        name:identifier &{ return m.beginMacro(name, "HV", "V"); } !{ g.enterVmode(); } @macro_call
       / &is_vmode_env @v_environment
     )
 
@@ -668,8 +667,8 @@ opt_group       =   _ begin_optgroup    & { g.beginArgument("opt"); return true;
                         (p:paragraph_with_linebreak { g.emit(p); })*
                     (end_optgroup / &{ error("the ] of an optional argument is missing"); })
                     {
-                        // returns undefined if the group was empty ([])
-                        return g.createFragment(g.endArgument("opt"));
+                        // an empty group ([]) is [], not undefined: unlike a missing one, it is given (e.g. \item[])
+                        return g.createFragment(g.endArgument("opt")) ?? [];
                     }
 
 
@@ -961,17 +960,6 @@ v_environment =
     id:end_env
     {
         g.end(id);
-        return undefined;
-    }
-
-
-
-// \item[label] begins an item of the list it is in, and ends the item before
-item =
-    "item" !char !{ g.break(); g.leaveVmode(); } og:opt_group? skip_all_space    // the label is in horizontal mode
-    {
-        // null is no opt_group (\item ...), undefined is an empty one (\item[] ...)
-        g.item(og);
         return undefined;
     }
 

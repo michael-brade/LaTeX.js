@@ -113,7 +113,7 @@ The rest of the list (array entries) declares the arguments:
 |  `g`  | \{ } | <latex/> code group (possibly long)  | TeX allows `\endgraf`, but not `\par`... so allow `\par` as well | |
 | `hg`  | \{ } | restricted horizontal mode material  |||
 |`hg-is`| \{ } | restricted horizontal mode material without the spaces at its start (only in `\frame` right now) |||
-| `o?`  |  [ ] | optional arg                         | <latex/> code |  |
+| `o?`  |  [ ] | optional arg                         | <latex/> code | `undefined` if it is not given, `[]` if it is empty |
 |||||
 |  `h`  |      | restricted horizontal mode material  ||  |
 |||||
@@ -210,9 +210,9 @@ environments and groups still have to be nested properly.
 
 A list is a vertical-mode environment whose macro calls `this.g.beginList(item, list)`:
 
-- `item(label)` is called at each `\item`, with the label of the item: `null` if no label was given (`\item`),
-  `undefined` if it is empty (`\item[]`). It returns a function, which is called with the content of the item (an
-  array of nodes) when the item ends, and returns the node(s) of the item.
+- `item(label)` is called at each `\item`, with the label of the item: `undefined` if no label was given (`\item`),
+  `[]` if it is empty (`\item[]`). It returns a function, which is called with the content of the item (an array of
+  nodes) when the item ends, and returns the node(s) of the item.
 - `list(items)` is called with the nodes of all the items when the environment ends, and returns an array with the
   node(s) of the list.
 
@@ -222,10 +222,7 @@ For instance, a list that has a check box as its default label:
     static { this.args.checklist = ["V"] }
     checklist() {
         this.g.beginList(
-            label => {
-                if (label === null)
-                    label = this.g.createText("☐")
-
+            (label = this.g.createText("☐")) => {
                 const itemlabel = this.g.create("itemlabel", this.g.create("inline", label, "hbox llap"))
 
                 return content => this.g.create("listitem", [itemlabel, ...content])
