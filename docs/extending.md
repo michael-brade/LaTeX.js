@@ -110,8 +110,8 @@ The rest of the list (array entries) declares the arguments:
 | ----- | ---- |--------------------------------------|---------|--------|
 | `s`   |      | optional star                        |||
 |||||
-|  `g`  | \{ } | <latex/> code group (possibly long)  | TeX allows `\endgraf`, but not `\par`... so allow `\par` as well | |
-| `hg`  | \{ } | restricted horizontal mode material  |||
+|  `g`  | \{ } | <latex/> code group (possibly long)  | TeX allows `\endgraf`, but not `\par`... so allow `\par` as well; or a single token without braces (see below) | |
+| `hg`  | \{ } | restricted horizontal mode material  | or a single token without braces (see below) ||
 |`hg-is`| \{ } | restricted horizontal mode material without the spaces at its start (only in `\frame` right now) |||
 | `o?`  |  [ ] | optional arg                         | <latex/> code | `undefined` if it is not given, `[]` if it is empty |
 |||||
@@ -131,7 +131,7 @@ The rest of the list (array entries) declares the arguments:
 |`c-ml?`| [ ]  | optional color model list            ||  |
 |`c-ssp`| \{ } | color set specification              ||  |
 |`c-spl`| \{ } | color specification list             ||  |
-|  `m`  | \{ } | macro                                | `\macro` | |
+|  `m`  | \{ } | macro                                | `\macro`, with or without braces | |
 | `cs`  |      | macro name                           | `\macro`, with or without braces | |
 | `reg` |      | register                             | a counter as `\value{counter}`, or a length `\name`: `{ counter: "name" }` or `{ length: "name" }` | |
 |  `r`  | \{ } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
@@ -142,7 +142,7 @@ The rest of the list (array entries) declares the arguments:
 | `l?`  | [ ]  | optional length                      |||
 | `cl`  | \{ } | coordinate/length                    | `<float>` or TeX length |  |
 |`cl?`  | [ ]  | optional coordinate/length           ||  |
-|  `n`  | \{ } | num expression                       ||  |
+|  `n`  | \{ } | num expression                       | or a single digit without braces |  |
 | `n?`  | [ ]  | optional num expression              ||  |
 |  `f`  | \{ } | float expression                     ||  |
 |  `v`  | ( )  | vector, a pair of coordinates        | (float/length, float/length) |
@@ -151,6 +151,10 @@ The rest of the list (array entries) declares the arguments:
 | `is`  |     | ignore (following) spaces             |||
 | `sh`  |     | space hack: if a space comes right before the macro, ignore the spaces after it so that only one remains |||
 |  `X`  |     | execute the macro now with the arguments parsed so far |||
+
+Like in TeX, a mandatory argument can be a single token without braces: `\setlength\parindent{0pt}`, `\textbf x`,
+or `\setcounter{secnumdepth}0`. For `g`, `hg` and `hg-is`, that token is a character or a macro, e.g. `\mbox\quad`; if
+that macro takes arguments, it takes them from the source that follows it, which TeX does not do. An argument without braces cannot choose one of the alternative argument lists (see below).
 
 So, in the following example, the macro `\title` would be a horizontal-vertical-mode macro that takes one mandatory
 TeX-group argument:

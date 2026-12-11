@@ -396,12 +396,12 @@ macro_args =
       / &{ return m.nextArg("kv?") }  k: keyval_optgroup?                                                       { m.addParsedArg(k); }
       / &{ return m.nextArg("csv") }  v:(csv_group      / &{ m.argError("comma-sep. values group expected") })  { m.addParsedArg(v); }
 
-      / &{ return m.nextArg("n") }    n:(expr_group     / &{ m.argError("num group argument expected") })       { m.addParsedArg(n); }
+      / &{ return m.nextArg("n") }    n:(expr_arg       / &{ m.argError("num group argument expected") })       { m.addParsedArg(n); }
       / &{ return m.nextArg("n?") }   n: expr_optgroup?                                                         { m.addParsedArg(n); }
       / &{ return m.nextArg("l") }    l:(length_group   / &{ m.argError("length group argument expected") })    { m.addParsedArg(l); }
       / &{ return m.nextArg("lg?") }  l: length_group?                                                          { m.addParsedArg(l); }
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
-      / &{ return m.nextArg("m") }    mg:(macro_group   / &{ m.argError("macro group argument expected") })     { m.addParsedArg(mg); }
+      / &{ return m.nextArg("m") }    mg:(cs_arg        / &{ m.argError("macro argument expected") })           { m.addParsedArg(mg); }
       / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
       / &{ return m.nextArg("reg") }  r:(register       / &{ m.argError("\\value or length expected") })        { m.addParsedArg(r); }
       / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r[0]); }
@@ -453,7 +453,7 @@ macro_group     =   _ begin_group _
                         escape @identifier
                     _ end_group
 
-// {\identifier} or \identifier
+// {\identifier} or \identifier: like TeX's undelimited arguments, a single token needs no braces
 cs_arg          =   macro_group
                   / _ escape @identifier
 
@@ -576,6 +576,10 @@ expr_group      =   _ begin_group
                         @num_expr
                     end_group
 
+// {num expression}, or a single digit without braces
+expr_arg        =   expr_group
+                  / _ n:[0-9]                               { return Number(n); }
+
 // [num expression]
 expr_optgroup  =   _ begin_optgroup
                         @num_expr
@@ -640,6 +644,23 @@ arg_group       =   _ begin_group
                         s != undefined && p.unshift(g.createText(s));
                         return g.createFragment(p);
                     }
+                  / arg_token
+
+
+// a single token instead of a group, like TeX's undelimited arguments: a character, or a macro (which takes its own
+// arguments, if it has any), e.g. \textbf x or \mbox\quad; like the groups, it is an argument of its own kind
+arg_token       =   _ !begin_group
+                    & { g.enterGroup(false, "arg"); return true; }
+                    t:(
+                        c:(char / digit / punctuation / hyphen / quotes / ctrl_sym / symbol / utf8_char)
+                                                            { return g.createText(c); }
+                      / escape name:identifier &{ return m.beginMacro(name, "H", "HV"); } @macro_call
+                      / &{ g.exitGroup("arg"); return false; }
+                    )
+                    {
+                        g.exitGroup("arg");
+                        return t;
+                    }
 
 
 // restricted horizontal material
@@ -658,6 +679,7 @@ arg_hgroup      =   _ begin_group
                         g.exitGroup("arg");
                         return g.createFragment(g.createText(s), h);
                     }
+                  / arg_token
 
 // restricted horizontal mode group without its leading spaces
 arg_hgroup_is   =   _ begin_group
@@ -669,6 +691,7 @@ arg_hgroup_is   =   _ begin_group
                         g.exitGroup("arg");
                         return h;
                     }
+                  / arg_token
 
 
 // [<LaTeX code/text>]

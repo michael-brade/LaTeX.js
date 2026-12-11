@@ -1,0 +1,44 @@
+a mandatory argument can be a single character without braces
+.
+\textbf x, \emph 1 and \textsc Ab, \fbox
+  x
+.
+<div class="body">
+<p><span class="bf">x</span>, <span class="it">1</span> and <span class="sc">A</span>b, <span class="hbox frame"><span>x</span></span></p>
+</div>
+.
+
+
+a mandatory argument can be a single macro without braces
+.
+\textit\ss, a\mbox\quad b, \textbf\LaTeX
+.
+<div class="body">
+<p><span class="it">ß</span>, a<span class="hbox"><span> </span></span>b, <span class="bf"><span class="latex">L<span class="a">a</span>T<span class="e">e</span>X</span></span></p>
+</div>
+.
+
+
+a macro argument can be given without braces
+.
+\newlength\len
+\setlength\len{1pt}
+\setlength\unitlength{1cm}%
+\addtolength\unitlength{1cm}%
+\begin{picture}(1,0.5)\end{picture}
+.
+<div class="body">
+<p><span class="picture" style="width:75.591px;height:37.795px"><span class="picture-canvas"></span></span></p>
+</div>
+.
+
+
+a number argument can be a single digit without braces
+.
+\newcounter{c}
+\setcounter{c}7\arabic{c}, \addtocounter{c}2\arabic{c}
+.
+<div class="body">
+<p>7, 9</p>
+</div>
+.
