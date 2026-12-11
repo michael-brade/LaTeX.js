@@ -66,3 +66,27 @@ defining colors
 .
 <div class="body"></div>
 .
+
+
+
+defining colors in the models RGB and HTML, with spaces and digits, also in the document
+.
+\documentclass{article}
+\usepackage{xcolor}
+
+\definecolor{c1}{HTML}{77933C}
+\definecolor{c2}{HTML}{0072B2}
+\definecolor{c3}{HTML}{009E73}
+\definecolor{dark-gray}{RGB}{110,110,110}
+\definecolor{blue2}{rgb}{0.25, 0.25, 1.0}
+\definecolor{mygray}{gray}{0.75}
+
+\begin{document}
+\definecolor{c4}{HTML}{D55E00}
+Text.
+\end{document}
+.
+<div class="body">
+<p>Text.</p>
+</div>
+.

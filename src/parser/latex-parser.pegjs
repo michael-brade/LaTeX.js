@@ -789,7 +789,7 @@ color_model     = core_model / int_model / dec_model / pseudo_model
 
 core_model      = "rgb" / "cmyk" / "cmy" / "hsb" / "gray"
 
-int_model       = "RBG" / "HTML" / "HSB" / "Gray"
+int_model       = "RGB" / "HTML" / "HSB" / "Gray"
 
 dec_model       = "Hsb" / "tHsb" / "wave"
 
@@ -812,8 +812,10 @@ model_list      = core:(core_model ":")? cm:color_model cml:("/" color_model)*
                 }
 
 
-color_spec      = f:float fl:((sp / ",") float)*
-                  { var list = [ f ]; fl.forEach(f => list.push(f[1])); return list; }
+// a value of the HTML model (RRGGBB) is kept as a string: it would not survive as a number
+color_spec      = $(hex hex hex hex hex hex) !(char / digit)
+                / f:float fl:((_ "," _ / sp+) @float)* !(char / digit)
+                  { return [ f, ...fl ]; }
                 / c_name
 
 color_spec_list = cs:color_spec csl:("/" color_spec)*

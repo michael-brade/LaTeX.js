@@ -106,7 +106,7 @@ export class XColor
     // defining colors
 
     // \definecolorset[type]{model-list}{head}{tail}{set spec}
-    @Macro('P')
+    @Macro('HV')
     @Args('i?', 'c-ml', 'ie', 'ie', 'c-ssp')
     public definecolorset(type: string | undefined, models: ColorModels, hd: string | undefined, tl: string | undefined, setspec: SpecItem[]): void
     {
@@ -121,8 +121,8 @@ export class XColor
     }
 
     // \definecolor[type]{name}{model-list}{color spec list}
-    @Macro('P')
-    @Args('i?', 'i', 'c-ml', 'c-spl')
+    @Macro('HV')
+    @Args('i?', 'k', 'c-ml', 'c-spl')
     public definecolor(type: string | undefined, name: string, models: ColorModels, colorspec: any[]): void
     {
         if (type !== undefined && type !== "named" && type !== "ps")
