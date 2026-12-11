@@ -17,6 +17,10 @@ export function MacroManagement<TBase extends Constructor<Core>>(Base: TBase)
         _manager = new MacroManager()
 
 
+        // no state of its own to reset, but declaring reset() here makes the emitted .d.ts declare it as a
+        // method; otherwise it is inherited from the intersection of the mixin APIs in the type constraint
+        // above and is emitted as "reset: (() => void) & (() => void) & (() => void);", and
+        // Generator's "override reset()" then fails (TS2425)
         override reset(): void
         {
             super.reset()

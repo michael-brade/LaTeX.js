@@ -15,7 +15,7 @@ export function Primitives<TBase extends Constructor<AttributesAPI>>(Base: TBase
      */
     abstract class PrimitivesMixin extends Base
     {
-        // required, @see Environments.reset() explanation
+        // required, @see MacroManagementMixin.reset() explanation
         override reset(): void
         {
             super.reset()
