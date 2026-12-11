@@ -343,6 +343,22 @@ export class LaTeX
 
     @Macro("HV") normalfont()       { this.g.setFontFamily("rm"); this.g.setFontWeight("md"); this.g.setFontShape("up"); }
 
+    // the defaults of NFSS: the names of the font encoding, families, series, and shapes; documents redefine them
+    // with \renewcommand, which has no effect on the fonts yet
+    encodingdefault()               { return [ "OT1" ]; }
+    familydefault()                 { return this.g.macro("rmdefault"); }
+    rmdefault()                     { return [ "cmr" ]; }
+    sfdefault()                     { return [ "cmss" ]; }
+    ttdefault()                     { return [ "cmtt" ]; }
+    seriesdefault()                 { return [ "m" ]; }
+    mddefault()                     { return [ "m" ]; }
+    bfdefault()                     { return [ "bx" ]; }
+    shapedefault()                  { return [ "n" ]; }
+    updefault()                     { return [ "n" ]; }
+    itdefault()                     { return [ "it" ]; }
+    sldefault()                     { return [ "sl" ]; }
+    scdefault()                     { return [ "sc" ]; }
+
     @Macro("HV") em()               { this.g.setFontShape("em"); }
 
     @Macro("HV") tiny()             { this.g.setFontSize("tiny"); }

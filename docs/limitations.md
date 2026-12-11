@@ -3,6 +3,8 @@
 - Deprecated macros, or macros that are not supposed to be used in <latex/>, won't even exist in <latex/>.js.
   Examples include: `eqnarray`, the old <latex/> 2.09 font macros `\it`, `\sl`, etc.
   See also [`l2tabuen.pdf`](https://mirrors.ctan.org/info/l2tabu/english/l2tabuen.pdf).
+- The defaults of the fonts, like `\familydefault`, `\rmdefault`, `\sfdefault`, or `\bfdefault`, are only names:
+  redefining them, e.g. with `\renewcommand{\familydefault}{\sfdefault}`, does not change the fonts.
 - Because of the limitations when parsing <TeX/> as a context-free grammar (see [below](#parsing-tex)), native <latex/>
   packages cannot be parsed and loaded. Instead, the macros those packages (and documentclasses) provide have to be
   implemented in JavaScript.

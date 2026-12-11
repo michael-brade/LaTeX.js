@@ -369,3 +369,18 @@ This is yet another paragraph. With a \\[1em] lot of meaningless text and meanin
 </p>
 </div>
 .
+
+
+the defaults of the fonts exist and can be redefined
+.
+\documentclass{article}
+\renewcommand*\familydefault{\sfdefault}
+\renewcommand{\rmdefault}{ppl}
+\begin{document}
+Font families: \familydefault, \rmdefault, \ttdefault.
+\end{document}
+.
+<div class="body">
+<p>Font families: cmss, ppl, cmtt.</p>
+</div>
+.
