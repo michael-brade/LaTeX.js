@@ -1,6 +1,15 @@
 {{
     import { Length, Vector } from '../types.ts';
     import { Elements } from '../generator/generator.ts';
+
+    // TeX starts a paragraph with its first horizontal material, spaces are ignored in vertical mode.
+    // Returns true if node is text that is not just spaces (incl. g.brsp) or an element without content,
+    // like a rule or \hspace.
+    // (declarations like \setlength before it apply to the paragraph)
+    function isHorizontal(node) {
+        return node != undefined &&
+            (!/^[ \t\n\u200B]*$/.test(node.textContent ?? "") || node.nodeType === 1 && !node.hasChildNodes());
+    }
 }}
 
 // per-parse init
@@ -168,23 +177,36 @@ fragment_end =
     EOF / &{ error("illegal use of a macro or of a character"); }
 
 
+lengths = "" { return g.currentLengths(); }
 
 paragraph =
     vmode_macro
     /
     bb:((escape noindent)? break)*
-    _ n:(escape noindent)? txt:text+
+    _ n:(escape noindent)? ls:lengths txt:(t:text l:lengths { return [t, l]; })+
     be:break?
     {
         bb.length > 0 && g.break();
 
+        var nodes = txt.map(t => t[0]);
+
         // text that didn't produce anything (e.g. only declarations, or the end of a group) is no paragraph
-        if (!txt.some(t => t != undefined)) {
+        if (!nodes.some(t => t != undefined)) {
             be && g.break();
             return undefined;
         }
 
-        var p = g.create(Elements.par, txt, n ? "noindent" : "");
+        // We want the last current lengths before the first horizontal material, that's where TeX starts
+        // the paragraph and reads \parindent and \parskip. \noindent starts it right away, so ls already
+        // has the current lengths
+        if (!n) {
+            // ...otherwise TeX starts the paragraph at its first horizontal material, so take the current
+            // lengths snapshot right before it (each txt[i][1] holds all lengths after txt[i][0])
+            for (var i = 0; i < txt.length && !isHorizontal(txt[i][0]); i++)
+                ls = txt[i][1];
+        }
+
+        var p = g.create(Elements.par, nodes, n ? "noindent" : "", ls);
         be && g.break();
         return p;
     }

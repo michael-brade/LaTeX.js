@@ -133,6 +133,28 @@ function scale(size: SizeOption, factor: number): SizeOption
 }
 
 
+// the vertical spacing of a list at depth 1 to 6 that starts in the given font size: \@listi (which \small and
+// \footnotesize redefine), \@listii, \@listiii; undefined for deeper lists: \@listiv to \@listvi keep the spacing of
+// the list around them
+export function listSpacing(size: SizeOption, depth: number, fontSize?: string): ListSpacing | undefined
+{
+    switch (depth) {
+        case 1:
+            if (fontSize === "small")
+                return size.listiSmall;
+            if (fontSize === "footnotesize")
+                return size.listiFootnotesize;
+            return size.lists[0];
+        case 2:
+            return size.lists[1];
+        case 3:
+            return size.lists[2];
+        default:
+            return undefined;
+    }
+}
+
+
 // the lengths in em of \normalsize that the document classes define, in pt
 export function classLengths(size: SizeOption): Map<string, number>
 {

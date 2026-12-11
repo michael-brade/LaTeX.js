@@ -122,6 +122,13 @@ export class Base
         for (const [ name, value ] of classLengths(clo))
             this.g.setLength(name, pt(value));
 
+        // the size options end with \@listi, and the classes set \labelwidth
+        this.g.setLength("leftmargin", this.g.length("leftmargini"));
+        this.g.setLength("labelwidth", this.g.length("leftmargini").sub(this.g.length("labelsep")));
+        this.g.setLength("topsep", pt(clo.lists[0].topsep));
+        this.g.setLength("parsep", pt(clo.lists[0].parsep));
+        this.g.setLength("itemsep", pt(clo.lists[0].itemsep));
+
         //// textwidth
         const maxTextwidth = pt(clo.textwidth);
         const inch = len(1, "in");

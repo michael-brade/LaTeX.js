@@ -77,8 +77,19 @@ export abstract class Generator<TNode = unknown> extends
      * @param children the content of the element
      * @param classes additional (space separated) classes of the element;
      *                TODO: right now kind of HTML specific
+     * @param lengths the lengths at the start of the element (see currentLengths()), if LaTeX uses them there
+     *                but the element is created later: a paragraph, which is created at its end, uses \parindent
+     *                and \parskip at its start, and a list item \itemsep and \labelsep at its \item
      */
-    abstract create(kind: ElementKind, children?: TNode | TNode[] | null, classes?: string): TNode
+    abstract create(kind: ElementKind, children?: TNode | TNode[] | null, classes?: string,
+                    lengths?: ReadonlyMap<string, Length>): TNode
+
+    /**
+     * The node uses the current values of the given lengths, e.g. \fbox uses \fboxsep and \fboxrule. Their
+     * defaults are part of the output (like the stylesheets), so this only has to apply the lengths that were
+     * changed in the document (see changedLengths()).
+     */
+    abstract useLengths(node: TNode, names: readonly string[]): void
 
     // can content be added to the node?
     abstract override isContainer(node: TNode): boolean
