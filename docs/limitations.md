@@ -156,3 +156,11 @@ macros, so:
   between), not one that a macro produced.
 - The space hack only applies after a space that is written directly before the macro, and a macro in the expansion of
   another macro only skips the spaces in that expansion.
+
+
+## Theorems
+
+- The package `amsthm` supports the styles `plain`, `definition` and `remark`; `\newtheoremstyle` and `\swapnumbers`
+  are not supported, and neither is the package `ntheorem`.
+- The QED symbol is placed at the end of the last paragraph of a proof. `\qedhere` works in text, but not in math,
+  which is typeset by KaTeX.

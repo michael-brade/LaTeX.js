@@ -861,6 +861,23 @@ dd {
 }
 
 
+/* theorems and proofs are trivlists: the head starts the first paragraph, which is not indented */
+
+.theorem, .proof {
+    margin: calc(var(--topsep, calc(0.8 * var(--size))) + var(--parskip)) 0;
+}
+
+.theorem > :is(p, p-latex):first-child, .proof > :is(p, p-latex):first-child {
+    text-indent: 0;
+}
+
+/* the QED symbol at the end of the line (\hfill in LaTeX) */
+.qed {
+    float: right;
+    text-indent: 0;
+}
+
+
 
 
 
