@@ -12,27 +12,23 @@
 
     /* --linewidth makes no sense here; it is the width of the line in the current environment */
 
-    /* TeX's even/oddsidemargin are not available in CSS, the HtmlGenerator translates the relevant lengths to
+    /* paper is the browser window
+     *
+     * TeX's even/oddsidemargin are not available in CSS, the HtmlGenerator translates the relevant lengths to
      * marginleftwidth, marginrightwidth, and textwidth, as well as marginparwidth - all relative to the paper.
-     * So if a fixed width page is desired, simply set --paperwidth to an absolute value.
-     */
-    --paperwidth: 100%;         /* paper is the browser window */
+     *
+     * So if a fixed width page is desired, simply set --paperwidth to an absolute value. */
+    --paperwidth: 100%;
 
-    --parskip: 0px;             /* needs to be a length, otherwise calc(2px + var(--parskip)) will return 0 */
 
+    /* the lengths of the kernel, the document class and its size option are in the generated css/size1x.css;
+     * these two are 0 at the start of every list (\list) */
     --listparindent: 0px;
     --itemindent: 0px;
 
-    --fboxrule: calc(0.4 * var(--pt));
-    --fboxsep: calc(3 * var(--pt));
-
     /* multicols */
     --columnwidth: ;
-
-    --columnsep: calc(35 * var(--pt));
-    --columnseprule: 0px;
     --columnseprulecolor: black;
-
     --multicolsep: calc(12 * var(--pt));
 }
 

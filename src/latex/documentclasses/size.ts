@@ -13,6 +13,7 @@
 import { size10 } from "./size10.ts"
 import { size11 } from "./size11.ts"
 import { size12 } from "./size12.ts"
+import { kernelLengths, cssKernelLengths } from "../lengths.ts"
 
 // LaTeX standard class font sizes
 const clsFontSizes = [
@@ -65,6 +66,13 @@ export interface SizeOption
     marginparsep: number
     marginparsepBook: number    // bk10.clo etc.
     marginparpush: number
+}
+
+
+// the lengths of the standard classes that don't depend on the size option
+export const fixedLengths = {
+    columnsep: 10,          // article.cls
+    columnseprule: 0        // article.cls
 }
 
 
@@ -166,6 +174,12 @@ export function cssVariables(size: SizeOption): Map<string, number>
     list("iii", size.lists[2]);
     list("i-small", size.listiSmall);
     list("i-footnotesize", size.listiFootnotesize);
+
+    for (const [ name, pt ] of Object.entries(fixedLengths))
+        vars.set(name, pt);
+
+    for (const name of cssKernelLengths)
+        vars.set(name, kernelLengths[name]);
 
     return vars;
 }

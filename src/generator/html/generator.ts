@@ -214,21 +214,14 @@ export class HtmlGenerator extends Generator<Node>
     /* write the TeX lengths and page geometry to the DOM */
     applyLengthsAndGeometryToDom(el: HTMLElement): void
     {
-        // apply the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.),
-        // or all of them if the size is other than 10pt, 11pt, or 12pt;
-        // and apply the lengths set with \setlength in the preamble
-
+        // the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.),
+        // or those of the size option for other sizes than 10pt, 11pt and 12pt,
+        // and the lengths set with \setlength in the preamble
         const defaults = cssVariables(standardSizes[this.sizeOption.standard]);
-        defaults.set("parskip", 0);     // base.css
 
-        const values = new Map<string, Length>();
-        for (const [ name, pt ] of cssVariables(this.sizeOption.size))
-            values.set(name, this.hasLength(name) ? this.length(name) : new Length(this, pt, "pt"));
-        values.set("parskip", this.length("parskip"));
-
-        for (const [ name, value ] of values) {
-            const standard = new Length(this, defaults.get(name)!, "pt");
-            if (value.unit !== standard.unit || value.cmp(standard) !== 0)
+        for (const [ name, pt ] of cssVariables(this.sizeOption.size)) {
+            const value = this.hasLength(name) ? this.length(name) : new Length(this, pt, "pt");
+            if (!value.eq(new Length(this, defaults.get(name)!, "pt")))
                 el.style.setProperty("--" + name, value.value);
         }
 

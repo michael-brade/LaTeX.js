@@ -7,6 +7,7 @@ import type { PackageOpts } from "../options.ts"
 import { Length, Vector } from "../types.ts"
 
 import { symbols } from "./symbols.ts"
+import { kernelLengths } from "./lengths.ts"
 
 
 // this LaTeX implementation already covers these packages
@@ -84,77 +85,11 @@ export class LaTeX
         this.g.newCounter("enumiv");
 
 
-        // picture lengths
-        this.g.newLength("unitlength");
-        this.g.setLength("unitlength",  new Length(this.g, 1, "pt"));
-
-        this.g.newLength("@wholewidth");
-        this.g.setLength("@wholewidth", new Length(this.g, 0.4, "pt"));
-
-        this.g.newLength("paperheight");
-        this.g.newLength("paperwidth");
-
-        this.g.newLength("oddsidemargin");
-        this.g.newLength("evensidemargin");
-
-        this.g.newLength("textheight");
-        this.g.newLength("textwidth");
-
-        this.g.newLength("marginparwidth");
-        this.g.newLength("marginparsep");
-        this.g.newLength("marginparpush");
-
-        this.g.newLength("columnwidth");
-        this.g.newLength("columnsep");
-        this.g.newLength("columnseprule");
-
-        this.g.newLength("linewidth");
-
-        this.g.newLength("parindent");
-        this.g.newLength("parskip");
-        this.g.setLength("parskip", new Length(this.g, 0, "pt"));
-
-        this.g.newLength("smallskipamount");
-        this.g.newLength("medskipamount");
-        this.g.newLength("bigskipamount");
-
-        this.g.newLength("leftmargin");
-        this.g.newLength("rightmargin");
-        this.g.newLength("listparindent");
-        this.g.newLength("itemindent");
-        this.g.newLength("labelwidth");
-        this.g.newLength("labelsep");
-
-        this.g.newLength("leftmargini");
-        this.g.newLength("leftmarginii");
-        this.g.newLength("leftmarginiii");
-        this.g.newLength("leftmarginiv");
-        this.g.newLength("leftmarginv");
-        this.g.newLength("leftmarginvi");
-
-        this.g.newLength("fboxrule");
-        this.g.newLength("fboxsep");
-
-        this.g.newLength("tabbingsep");
-        this.g.newLength("arraycolsep");
-        this.g.newLength("tabcolsep");
-        this.g.newLength("arrayrulewidth");
-        this.g.newLength("doublerulesep");
-        this.g.newLength("footnotesep");
-        this.g.newLength("topmargin");
-        this.g.newLength("headheight");
-        this.g.newLength("headsep");
-        this.g.newLength("footskip");
-
-        this.g.newLength("topsep");
-        this.g.newLength("partopsep");
-        this.g.newLength("itemsep");
-        this.g.newLength("parsep");
-        this.g.newLength("floatsep");
-        this.g.newLength("textfloatsep");
-        this.g.newLength("intextsep");
-        this.g.newLength("dblfloatsep");
-        this.g.newLength("dbltextfloatsep");
+        // the lengths of the kernel, see lengths.ts
+        for (const [ name, pt ] of Object.entries(kernelLengths)) {
+            this.g.newLength(name);
+            this.g.setLength(name, new Length(this.g, pt, "pt"));
+        }
 
         Object.freeze(this);
     }

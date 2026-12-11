@@ -2,7 +2,7 @@ import { Elements, type Generator } from "../../generator/generator.ts"
 import { Args, Macro } from "../../macros.ts"
 import type { PackageOpts } from "../../options.ts";
 import { Length } from "../../types.ts"
-import { sizeOption, classLengths } from "./size.ts"
+import { sizeOption, classLengths, fixedLengths } from "./size.ts"
 
 
 export type SectionKind =
@@ -131,6 +131,10 @@ export class Base
             textwidth = maxTextwidth;
 
         this.g.setLength("textwidth", textwidth);
+
+        // \columnsep, \columnseprule
+        for (const [ name, value ] of Object.entries(fixedLengths))
+            this.g.setLength(name, pt(value));
 
         //// margins
         this.g.setLength("marginparsep", pt(clo.marginparsep));
