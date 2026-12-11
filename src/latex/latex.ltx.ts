@@ -186,6 +186,19 @@ export class LaTeX
         return [ latex ];
     }
 
+    LaTeXe()
+    {
+        // <span class="latex">...</span><span class="latexe">2<span>ε</span></span>
+        this.g.enterGroup();
+
+        const e = this.g.create(Elements.inline, this.g.createText("ε"));
+        const latexe = this.g.create(Elements.inline, [ this.g.createText("2"), e ], "latexe");
+
+        this.g.exitGroup();
+
+        return [ ...this.LaTeX(), latexe ];
+    }
+
 
     today()             { return [ todayFormat.format(new Date()) ]; }
 
