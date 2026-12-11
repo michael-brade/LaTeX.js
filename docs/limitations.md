@@ -41,6 +41,9 @@ could say that splitting a HTML file into multiple files is like a pagebreak, bu
 easier to handle: just choose a break before a new section or paragraph. There is no absolute space limitation
 like on a real page.
 
+For the same reason, the footnotes are not at the bottom of a page, but all at the end of the document, after the
+text. The mark of a footnote in the text links to the footnote, and the mark in front of the footnote links back.
+
 
 
 ## <a name="parsing-tex"></a> ... when parsing TeX as a context-free grammar

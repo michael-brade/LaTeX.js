@@ -241,6 +241,90 @@ export class LaTeX
     marginpar(txt: unknown) { return [ this.g.marginpar(txt) ]; }
 
 
+    /////////////
+    // footnotes
+    /////////////
+
+    // The text of a footnote is in a group of its own: it has none of the font attributes of the text around it.
+    // \footnote and \footnotetext are declared "n? X g", so they are called twice (see _fontCommand): first before
+    // the text is parsed, to begin the group; then with the text.
+    //
+    // The footnote number is the value of the footnote counter, or the number that was given; that number is shown
+    // with \thefootnote.
+
+    // the mark of footnote number n, made with \thefootnote while the counter has the value n, like in LaTeX
+    private _footnoteMark(n: number): Node | undefined
+    {
+        const c = this.g.counter("footnote");
+        this.g.setCounter("footnote", n);
+
+        this.g.enterGroup();
+        const mark = this.g.createFragment(this.g.macro("thefootnote"));
+        this.g.exitGroup();
+
+        this.g.setCounter("footnote", c);
+        return mark;
+    }
+
+    // \footnote[number]{text}
+    @Macro("H")
+    @Args("n?", "X", "g")
+    footnote(...args: unknown[])
+    {
+        if (args.length === 1) {
+            if (args[0] === undefined)
+                this.g.stepCounter("footnote");
+
+            this.g.enterGroup();
+
+            // a \label in the text refers to the footnote
+            const n = (args[0] as number | undefined) ?? this.g.counter("footnote");
+            const c = this.g.counter("footnote");
+            this.g.setCounter("footnote", n);
+            this.g.refCounter("footnote", "fn-" + this.g.footnoteMark(n));
+            this.g.setCounter("footnote", c);
+            return;
+        }
+
+        this.g.exitGroup();
+
+        const n = (args[0] as number | undefined) ?? this.g.counter("footnote");
+        const mark = this._footnoteMark(n);
+        const id = this.g.footnoteText(n, mark, args[1]);
+
+        return [ this.g.createFootnoteMark(id, mark) ];
+    }
+
+    // \footnotemark[number]: only the mark, the text follows with \footnotetext
+    @Macro("H")
+    @Args("n?")
+    footnotemark(n?: number)
+    {
+        if (n === undefined) {
+            this.g.stepCounter("footnote");
+            n = this.g.counter("footnote");
+        }
+
+        return [ this.g.createFootnoteMark(this.g.footnoteMark(n), this._footnoteMark(n)) ];
+    }
+
+    // \footnotetext[number]{text}: only the text, of the last \footnotemark with that number
+    @Macro("HV")
+    @Args("n?", "X", "g")
+    footnotetext(...args: unknown[])
+    {
+        if (args.length === 1) {
+            this.g.enterGroup();
+            return;
+        }
+
+        this.g.exitGroup();
+
+        const n = (args[0] as number | undefined) ?? this.g.counter("footnote");
+        this.g.footnoteText(n, this._footnoteMark(n), args[1]);
+    }
+
+
     ///////////
     // titling
     ///////////
@@ -263,9 +347,31 @@ export class LaTeX
     @Macro("H")
     and()               { return this.g.macro("quad"); }
 
-    @Macro("HV")
-    @Args("g")
-    thanks(_text: unknown) { this.g.error("\\thanks is not implemented yet (it needs \\footnote)"); }       // TODO
+    // \thanks{text} in \title or \author: a footnote with a symbol as its mark, whose text is output by \maketitle,
+    // which then resets the footnote counter; declared "X g" like \footnote
+    @Macro("H")
+    @Args("X", "g")
+    thanks(...args: unknown[])
+    {
+        if (args.length === 0) {
+            this.g.stepCounter("footnote");
+            this.g.enterGroup();
+            return;
+        }
+
+        this.g.exitGroup();
+
+        const n = this.g.counter("footnote");
+
+        this.g.enterGroup();
+        const mark = this.g.createFragment(this.g.macro("fnsymbol", [ "footnote" ]));
+        this.g.exitGroup();
+
+        const id = this.g.footnoteMark(n);
+        this.g.footnoteText(n, mark, args[0], true);
+
+        return [ this.g.createFootnoteMark(id, mark) ];
+    }
 
 
 

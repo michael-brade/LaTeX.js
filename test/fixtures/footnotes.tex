@@ -1,0 +1,93 @@
+footnotes
+.
+Some text\footnote{The first footnote.} and more text\footnote{A second one, with \textbf{bold} text.}.
+In \textit{a group\footnote{The font of the text around is not used.}} too.
+.
+<div class="body">
+<p>Some text<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>1</sup></a> and more text<a href="#fn-2" class="footnote-mark" id="fnref-2" role="doc-noteref"><sup>2</sup></a>. In <span class="it">a group<a href="#fn-3" class="footnote-mark" id="fnref-3" role="doc-noteref"><sup>3</sup></a></span> too.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>1</sup></a>The ﬁrst footnote.</div>
+<div class="footnote" id="fn-2"><a href="#fnref-2" role="doc-backlink"><sup>2</sup></a>A second one, with <span class="bf">bold</span> text.</div>
+<div class="footnote" id="fn-3"><a href="#fnref-3" role="doc-backlink"><sup>3</sup></a>The font of the text around is not used.</div>
+</section>
+</div>
+.
+
+
+footnote with a given number, and \thefootnote
+.
+\renewcommand\thefootnote{\alph{footnote}}
+One\footnote[7]{Seven.} and two\footnote{Next after 0.}.
+.
+<div class="body">
+<p>One<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>g</sup></a> and two<a href="#fn-2" class="footnote-mark" id="fnref-2" role="doc-noteref"><sup>a</sup></a>.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>g</sup></a>Seven.</div>
+<div class="footnote" id="fn-2"><a href="#fnref-2" role="doc-backlink"><sup>a</sup></a>Next after 0.</div>
+</section>
+</div>
+.
+
+
+\footnotemark and \footnotetext
+.
+First\footnotemark{} and second\footnotemark.
+
+\addtocounter{footnote}{-1}\footnotetext{Text of the first mark.}%
+\stepcounter{footnote}\footnotetext{Text of the second mark.}%
+\footnotetext[9]{A text without a mark.}
+.
+<div class="body">
+<p>First<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>1</sup></a>​ and second<a href="#fn-2" class="footnote-mark" id="fnref-2" role="doc-noteref"><sup>2</sup></a>.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>1</sup></a>Text of the ﬁrst mark.</div>
+<div class="footnote" id="fn-2"><a href="#fnref-2" role="doc-backlink"><sup>2</sup></a>Text of the second mark.</div>
+<div class="footnote" id="fn-3"><sup>9</sup>A text without a mark.</div>
+</section>
+</div>
+.
+
+
+a label in a footnote refers to the footnote
+.
+Text\footnote{A note.\label{fn}} and a reference to footnote~\ref{fn}.
+.
+<div class="body">
+<p>Text<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>1</sup></a> and a reference to footnote&nbsp;<a href="#fn-1">1</a>.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>1</sup></a>A note.</div>
+</section>
+</div>
+.
+
+
+\thanks in the title
+.
+\documentclass{article}
+\title{The Title\thanks{Funded by nobody.}}
+\author{The Author\thanks{Some University.}}
+\date{1 January 2000}
+
+\begin{document}
+\maketitle
+Text\footnote{Numbered from 1.}.
+\end{document}
+.
+<div class="body">
+<div class="list center">
+<span class="vspace" style="margin-bottom:2em"></span>
+<div class="title">The Title<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>∗</sup></a></div>
+<span class="vspace" style="margin-bottom:1.5em"></span>
+<div class="author">The Author<a href="#fn-2" class="footnote-mark" id="fnref-2" role="doc-noteref"><sup>†</sup></a></div>
+<span class="vspace" style="margin-bottom:1em"></span>
+<div class="date">1 January 2000</div>
+<span class="vspace" style="margin-bottom:1.5em"></span>
+</div>
+<p>Text<a href="#fn-3" class="footnote-mark" id="fnref-3" role="doc-noteref"><sup>1</sup></a>.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>∗</sup></a>Funded by nobody.</div>
+<div class="footnote" id="fn-2"><a href="#fnref-2" role="doc-backlink"><sup>†</sup></a>Some University.</div>
+<div class="footnote" id="fn-3"><a href="#fnref-3" role="doc-backlink"><sup>1</sup></a>Numbered from 1.</div>
+</section>
+</div>
+.
