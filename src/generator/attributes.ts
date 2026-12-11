@@ -34,19 +34,14 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 {
     /**
      * This mixin is part of the generator and handles the text attributes (font, alignment) of the
-     * current group, as well as the paragraph continuation state.
+     * current group.
      */
     abstract class AttributesMixin extends Base
     {
-        // source offset after which no new paragraph should be started (no parindent/parskip),
-        // or false if not continuing
-        _continue: number | false = false
-
-
+        // required, @see MacroManagementMixin.reset() explanation
         override reset(): void
         {
             super.reset()
-            this._continue = false
         }
 
 
@@ -59,21 +54,6 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             item.align = null
             item.outerFontSize = copyAttrs && parent ? parent.outerFontSize : this._activeAttributeValue("fontSize")
             return item
-        }
-
-
-        /// paragraph continuation
-
-        continue(): void
-        {
-            this._continue = this.offset();
-        }
-
-        break(): void
-        {
-            // only record the break if it came from a position AFTER the continue
-            if (this._continue !== false && this.offset() > this._continue)
-                this._continue = false;
         }
 
 

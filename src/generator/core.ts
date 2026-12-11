@@ -1,16 +1,9 @@
 import type { Options } from "../options.ts"
 
 
-/** a range in the source: offsets of its start and end (what peggy's range() returns) */
-export interface SourceRange {
-    start: number
-    end: number
-}
-
-
 /**
  * Root of the generator class hierarchy: the infrastructure every mixin relies on, namely
- * options, error reporting, source location, unique ids, and the root of the reset() chain.
+ * options, error reporting, unique ids, and the root of the reset() chain.
  *
  * The Generator itself is composed of this core plus the mixins, see generator.ts.
  *
@@ -76,25 +69,5 @@ export abstract class Core
     {
         this._errorFn(e);
         throw new Error("illegal error function: it unexpectedly returned");
-    }
-
-
-    //// source position
-
-    // set by the parser to its range(): the source range of the action currently executing; much cheaper
-    // than peggy's location(), which also computes lines and columns
-    _rangeFn = (): SourceRange => {
-        this.error("range function not set!");
-    }
-
-    public setRangeFn(fn: () => SourceRange): void
-    {
-        this._rangeFn = fn;
-    }
-
-    // the source offset up to which the parser has consumed input for the current action
-    public offset(): number
-    {
-        return this._rangeFn().end;
     }
 }

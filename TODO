@@ -22,20 +22,6 @@
 - check out LinkeDom (or Happy-DOM) and see if it works with LaTeX.js
   both have no SVG font metrics - do I even need that (getBBox)?
 
-- in the unit tests: check the (serialized) html for validity
-
-import { HtmlValidate } from "html-validate";
-
-const htmlvalidate = new HtmlValidate({
-  extends: ["html-validate:recommended"],
-});
-
-const report = await htmlvalidate.validateString("<p><div>invalid</div></p>");
-
-console.log(report.valid); // false
-console.log(report.results[0].messages);
-
-
 - CSS: use @property for custom property definitions
 
 @property --rotation {
@@ -45,9 +31,6 @@ console.log(report.results[0].messages);
 }
 
 
-- CSS: put font size definitions (tiny, scriptsize, ...) in custom properties
-  and reuse them instead of using the magic values
-
 - implement negative tests?
 
 
@@ -56,6 +39,6 @@ console.log(report.results[0].messages);
 
 
 - try to get rid of most parser macros and handle them all in latex.ltx:
-  begin, end, noindent, vspace, smallskip, medskip, bigskip...
-  make the parser modular, let it know the LaTeX syntax and noting else
-  packages should be able to define their own grammars for their macros
+  begin, end, vspace, smallskip, medskip, bigskip...
+- make the parser modular, let it know the LaTeX syntax and noting else
+- packages should be able to define their own grammars for their macros

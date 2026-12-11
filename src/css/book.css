@@ -8,20 +8,20 @@
 /* chapter */
 h1 > .chapterhead {
     display: block;
-    font-size: calc(2 * var(--size));        /* \huge */
-    margin-bottom: calc(2 * var(--size));
+    font-size: var(--huge);
+    margin-bottom: calc(20 * var(--pt));
 }
 
 h1 {
-    font-size: calc(2.5 * var(--size));      /* \Huge */
+    font-size: var(--Huge);
     font-weight: bold;
-    margin-top: calc(5 * var(--size) + 1em); /* \vspace*{} in LaTeX adds an additional line */
-    margin-bottom: calc(4 * var(--size));
+    margin-top: calc(50 * var(--pt) + 1em);   /* \vspace*{} in LaTeX adds an additional line */
+    margin-bottom: calc(40 * var(--pt));
 }
 
 /* section */
 h2 {
-    font-size: calc(1.4 * var(--size));      /* \Large */
+    font-size: var(--Large);
     font-weight: bold;
     margin-top: 3.5ex;
     margin-bottom: 2.3ex;
@@ -29,7 +29,7 @@ h2 {
 
 /* subsection */
 h3 {
-    font-size: calc(1.2 * var(--size));      /* \large */
+    font-size: var(--large);
     font-weight: bold;
     margin-top: 3.25ex;
     margin-bottom: 1.5ex;
@@ -37,7 +37,7 @@ h3 {
 
 /* subsubsection */
 h4 {
-    font-size: var(--size);        /* \normalsize */
+    font-size: var(--size);             /* \normalsize */
     font-weight: bold;
     margin-top: 3.25ex;
     margin-bottom: 1.5ex;

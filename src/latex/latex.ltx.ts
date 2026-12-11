@@ -7,6 +7,8 @@ import type { PackageOpts } from "../options.ts"
 import { Length, Vector } from "../types.ts"
 
 import { symbols } from "./symbols.ts"
+import { kernelLengths } from "./lengths.ts"
+import { listSpacing } from "./documentclasses/size.ts"
 
 
 // this LaTeX implementation already covers these packages
@@ -84,71 +86,11 @@ export class LaTeX
         this.g.newCounter("enumiv");
 
 
-        this.g.newLength("@@size");         // root font size
-
-        // picture lengths
-        this.g.newLength("unitlength");
-        this.g.setLength("unitlength",  new Length(this.g, 1, "pt"));
-
-        this.g.newLength("@wholewidth");
-        this.g.setLength("@wholewidth", new Length(this.g, 0.4, "pt"));
-
-        this.g.newLength("paperheight");
-        this.g.newLength("paperwidth");
-
-        this.g.newLength("oddsidemargin");
-        this.g.newLength("evensidemargin");
-
-        this.g.newLength("textheight");
-        this.g.newLength("textwidth");
-
-        this.g.newLength("marginparwidth");
-        this.g.newLength("marginparsep");
-        this.g.newLength("marginparpush");
-
-        this.g.newLength("columnwidth");
-        this.g.newLength("columnsep");
-        this.g.newLength("columnseprule");
-
-        this.g.newLength("linewidth");
-
-        this.g.newLength("leftmargin");
-        this.g.newLength("rightmargin");
-        this.g.newLength("listparindent");
-        this.g.newLength("itemindent");
-        this.g.newLength("labelwidth");
-        this.g.newLength("labelsep");
-
-        this.g.newLength("leftmargini");
-        this.g.newLength("leftmarginii");
-        this.g.newLength("leftmarginiii");
-        this.g.newLength("leftmarginiv");
-        this.g.newLength("leftmarginv");
-        this.g.newLength("leftmarginvi");
-
-        this.g.newLength("fboxrule");
-        this.g.newLength("fboxsep");
-
-        this.g.newLength("tabbingsep");
-        this.g.newLength("arraycolsep");
-        this.g.newLength("tabcolsep");
-        this.g.newLength("arrayrulewidth");
-        this.g.newLength("doublerulesep");
-        this.g.newLength("footnotesep");
-        this.g.newLength("topmargin");
-        this.g.newLength("headheight");
-        this.g.newLength("headsep");
-        this.g.newLength("footskip");
-
-        this.g.newLength("topsep");
-        this.g.newLength("partopsep");
-        this.g.newLength("itemsep");
-        this.g.newLength("parsep");
-        this.g.newLength("floatsep");
-        this.g.newLength("textfloatsep");
-        this.g.newLength("intextsep");
-        this.g.newLength("dblfloatsep");
-        this.g.newLength("dbltextfloatsep");
+        // the lengths of the kernel, see lengths.ts
+        for (const [ name, pt ] of Object.entries(kernelLengths)) {
+            this.g.newLength(name);
+            this.g.setLength(name, new Length(this.g, pt, "pt"));
+        }
 
         Object.freeze(this);
     }
@@ -262,6 +204,10 @@ export class LaTeX
 
 
     // spacing
+
+    // start a paragraph without indentation; it has no effect in a paragraph
+    @Macro("H")
+    noindent()          { this.g.leaveVmode("noindent"); }
 
     @Macro("V")
     smallbreak()        { return [ this.g.createVSpaceSkip("smallskip") ]; }
@@ -442,8 +388,23 @@ export class LaTeX
     private _startlist()
     {
         this.g.stepCounter("@listdepth");
-        if (this.g.counter("@listdepth") > 6)
+        const depth = this.g.counter("@listdepth");
+        if (depth > 6)
             this.g.error("too deeply nested");
+
+        // \@listi to \@listvi: the margin and the vertical spacing of the list, in the group of the environment
+        const leftmargin = this.g.length("leftmargin" + this.g.roman(depth));
+        this.g.setLength("leftmargin", leftmargin);
+        this.g.setLength("labelwidth", leftmargin.sub(this.g.length("labelsep")));
+
+        const spacing = listSpacing(this.g.sizeOption, depth, this.g.fontSize());
+        if (spacing) {
+            this.g.setLength("topsep", new Length(this.g, spacing.topsep, "pt"));
+            this.g.setLength("parsep", new Length(this.g, spacing.parsep, "pt"));
+            this.g.setLength("itemsep", new Length(this.g, spacing.itemsep, "pt"));
+        }
+
+        this.g.startList(depth);
     }
 
     private _endlist()
@@ -489,7 +450,7 @@ export class LaTeX
     //    and returns the function that is called with the content of the item when the item ends.
     //  - the second function creates the list from its items when the environment ends.
     //
-    // The label has the font size that is active at its \item.
+    // The label has the font size that is active at its \item, and the item the lengths (\itemsep, \labelsep).
 
     @Macro("V")
     itemize()
@@ -504,6 +465,7 @@ export class LaTeX
         this.g.beginList(
             given => {
                 const size = this.g.fontSize();
+                const lengths = this.g.currentLengths();
 
                 // the label is in a group of its own: it is not aligned like the item, and the font changes of
                 // a default label (e.g. of \labelitemii) stay local
@@ -512,7 +474,7 @@ export class LaTeX
                                                 this.llap(given !== null ? given : this.g.macro(label)), size);
                 this.g.exitGroup();
 
-                return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ]);
+                return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ], "", lengths);
             },
             items => [ this.g.create(Elements.unorderedList, items as Node[]) ]
         );
@@ -554,8 +516,9 @@ export class LaTeX
                     this.g.setId(label, id);
 
                 const makelabel = this.g.create(Elements.itemlabel, this.llap(label), this.g.fontSize());
+                const lengths = this.g.currentLengths();
 
-                return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ]);
+                return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ], "", lengths);
             },
             items => [ this.g.create(Elements.orderedList, items as Node[]) ]
         );
@@ -575,9 +538,10 @@ export class LaTeX
 
         this.g.beginList(
             given => {
-                const dt = this.g.create(Elements.term, given as Node | undefined, this.g.fontSize());
+                const lengths = this.g.currentLengths();
+                const dt = this.g.create(Elements.term, given as Node | undefined, this.g.fontSize(), lengths);
 
-                return content => [ dt, this.g.create(Elements.description, content as Node[]) ];
+                return content => [ dt, this.g.create(Elements.description, content as Node[], "", lengths) ];
             },
             items => [ this.g.create(Elements.descriptionList, items as Node[]) ]
         );
@@ -726,13 +690,14 @@ export class LaTeX
 
         // normal framebox
         // add the frame if it is a simple node, otherwise create a new box
-        const el = txt as HTMLElement;
-        if (typeof el?.hasAttribute === "function" && !width && !pos && !this.g.hasAttribute(el, "frame")) {
+        let el = txt as HTMLElement;
+        if (typeof el?.hasAttribute === "function" && !width && !pos && !this.g.hasAttribute(el, "frame"))
             this.g.addAttribute(el, "frame");
-            return [ el ];
-        }
+        else
+            [ el ] = this._box(width, pos, txt, "hbox frame");
 
-        return this._box(width, pos, txt, "hbox frame");
+        this.g.useLengths(el, [ "fboxsep", "fboxrule" ]);
+        return [ el ];
     }
 
 

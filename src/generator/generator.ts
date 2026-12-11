@@ -4,6 +4,7 @@ import { Groups } from "./groups.ts"
 import { Expansion } from "./expansion.ts"
 import { Counters } from "./counters.ts"
 import { Lengths } from "./lengths.ts"
+import { Paragraphs } from "./paragraphs.ts"
 import { Attributes } from "./attributes.ts"
 import { Primitives } from "./primitives.ts"
 import { References } from "./references.ts"
@@ -16,7 +17,7 @@ import type { Length, Vector } from "../types.ts"
 
 import type { ElementKind } from "./elements.ts"
 
-export { Elements, isElementKind, type ElementKind } from "./elements.ts"
+export { Elements, isListElementKind, isElementKind, type ElementKind } from "./elements.ts"
 
 
 /**
@@ -41,13 +42,14 @@ export abstract class Generator<TNode = unknown> extends
     References(
     Primitives(
     Attributes(
+    Paragraphs(
     Lengths(
     Counters(
     Expansion(
     Groups(
     MacroManagement(
         Core
-    )))))))))))
+    ))))))))))))
 {
     constructor(options: Options)
     {
@@ -77,8 +79,19 @@ export abstract class Generator<TNode = unknown> extends
      * @param children the content of the element
      * @param classes additional (space separated) classes of the element;
      *                TODO: right now kind of HTML specific
+     * @param lengths the lengths at the start of the element (see currentLengths()), if LaTeX uses them there
+     *                but the element is created later: a paragraph, which is created at its end, uses \parindent
+     *                and \parskip at its start, and a list item \itemsep and \labelsep at its \item
      */
-    abstract create(kind: ElementKind, children?: TNode | TNode[] | null, classes?: string): TNode
+    abstract create(kind: ElementKind, children?: TNode | TNode[] | null, classes?: string,
+                    lengths?: ReadonlyMap<string, Length>): TNode
+
+    /**
+     * The node uses the current values of the given lengths, e.g. \fbox uses \fboxsep and \fboxrule. Their
+     * defaults are part of the output (like the stylesheets), so this only has to apply the lengths that were
+     * changed in the document (see changedLengths()).
+     */
+    abstract useLengths(node: TNode, names: readonly string[]): void
 
     // can content be added to the node?
     abstract override isContainer(node: TNode): boolean

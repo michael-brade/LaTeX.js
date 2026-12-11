@@ -14,7 +14,7 @@ and the website, including the playground, is built with [VitePress](https://vit
 
 ## Setup
 
-You need Node.js 22 or newer (the CI uses Node.js 24) and `rsync`, which the build uses. Regenerating `package.json`
+You need Node.js 22.18 or newer (the CI uses Node.js 24) and `rsync`, which the build uses. Regenerating `package.json`
 (see [below](#package-json)) also needs `sponge` from `moreutils`. The dev container in `.devcontainer/` has all of
 this, including the libraries that Chrome and Firefox need for the screenshot tests.
 
@@ -54,12 +54,12 @@ The tests and the website use the built library from `dist/` and `bin/`, so buil
 | `src/parser/latex-parser.pegjs` | the peggy grammar, compiled by `lib/vite-plugin-peggy.ts`; its types are hand-written in `latex-parser.pegjs.d.ts` next to it (keep the two in sync) |
 | `src/generator/` | the generic generator `generator.ts`, composed of the mixins in this folder, and the `HtmlGenerator` in `html/` |
 | `src/macro-manager.ts`, `src/macros.ts` | macro management: loading the classes of macros, macro types and argument types, the `@Macro` and `@Args` decorators |
-| `src/latex/` | the macros: `latex.ltx.ts`, `symbols.ts`, the document classes in `documentclasses/` and the packages in `packages/` |
+| `src/latex/` | the macros: `latex.ltx.ts` with its lengths in `lengths.ts`, `symbols.ts`, the document classes in `documentclasses/` and the packages in `packages/` |
 | `src/cli.ts` | the `latex.js` command-line tool, built by `vite.cli.config.ts` into `bin/latex.js` (all bare imports stay external, including `latex.js` → `dist/`) |
 | `src/latex.component.ts` | the `<latex-js>` web component |
 | `src/util/` | small shared modules (`Stack`, the mixin `Constructor` type) |
 | `src/css/`, `public/fonts/`, `public/js/` | stylesheets, fonts and scripts the generated HTML needs; the build copies them to `dist/css/`, `dist/fonts/` and `dist/js/` |
-| `lib/` | build tooling only (Vite and peggy plugins, the KaTeX CSS generator, the vue-tsc wrapper), never imported by `src/` |
+| `lib/` | build tooling only (Vite and peggy plugins, the KaTeX and size option CSS generators, the vue-tsc wrapper), never imported by `src/` |
 | `test/` | the vitest tests (`*.test.ts`, configured in `vitest.config.ts`, which is separate from `vite.config.ts`), with their own `tsconfig.json`; `test/lib/` holds helpers (the puppeteer browsers for the screenshots, the svgdom DOM setup) |
 | `test/fixtures/` | <latex/> sources and their expected HTML, see [Fixtures](#fixtures) |
 | `test/screenshots/` | the stored screenshots of the fixtures and of the web component |
@@ -230,17 +230,31 @@ file, then run `./package.yaml.sh` (it pipes the YAML through `npx js-yaml` into
   `.d.ts` files (TS1479 under `node16`).
 - Published types must not reference devDependencies (peggy, svg.js, …): consumers don't have them. Mark internal
   members that would leak such types with `/** @internal */` (`stripInternal` is on).
-- Mixins in `src/generator/` that are constrained by an intersection of mixin APIs must declare `override reset()`,
-  even if trivially. Otherwise the emitted `.d.ts` declares `reset` as a property, and `Generator`'s
-  `override reset()` fails with TS2425.
+- Mixins in `src/generator/` that depend on another mixin (that are constrained by its API) must declare
+  `override reset()`, even if trivially. Otherwise the emitted `.d.ts` declares `reset` as a property, and
+  `Generator`'s `override reset()` fails with TS2425.
 - When you change the build or the public API, run `npm run build && npm run test-int`, see
   [Integration Tests](#integration-tests).
 
 ## Stylesheets
 
 - Don't use `rem` in the stylesheets: it is relative to the font size of the page's `<html>` element, not to the
-  document's, so in a `<latex-js>` component, it would ignore the font size set in the <latex/> source. Use
-  `calc(n * var(--size))` instead.
+  document's, so in a `<latex-js>` component, it would ignore the font size set in the <latex/> source. Use the
+  font sizes of the size option (`var(--size)`, `var(--Large)` etc.) or TeX points (`calc(n * var(--pt))`).
+- The font sizes and lengths that depend on the size option of the document class (10pt, 11pt, 12pt) are the values of
+  LaTeX's `size10.clo` etc., in `src/latex/documentclasses/size10.ts` etc.; other sizes are scaled relative to 10pt. The
+  document classes set the LaTeX lengths from them, and `lib/size-css.mjs` (part of the build) generates
+  `dist/css/size10.css` etc. with the CSS variables. `stylesAndScripts()` links one of them, and
+  `applyLengthsAndGeometryToDom()` writes only the values that differ from it. So don't define these variables in
+  `src/css/`, and don't import anything into `size.ts`, `size1x.ts` and `src/latex/lengths.ts` that the generator can't
+  load in Node. The generated files also hold the lengths that `src/css/` uses but that don't depend on the size option:
+  those of the classes (`fixedLengths` in `size.ts`), and those of the kernel (`src/latex/lengths.ts`).
+
+- Lengths that are set in the document (after `\begin{document}`) are written to the elements that use them, at the
+  time <latex/> uses them: `create()` does it for paragraphs (`\parindent` and `\parskip` at their start) and lists,
+  and other elements that use a length from the stylesheets have to call `useLengths()`, like `\fbox` and `multicols`.
+  Once a length is set in the document, every element that uses it gets it, even with its default value: otherwise an
+  element could get a changed value from an element around it that was created later, like a paragraph from its list.
 
 - Don't define lengths that depend on `--size` in `:root, :host`: a custom property is computed where it is defined,
   so it would use the `--size` of `:root`, not the one `applyLengthsAndGeometryToDom()` set on the element that
@@ -249,8 +263,8 @@ file, then run `./package.yaml.sh` (it pipes the YAML through `npx js-yaml` into
 
 - The KaTeX stylesheets are generated by `lib/katex-css.mjs` (part of the build) from the installed `katex`:
   `dist/fonts/katex.css` holds only the `@font-face` rules, and `dist/css/katex.css` the rest, importing them.
-  `@font-face` is ignored in a shadow DOM, so pages that show the output in one (like`<latex-js>`) load
-  `fonts/cmu.css` and `fonts/katex.css` into the page itself.
+  `@font-face` is ignored in a shadow DOM, so pages that show the output in one (like`<latex-js>`) load `fonts/cmu.css`
+  and `fonts/katex.css` into the page itself.
 - When updating `katex`, check `src/css/base.css` against KaTeX's class names (e.g. `.mathnormal`, which used to be
   `.mathdefault`), and look at the math screenshots.
 

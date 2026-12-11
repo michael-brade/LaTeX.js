@@ -410,8 +410,8 @@ The title must not be italic.
 \end{abstract}
 .
 <div class="body">
-<div class="list center"><span class="bf small">Abstract</span></div>
-<div class="list quotation"><p class="small"><span class="it small">The title must not be italic.</span></p></div>
+<div class="list small center"><span class="bf small">Abstract</span></div>
+<div class="list quotation small"><p class="small"><span class="it small">The title must not be italic.</span></p></div>
 </div>
 .
 
@@ -574,7 +574,7 @@ still small \end{small} normal
 <div class="body">
 <p class="small"><span class="normalsize">normal </span><span class="small">​ </span><span class="small">small</span></p>
 <p class="small"><span class="small">a new paragraph</span></p>
-<ul class="list">
+<ul class="list small">
 <li><span class="itemlabel small"><span class="hbox llap">•</span></span><p class="small"><span class="small">a small item</span></p>
 </li>
 </ul>
@@ -597,6 +597,123 @@ still small \end{small} normal
 <p>centered</p>
 </div>
 <p>new paragraph</p>
+</div>
+.
+
+
+text after a list is only indented if there is a paragraph break between them
+.
+\newcommand{\centered}{
+    \begin{center}
+        centered
+    \end{center}
+}
+\newcommand{\paragraphs}{The first paragraph.
+
+The second paragraph is indented.}
+
+\centered
+Not indented.
+
+\centered
+
+Indented.
+
+\begin{center}
+    centered
+\end{center}
+\begin{comment}
+    This is not part of the document.
+\end{comment}
+\bigskip
+Not indented.
+
+\centered
+
+\bigskip
+Indented.
+
+\centered
+\bigbreak
+Indented.
+
+\centered
+\paragraphs
+
+\centered
+
+\paragraphs
+.
+<div class="body">
+<div class="list center">
+<p>centered</p>
+</div>
+<p class="continue">Not indented.</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<p>Indented.</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<span class="vspace bigskip"></span>
+<p class="continue">Not indented.</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<span class="vspace bigskip"></span>
+<p>Indented.</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<span class="vspace bigskip"></span>
+<p>Indented.</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<p class="continue">The ﬁrst paragraph.</p>
+<p>The second paragraph is indented.</p>
+<div class="list center">
+<p>centered</p>
+</div>
+<p>The ﬁrst paragraph.</p>
+<p>The second paragraph is indented.</p>
+</div>
+.
+
+
+a list in a paragraph, i.e. in a box or a macro, does not change the indentation of the paragraph
+.
+\newcommand{\centered}{{\begin{center}centered\end{center}}}
+
+Indented.
+
+Indented: \centered
+
+Indented: \parbox{3cm}{\centered}
+
+\begin{center}
+    centered
+\end{center}
+Not indented: \parbox{3cm}{\centered}
+
+Indented.
+.
+<div class="body">
+<p>Indented.</p>
+<p-latex role="paragraph">Indented: <div class="list center">
+<p>centered</p>
+</div></p-latex>
+<p-latex role="paragraph">Indented: <span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
+<p>centered</p>
+</div></span-latex></span-latex></p-latex>
+<div class="list center">
+<p>centered</p>
+</div>
+<p-latex role="paragraph" class="continue">Not indented: <span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
+<p>centered</p>
+</div></span-latex></span-latex></p-latex>
+<p>Indented.</p>
 </div>
 .
 

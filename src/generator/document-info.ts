@@ -2,6 +2,7 @@ import { type Constructor } from "../util/mixin.ts"
 
 import { Core } from "./core.ts"
 import type { PackageOpts } from "../options.ts"
+import { sizeOption, type SizeOption } from "../latex/documentclasses/size.ts"
 
 
 export function DocumentInfo<TBase extends Constructor<Core>>(Base: TBase)
@@ -17,6 +18,10 @@ export function DocumentInfo<TBase extends Constructor<Core>>(Base: TBase)
         // which are used later again when loading packages
         documentClass?: { name: string, options: PackageOpts }
 
+        // the size option of the documentclass (10pt, 11pt, 12pt, or others, scaled): its font sizes and lengths;
+        // set by the documentclass
+        sizeOption: SizeOption = sizeOption(10)
+
         // set by \title, \author, \date; these are output nodes, used by \maketitle
         _title?: unknown
         _author?: unknown
@@ -31,6 +36,7 @@ export function DocumentInfo<TBase extends Constructor<Core>>(Base: TBase)
             super.reset()
 
             this.documentClass = undefined
+            this.sizeOption = sizeOption(10)
             this.documentTitle = "untitled"
             this._title = this._author = this._date = undefined
         }

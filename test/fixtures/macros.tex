@@ -261,6 +261,25 @@ A \one B \two{} C \three D
 </div>
 .
 
+\par in a macro, and at the beginning and end of an environment
+.
+\newcommand\newpar{\par}
+\newenvironment{italic}{\par\itshape}{\par}
+one\newpar two\newpar
+
+\begin{italic}three\end{italic}
+four
+
+\newpar
+.
+<div class="body">
+<p>one</p>
+<p>two</p>
+<p><span class="it">three</span></p>
+<p>four</p>
+</div>
+.
+
 a macro may be defined before the macros it uses
 .
 \newcommand\outer{\inner{a}}
@@ -291,9 +310,9 @@ Section \thesection.
 \end{document}
 .
 <div class="body">
-<div class="list center">
+<div class="list small center">
 <span class="bf small">Summary</span></div>
-<div class="list quotation">
+<div class="list quotation small">
 <p class="small"><span class="small">Short.</span></p>
 </div>
 <h2 id="sec-1">A First</h2>

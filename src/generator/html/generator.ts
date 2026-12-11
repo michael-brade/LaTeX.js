@@ -1,23 +1,19 @@
-import { Generator, Elements, isElementKind, type ElementKind } from '../generator.ts';
+import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
 import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, type HtmlElementFactory } from './elements.ts'
 
-import type { HtmlOptions, Hyphenator } from '../../options.ts';
-import type { CurrentLabel } from '../references.ts';
-import type { MarginPar } from '../floats.ts';
+import type { HtmlOptions, Hyphenator } from '../../options.ts'
+import type { CurrentLabel } from '../references.ts'
+import type { MarginPar } from '../floats.ts'
 
-import { SVG } from '@svgdotjs/svg.js';
-import katex from 'katex';
+import { SVG } from '@svgdotjs/svg.js'
+import katex from 'katex'
 
 // only English is bundled; other languages are passed in as a function via the "hyphenate" option
-import { hyphenateSync as hyphenateEn } from "hyphen/en";
+import { hyphenateSync as hyphenateEn } from "hyphen/en"
 
-import { Length, type Vector } from '../../types.ts';
+import { Length, type Vector } from '../../types.ts'
+import { fontSizes, standardSizes, standardSize, cssVariables, listSpacing } from '../../latex/documentclasses/size.ts'
 
-
-// the CSS classes of the LaTeX font sizes
-const fontSizes = new Set([
-    "tiny", "scriptsize", "footnotesize", "small", "normalsize", "large", "Large", "LARGE", "huge", "Huge"
-]);
 
 
 
@@ -163,6 +159,10 @@ export class HtmlGenerator extends Generator<Node>
 
         el.appendChild(createStyleSheet(url("css/katex.css")));
 
+        // the font sizes and lengths of the size option (10pt, 11pt, 12pt)
+        // when using a non-standard size, 10pt is used as base
+        el.appendChild(createStyleSheet(url(`css/size${standardSize(this.sizeOption)}.css`)));
+
         // the stylesheets of the documentclass and the packages
         for (const style of this.macroManager.stylesheets())
             el.appendChild(createStyleSheet(url(style)));
@@ -214,8 +214,16 @@ export class HtmlGenerator extends Generator<Node>
     /* write the TeX lengths and page geometry to the DOM */
     applyLengthsAndGeometryToDom(el: HTMLElement): void
     {
-        // root font size
-        el.style.setProperty('--size', this.length("@@size").value);
+        // the font sizes and lengths that differ from the stylesheet of the size option (css/size10.css etc.),
+        // or those of the size option for other sizes than 10pt, 11pt and 12pt,
+        // and the lengths set with \setlength in the preamble
+        const defaults = cssVariables(standardSizes[standardSize(this.sizeOption)]);
+
+        for (const [ name, pt ] of cssVariables(this.sizeOption)) {
+            const value = this.hasLength(name) ? this.length(name) : new Length(this, pt, "pt");
+            if (!value.eq(new Length(this, defaults.get(name)!, "pt")))
+                el.style.setProperty("--" + name, value.value);
+        }
 
         ///// calculate page geometry
         //
@@ -246,7 +254,7 @@ export class HtmlGenerator extends Generator<Node>
             el.style.setProperty('--marginparwidth', "0px");
         }
 
-        // set the rest of the lengths (TODO: write all defined lengths to CSS, for each group)
+        // set the rest of the lengths
         el.style.setProperty('--marginparsep', this.length('marginparsep').value);
         el.style.setProperty('--marginparpush', this.length('marginparpush').value);
     }
@@ -264,24 +272,21 @@ export class HtmlGenerator extends Generator<Node>
     ////// element creation
 
     // create an element of the given generic kind
-    override create(kind: ElementKind, children?: Node | Node[] | null, classes: string = ""): HTMLElement
+    override create(kind: ElementKind, children?: Node | Node[] | null, classes: string = "",
+                    lengths?: ReadonlyMap<string, Length>): HTMLElement
     {
         // callers in untyped code (grammar, JavaScript macro classes) are not checked at compile time
         if (!isElementKind(kind))
             this.error(`unknown element kind: ${String(kind)}`);
 
-        // if continue then do not add parindent or parskip, we are not supposed to start a new paragraph;
-        // only a paragraph can continue: inline elements are created before the paragraph they end up in
-        if (kind === Elements.par && this._continue && this.offset() > this._continue) {
-            classes += " continue";
-            this.break();
-        }
-
         // like in LaTeX, the font size at the end of a paragraph determines the line spacing of the
         // whole paragraph -> put that font size on the paragraph so that this will be the paragraph's
         // line spacing
+        //
+        // the vertical spacing of a list depends on the font size at its start (\small and \footnotesize
+        // redefine \@listi)
         const size = this.fontSize();
-        if (size && kind === Elements.par)
+        if (size && (kind === Elements.par || isListElementKind(kind)))
             classes = size + " " + classes;
 
         const el = this.createElement(HtmlElements[kind], children, classes);
@@ -289,7 +294,78 @@ export class HtmlGenerator extends Generator<Node>
         if (size && kind === Elements.par)
             this.#keepOuterFontSize(el, size);
 
+        this.#applyLengths(el, kind, size, lengths);
+
         return el;
+    }
+
+    override useLengths(node: Node, names: readonly string[]): void
+    {
+        this.#setLengths(node as HTMLElement, this.changedLengths(names));
+    }
+
+    // the lengths used by the element that differ from the stylesheets, see Generator.create()
+    #applyLengths(el: HTMLElement, kind: ElementKind, size: string | undefined, lengths?: ReadonlyMap<string, Length>): void
+    {
+        const list = this.listStart();
+        const changed = (names: string[]) => this.changedLengths(names, lengths);
+
+        // \itemsep is set at the start of the list (by \@listi etc.) and can be changed before each \item
+        const itemsep = () => {
+            const value = lengths?.get("itemsep");
+            if (list && value && !value.eq(list.lengths.get("itemsep")!))
+                return new Map([ [ "itemsep", value ] ]);
+            return undefined;
+        };
+
+        switch (kind) {
+            case Elements.par:
+                this.#setLengths(el, changed([ "parindent", "parskip" ]));
+                break;
+
+            case Elements.listitem:
+                this.#setLengths(el, changed([ "labelsep" ]));
+                this.#setLengths(el, itemsep());
+                break;
+
+            case Elements.term:
+                this.#setLengths(el, itemsep());
+                break;
+
+            case Elements.description:
+                this.#setLengths(el, changed([ "labelsep" ]));
+                break;
+
+            default:
+                if (isListElementKind(kind) && list)
+                    this.#setLengths(el, this.#listLengths(list.depth, list.lengths, size));
+        }
+    }
+
+    // the lengths of a list at its start that differ from its stylesheet rules
+    #listLengths(depth: number, lengths: ReadonlyMap<string, Length>, size: string | undefined): Map<string, Length>
+    {
+        // the stylesheets define --leftmargini etc., and the rules for .list select the one of their depth;
+        // \parskip is added to \topsep
+        const leftmargin = "leftmargin" + this.roman(depth);
+        const result = this.changedLengths([ leftmargin, "parskip" ], lengths);
+
+        // the rules for .list have the spacing of \@listi (according to the font size class) to \@listiii; a deeper
+        // list keeps the spacing of the list around it, which could have been changed
+        const spacing = listSpacing(this.sizeOption, Math.min(depth, 3), size)!;
+        for (const name of [ "topsep", "parsep", "itemsep" ] as const) {
+            const value = lengths.get(name)!;
+            if (!value.eq(new Length(this, spacing[name], "pt")))
+                result.set(name, value);
+        }
+
+        return result;
+    }
+
+    #setLengths(el: HTMLElement, lengths: Map<string, Length> | undefined): void
+    {
+        for (const [ name, length ] of lengths ?? [])
+            el.style.setProperty("--" + name, length.value);
     }
 
     // Content that was created before a font size was set has no font size class.
@@ -300,6 +376,7 @@ export class HtmlGenerator extends Generator<Node>
         if (outerSize === size)
             return;
 
+        // the CSS classes of the LaTeX font sizes are named after the LaTeX counterparts
         const hasSize = (node: Node) => node instanceof window.Element &&
             (node.getAttribute("class") ?? "").split(" ").some(c => fontSizes.has(c));
 
@@ -423,7 +500,9 @@ export class HtmlGenerator extends Generator<Node>
 
     override createMulticols(cols: number): HTMLElement
     {
-        return this.createElement(HtmlFactories.multicols(cols));
+        const el = this.createElement(HtmlFactories.multicols(cols));
+        this.useLengths(el, [ "columnsep", "columnseprule" ]);
+        return el;
     }
 
 
@@ -447,6 +526,7 @@ export class HtmlGenerator extends Generator<Node>
     {
         const span = document.createElement("span");
         span.setAttribute("class", "vspace " + skip);
+        this.useLengths(span, [ skip + "amount" ]);
         return span;
     }
 
@@ -454,6 +534,7 @@ export class HtmlGenerator extends Generator<Node>
     {
         const span = document.createElement("span");
         span.setAttribute("class", "vspace-inline " + skip);
+        this.useLengths(span, [ skip + "amount" ]);
         return span;
     }
 

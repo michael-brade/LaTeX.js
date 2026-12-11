@@ -13,7 +13,7 @@ const unitsSp = new Map<string, number>([
     ["px", 65536 * 72.27 / 96],        // 1 px is 1/96 in
     ["mm", 65536 * 7227 / 2540],
     ["cm", 65536 * 7227 / 254]
-]);
+])
 
 
 // This class manages lengths. A length is immutable.
@@ -106,7 +106,7 @@ export class Length
      */
     eq(l: Length): boolean
     {
-        return this.#unit === l.unit && this.cmp(l) !== 0;
+        return this.#unit === l.unit && this.cmp(l) === 0;
     }
 
     // add another length to this length and return the new length

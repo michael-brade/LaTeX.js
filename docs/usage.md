@@ -196,8 +196,8 @@ the jsDelivr CDN:
 <<< ../test/api/browser.html
 
 `stylesAndScripts()` creates the `<link>` and `<script>` elements the document needs, `domFragment()` is the document
-itself, and `applyLengthsAndGeometryToDom()` sets the font size, text width and margins of the document class as CSS
-variables.
+itself, and `applyLengthsAndGeometryToDom()` sets the text width and margins of the document class as CSS variables,
+as well as the font size and the lengths that differ from the stylesheets.
 
 Note that in this case the styles and scripts are not encapsulated, so they can clash with the text and style of the
 containing page.

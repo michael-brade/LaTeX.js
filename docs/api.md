@@ -88,8 +88,9 @@ the case then, so `\large`, `\Large`, and `\LARGE` would all have the same size.
 ### `htmlGenerator.stylesAndScripts(baseURL)`
 
 Returns a `DocumentFragment` with the `<link>` and `<script>` elements the document needs: the KaTeX stylesheet, the
-stylesheets of the document class and the packages, the `styles` from the options, and `js/base.js`. This usually is
-part of the `<head>` element.
+stylesheet of the size option of the document class (`css/size10.css`, `css/size11.css`, or `css/size12.css`, with the
+font sizes and the lengths that depend on it), the stylesheets of the document class and the packages, the `styles`
+from the options, and `js/base.js`. This usually is part of the `<head>` element.
 
 If `baseURL` is given, the files will be referenced with absolute URLs, otherwise with relative URLs.
 
@@ -100,9 +101,13 @@ are any. This does not include the scripts and stylesheets and is meant for test
 
 ### `htmlGenerator.applyLengthsAndGeometryToDom(element)`
 
-Sets the font size and the page geometry (text width and margins) of the document as CSS variables in the style of
-`element`. `htmlDocument()` does this for its `<html>` element, and the web component for itself. When you use
-`domFragment()`, call it for an element that contains the fragment, e.g. `document.documentElement`.
+Sets the page geometry (text width and margins) of the document as CSS variables in the style of `element`, as well as
+the font sizes and lengths that differ from the stylesheets. For font sizes other than 10pt, 11pt, or 12pt, (e.g.
+`\documentclass[14pt]{article}`) it writes all lengths scaled relative to 10pt. Also it writes the lengths that were set
+with `\setlength` in the preamble, like `\parindent`, `\parskip`, `\leftmargini` or `\bigskipamount`. (Lengths that are
+set in the document are already part of the elements that use them, see [`useLengths()`](#class-generator).)
+`htmlDocument()` does this for its `<html>` element, and the web component for itself. When you use `domFragment()`,
+call it for an element that contains the fragment, e.g. `document.documentElement`.
 
 ### `htmlGenerator.documentTitle`
 
@@ -119,11 +124,12 @@ methods:
 
 **Creating output**
 
-- `create(kind, children, classes)`: an element of the given kind, with the given children (a node or an array of
-  nodes) and CSS classes (a string). The kinds are `"inline"` and `"block"` (in HTML: `<span>` and `<div>`), `"par"`,
-  `"linebreak"`, the sectioning kinds `"part"` to `"subparagraph"`, kinds for lists, title and abstract, and `"verb"`
-  and `"verbatim"`; see `Elements` in `src/generator/elements.ts`. A `<p>` or `<span>` that contains block-level
-  elements becomes a [custom element](limitations.md#due-to-html-and-css).
+- `create(kind, children, classes, lengths)`: an element of the given kind, with the given children (a node or an array
+  of nodes) and CSS classes (a string). The kinds are `"inline"` and `"block"` (in HTML: `<span>` and `<div>`), `"par"`,
+  `"linebreak"`, the sectioning kinds, kinds for lists, etc.; see `Elements` in `src/generator/elements.ts`. A `<p>` or
+  `<span>` that contains block-level elements becomes a [custom element](limitations.md#due-to-html-and-css). Paragraphs
+  and lists use the lengths that were changed in the document, like `\parindent`; the optional `lengths` (from
+  `currentLengths()`) are the ones at the start of the element if it is created later, e.g. at the end of a paragraph.
 - `createText(text)`: a text node with the current font attributes, hyphenated
 - `createVerbatim(text)`: verbatim text like `\verb`: an element in typewriter font, without hyphenation, and of the
   current font attributes only with the size
@@ -158,7 +164,11 @@ methods:
 - `counter(name)`, `setCounter(name, value)`, `stepCounter(name)`
 - `arabic(n)`, `roman(n)`, `Roman(n)`, `alph(n)`, `Alph(n)`: a number formatted like `\arabic` etc.
 - `newLength(name)`, `length(name)`, `setLength(name, length)`: lengths are `Length` objects, like the parsed arguments of
-  type `l`
+  type `l`; like in <latex/>, a length that is set in a group only lasts until the end of the group
+- `useLengths(node, names)`: the node uses the current values of the given lengths, like `\fbox` uses `\fboxsep` and
+  `\fboxrule`. Their defaults are in the stylesheets, so only the lengths that were set in the document are added to the
+  node (in HTML as CSS variables).
+- `currentLengths()`: the current lengths, which later calls of `setLength()` don't change
 
 **References**
 
