@@ -16,6 +16,7 @@ import { Multicol } from './packages/multicol.ts'
 import { Stix } from './packages/stix.ts'
 import { Textcomp } from './packages/textcomp.ts'
 import { Textgreek } from './packages/textgreek.ts'
+import { Url } from './packages/url.ts'
 
 
 export default {
@@ -39,6 +40,7 @@ export default {
         multicol: Multicol,
         stix: Stix,
         textcomp: Textcomp,
-        textgreek: Textgreek
+        textgreek: Textgreek,
+        url: Url
     }
 }
