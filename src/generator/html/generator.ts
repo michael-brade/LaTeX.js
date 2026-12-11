@@ -279,13 +279,6 @@ export class HtmlGenerator extends Generator<Node>
         if (!isElementKind(kind))
             this.error(`unknown element kind: ${String(kind)}`);
 
-        // if continue then do not add parindent or parskip, we are not supposed to start a new paragraph;
-        // only a paragraph can continue: inline elements are created before the paragraph they end up in
-        if (kind === Elements.par && this._continue && this.offset() > this._continue) {
-            classes += " continue";
-            this.break();
-        }
-
         // like in LaTeX, the font size at the end of a paragraph determines the line spacing of the
         // whole paragraph -> put that font size on the paragraph so that this will be the paragraph's
         // line spacing

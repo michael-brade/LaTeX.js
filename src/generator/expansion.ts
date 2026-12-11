@@ -16,19 +16,6 @@ export type ParseFragmentFn = (source: string, startRule: FragmentRule) => unkno
 export type DefinitionKind = "new" | "renew" | "provide"
 
 
-/** an expansion that is currently being parsed */
-export interface ActiveExpansion {
-    /** source position of the macro that is expanded; the positions in the expansion follow it */
-    base: number
-    /** the positions in the expansion are in the interval (base, base + width) */
-    width: number
-    /** length of the expanded source */
-    length: number
-    /** the number of groups when the expansion began */
-    depth: number
-}
-
-
 declare module "./groups.ts" {
     interface StackItem {
         // the definitions that were replaced in this group, to restore them when the group ends:
@@ -139,8 +126,8 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
         // set by the parser: parses a fragment with this generator
         _parseFragment: ParseFragmentFn | undefined
 
-        // the expansions currently being parsed, innermost last
-        _expansions: ActiveExpansion[] = []
+        // the expansions currently being parsed, innermost last: the number of groups when each one began
+        _expansions: number[] = []
 
         // the macros whose mode is currently being determined, to end the recursion of recursive macros
         _classifying = new Set<string>()
@@ -159,23 +146,11 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
         }
 
 
-        // The parser's position in an expansion is a position in the expanded source. To keep positions
-        // ordered like the output, they are mapped to the open interval between the position of the
-        // expanded macro and the next position in the source around it.
-        override offset(): number
-        {
-            const inner = super.offset()
-            const x = this._expansions.at(-1)
-
-            return x ? x.base + x.width * (inner + 1) / (x.length + 2) : inner
-        }
-
-
         // Is a right bracket just text here? Not in an optional argument, where it ends the argument; but
         // the optional argument that a macro is expanded in is none of the expansion's business.
         allowsRightBracket(): boolean
         {
-            return this.rightBracketIsText(this._expansions.at(-1)?.depth)
+            return this.rightBracketIsText(this._expansions.at(-1))
         }
 
 
@@ -363,22 +338,15 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
                 this.error(`\\${name}: too many nested expansions (recursive macro?)`)
 
             // An end of line at the end of the source is just a space, like the one that follows it in a file - at the
-            // end of the input, the parser would take it for a paragraph break; a single blank stays a space there (see
-            // trailing_space in the grammar).
+            // end of the input, the parser would take it for the end of the paragraph; a single blank stays a space
+            // there (see trailing_space in the grammar).
             if (mode === "H")
                 source = source.replace(/[ \t\r\n]+$/, " ")
 
-            // the nested parse sets its own error and range functions
+            // the nested parse sets its own error function
             const errorFn = this._errorFn
-            const rangeFn = this._rangeFn
 
-            const outer = this._expansions.at(-1)
-            this._expansions.push({
-                base: this.offset(),
-                width: outer ? outer.width / (outer.length + 2) : 1,
-                length: source.length,
-                depth: this._stack.size
-            })
+            this._expansions.push(this._stack.size)
 
             let failed: string | undefined
             try {
@@ -394,7 +362,6 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             } finally {
                 this._expansions.pop()
                 this._errorFn = errorFn
-                this._rangeFn = rangeFn
             }
 
             // report it as an error of the macro in the source

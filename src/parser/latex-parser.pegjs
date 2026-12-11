@@ -8,7 +8,6 @@
     let g = options.generator;
     let m = g.macroManager;
     g.setErrorFn(error);
-    g.setRangeFn(range);
 
     // to expand macros that are defined in the document, the generator parses their body with a nested run
     // of this parser (peg$parse is this very function): see the fragment rules
@@ -172,25 +171,16 @@ fragment_end =
 // Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output or \noindent. Until then it
 // is in vertical mode, where spaces are ignored and lengths can be set that it uses.
 paragraph =
+    break                                       { g.break(); return undefined; }
+    /
     vmode_macro
     /
-    bb:break?
-    _
     !{ g.enterVmode(); }
     txt:text+
-    be:break?
     {
-        bb && g.break();
-
         // text that didn't produce anything (e.g. only declarations, or the end of a group) is no paragraph
-        if (!txt.some(t => t != undefined)) {
-            be && g.break();
-            return undefined;
-        }
-
-        var p = g.create(Elements.par, txt, g.paragraphStart.classes, g.paragraphStart.lengths);
-        be && g.break();
-        return p;
+        if (txt.some(t => t != undefined))
+            return g.create(Elements.par, txt, g.paragraph.classes, g.paragraph.lengths);
     }
 
 
@@ -198,8 +188,8 @@ paragraph =
 // here, an empty line or \par is just a linebreak - needed in some macro arguments
 paragraph_with_linebreak =
     text
-    / start:("" { return g.paragraphStart; })   // vertical material may contain other paragraphs
-      v:vmode_macro                             { g.paragraphStart = start; return v; }
+    / p:("" { return g.paragraph; })            // vertical material may contain other paragraphs
+      v:vmode_macro                             { g.paragraph = p; return v; }
     / break                                     { return g.create(Elements.linebreak); }
 
 
@@ -339,8 +329,8 @@ macro_call =
         var macro = m.endArgs();
         var result = g.createFragment(g.macro(macro.name, macro.parsed));
 
-        // a vertical mode macro ends the paragraph
-        if (macro.mode === "V")
+        // a vertical mode macro ends the paragraph; one that is defined in the document did that in its expansion
+        if (macro.mode === "V" && !m.isExpansion(macro.name))
             g.break();
 
         return result;
@@ -379,7 +369,7 @@ key_val "key=value" =
 
 // the arguments are in horizontal mode, but that doesn't start the paragraph that the macro is in
 macro_args =
-    start:("" { return g.paragraphStart; }) !{ g.leaveVmode(); }
+    p:("" { return g.paragraph; }) !{ g.leaveVmode(); }
     (
         &{ return m.nextArg("X") }                                                                              { m.preExecMacro(); }
       / nextArgStar
@@ -433,7 +423,7 @@ macro_args =
       / &(_ begin_optgroup) &{ return m.selectArgsBranch("[") }
       / &(_ begin_group)    &{ return m.selectArgsBranch("{") /* requirement in pegjs: balance } */ }
     )*
-    { g.paragraphStart = start; }
+    { g.paragraph = p; }
 
 // check if next possible argument is a star
 nextArgStar =
@@ -1009,7 +999,7 @@ comment_env "comment environment" =
     escape "begin" _ "{comment}"
         (!end_comment .)*
     end_comment _
-    { g.break(); return undefined; }
+    { return undefined; }
 
 end_comment = escape "end" _ "{comment}"
 
@@ -1136,15 +1126,12 @@ ctrl_space  "control space" = escape (sp / nl) skip_space       { lastSpace = ra
 
 nbsp        "non-brk space" = "~"                               { lastSpace = range().end; return g.nbsp; }  // catcode 13 (active)
 
+// \par or empty lines, with the spaces and comments around them
+//
 // a break can only start with a space, a newline, a comment, or an escape (\par, comment environment);
 // the lookahead rejects everything else at once - this rule is tried at every space in the document
 break     "paragraph break" = &[ \t\n\r\u2028\u2029%\\]
-                              (
-                                // \par or empty lines, with the spaces and comments around them
-                                skip_space (par_token skip_space)+
-                                // the end of the input
-                              / trailing_space
-                              )                                 { return true; }
+                              skip_space (par_token skip_space)+
 
 // \\ and \newline remove the space before them (\unskip) and skip the spaces after them (\ignorespaces)
 linebreak       "linebreak" = _ @linebreak_core

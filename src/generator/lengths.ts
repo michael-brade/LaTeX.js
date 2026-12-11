@@ -17,13 +17,6 @@ declare module "./groups.ts" {
 }
 
 
-/** the start of a paragraph: the classes of the paragraph, and the lengths, see Generator.leaveVmode() */
-export interface ParagraphStart
-{
-    classes: string
-    lengths: ReadonlyMap<string, Length>
-}
-
 /** the lengths of a list at its start, see Generator.startList() */
 export interface ListStart
 {
@@ -55,12 +48,6 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
         // the lengths maps that were returned by currentLengths(): they must not be changed anymore
         _frozenLengths = new WeakSet<Map<string, Length>>()
 
-        /**
-         * The start of the current paragraph, which is where TeX reads \parindent and \parskip: its first horizontal
-         * material, or \noindent. Until then, it is in vertical mode, and this is undefined.
-         */
-        paragraphStart: ParagraphStart | undefined
-
 
         override reset(): void
         {
@@ -69,7 +56,6 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             this._inDocument = false
             this._changedLengths.clear()
             this._frozenLengths = new WeakSet()
-            this.paragraphStart = undefined
         }
 
         override enterGroup(copyAttrs: boolean = false, kind: GroupKind = "internal"): void
@@ -145,23 +131,6 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             return this._stack.top.lengths
         }
 
-        // a new paragraph follows, which hasn't started yet
-        enterVmode(): void
-        {
-            this.paragraphStart = undefined
-        }
-
-        // start the paragraph, if it hasn't started yet (like \leavevmode), with the given classes (e.g. "noindent")
-        leaveVmode(classes: string = ""): void
-        {
-            this.paragraphStart ??= { classes, lengths: this.currentLengths() }
-        }
-
-        inVmode(): boolean
-        {
-            return this.paragraphStart === undefined
-        }
-
         /**
          * Those of the given lengths that were set in the document, with their values in lengths (default: the
          * current lengths). Their defaults (the values at \begin{document}) are part of the stylesheets, so an
@@ -198,3 +167,5 @@ export function Lengths<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 
     return LengthsMixin
 }
+
+export type LengthsAPI = InstanceType<ReturnType<typeof Lengths>>

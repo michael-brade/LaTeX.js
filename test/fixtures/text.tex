@@ -25,6 +25,40 @@ first line\\second line\newline third line\par and then a new paragraph as well
 .
 
 
+\par does nothing where there is no paragraph
+.
+\par
+\section*{Section}\par\section*{Section}
+\par
+\begin{center}
+    \par
+    centered
+    \par\par
+\end{center}\par\begin{itemize}
+    \par
+    \item \par item \par
+\end{itemize}
+\bigskip\par\bigskip
+
+\par\par This is a new paragraph.
+\par
+.
+<div class="body">
+<h2>Section</h2>
+<h2>Section</h2>
+<div class="list center">
+<p>centered</p>
+</div>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>item</p></li>
+</ul>
+<span class="vspace bigskip"></span>
+<span class="vspace bigskip"></span>
+<p>This is a new paragraph.</p>
+</div>
+.
+
+
 paragraphs and indentation
 .
 \noindent

@@ -230,9 +230,9 @@ file, then run `./package.yaml.sh` (it pipes the YAML through `npx js-yaml` into
   `.d.ts` files (TS1479 under `node16`).
 - Published types must not reference devDependencies (peggy, svg.js, …): consumers don't have them. Mark internal
   members that would leak such types with `/** @internal */` (`stripInternal` is on).
-- Mixins in `src/generator/` that are constrained by an intersection of mixin APIs must declare `override reset()`,
-  even if trivially. Otherwise the emitted `.d.ts` declares `reset` as a property, and `Generator`'s
-  `override reset()` fails with TS2425.
+- Mixins in `src/generator/` that depend on another mixin (that are constrained by its API) must declare
+  `override reset()`, even if trivially. Otherwise the emitted `.d.ts` declares `reset` as a property, and
+  `Generator`'s `override reset()` fails with TS2425.
 - When you change the build or the public API, run `npm run build && npm run test-int`, see
   [Integration Tests](#integration-tests).
 

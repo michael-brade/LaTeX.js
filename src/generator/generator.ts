@@ -4,6 +4,7 @@ import { Groups } from "./groups.ts"
 import { Expansion } from "./expansion.ts"
 import { Counters } from "./counters.ts"
 import { Lengths } from "./lengths.ts"
+import { Paragraphs } from "./paragraphs.ts"
 import { Attributes } from "./attributes.ts"
 import { Primitives } from "./primitives.ts"
 import { References } from "./references.ts"
@@ -41,13 +42,14 @@ export abstract class Generator<TNode = unknown> extends
     References(
     Primitives(
     Attributes(
+    Paragraphs(
     Lengths(
     Counters(
     Expansion(
     Groups(
     MacroManagement(
         Core
-    )))))))))))
+    ))))))))))))
 {
     constructor(options: Options)
     {
