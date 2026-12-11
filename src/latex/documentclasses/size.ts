@@ -1,12 +1,14 @@
 // The lengths and font sizes that depend on the size option of the standard document classes (10pt, 11pt, 12pt).
 //
-// LaTeX defines them in size10.clo, size11.clo and size12.clo (book.cls uses bk10.clo, bk11.clo and bk12.clo,
-// which only differ in the page geometry). size10.ts, size11.ts and size12.ts hold their values; other sizes are
-// size10.clo scaled.
+// LaTeX defines them in size10.clo, size11.clo and size12.clo (book.cls uses bk10.clo, bk11.clo and bk12.clo, which
+// only differ in the page geometry). size10.ts, size11.ts and size12.ts hold their values; other sizes are size10.clo
+// scaled.
 //
-// lib/size-css.mjs generates css/size10.css, css/size11.css and css/size12.css from these values in Node, so these
-// modules must not import anything but each other. The HtmlGenerator links one of these stylesheets and writes
-// the values that differ from it to the DOM.
+// lib/size-css.mjs generates css/size10.css, css/size11.css and css/size12.css from these values in plain Node,
+// together with the lengths of the kernel and the classes that the stylesheets use, so test that lib/size-css.mjs still
+// runs when adding imports (Node doesn't understand some TypeScript or decorators, for instance).
+//
+// The HtmlGenerator links one of these stylesheets and writes the values that differ from it to the DOM.
 //
 // All lengths are in TeX points (1/72.27in), without stretch and shrink.
 
@@ -163,8 +165,9 @@ export function classLengths(size: SizeOption): Map<string, number>
 }
 
 
-// the CSS custom properties (without the leading --) of a size option and their values in pt;
-// the names of LaTeX lengths are the same as in LaTeX, so that \setlength can override them
+// the CSS custom properties (without the leading --) of the stylesheet of a size option and their values in pt: those
+// of the size option, and the lengths of the kernel and the classes that don't depend on it; the names of LaTeX
+// lengths are the same as in LaTeX so that \setlength can override them
 export function cssVariables(size: SizeOption): Map<string, number>
 {
     const vars = new Map<string, number>();

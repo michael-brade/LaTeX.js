@@ -23,6 +23,8 @@ There are some limitations that could theoretically be fixed with (a lot) more e
   browser that parses HTML even ends the `<p>` where one begins. So a paragraph or box that contains one, e.g. a list
   in a `\parbox` or in a cell of a `tabular`, is a `<p-latex>` or `<span-latex>` element instead, which looks the same.
   Your own CSS rules for `p` or `span` have to include them.
+- Horizontal glue, like `\hfill` in a paragraph of text, or stretch and shrink in lengths, is not possible, unless
+  I switch to use something like `tex-linebreak2`.
 
 
 The following features in <latex/> just cannot be translated to HTML, not even when using JavaScript:
@@ -30,7 +32,6 @@ The following features in <latex/> just cannot be translated to HTML, not even w
 - <TeX/> removes any whitespace from the beginning and end of a line when breaking a line right before or after it, even
   consecutive ones that would be printed in the middle of a line, like `\ ` or `~` or ^^0020. This is not possible in
   HTML (yet - maybe it will be with CSS4).
-- horizontal glue, like `\hfill` in a paragraph of text, is not possible
 - vertical glue makes no sense in HTML, and is impossible to emulate, except in boxes with fixed height
 - `\vspace{}` with a negative value in horizontal mode, i.e. in the middle of a paragraph of text, is not possible
   (but this feature is useless anyway)
