@@ -150,16 +150,17 @@ document =
 // environments that it doesn't end, and the other way round.
 
 // what is parsed is returned: vertical material in it has to be complete; but in vertical mode, until the paragraph
-// starts, it is added to the output, e.g. the space of a \vspace at the beginning
+// starts, it is added to the output, e.g. the space of a \vspace at the beginning. The rest belongs to that paragraph:
+// an empty line in it is a linebreak (see paragraph_with_linebreak), and the paragraph goes on after it
 fragment_h =
     start:(
         &{ return g.inVmode(); }
         p:paragraph_with_linebreak              { if (g.inVmode()) g.emit(p); else return p; }
     )*
-    & { g.beginCapture(); return true; }
+    par:("" { g.beginCapture(); return g.paragraph; })
     (p:paragraph_with_linebreak { g.emit(p); })*
     fragment_end
-    { return g.createFragment(start, g.endCapture()); }
+    { g.paragraph = par; return g.createFragment(start, g.endCapture()); }
 
 // the paragraphs are added to the output
 fragment_v =
@@ -190,12 +191,20 @@ paragraph =
 
 
 
-// here, an empty line or \par is just a linebreak - needed in some macro arguments
+// here, an empty line or \par is a linebreak - needed in some macro arguments; but otherwise it is a paragraph break,
+// so what follows is in vertical mode until the next paragraph starts: the space of a \vspace comes between the lines,
+// and another empty line after a declaration adds no linebreak
 paragraph_with_linebreak =
     text
     / p:("" { return g.paragraph; })            // vertical material may contain other paragraphs
       v:vmode_macro                             { g.paragraph = p; return v; }
-    / break                                     { return g.inVmode() ? undefined : g.create(Elements.linebreak); }
+    / break
+      {
+          if (!g.inVmode()) {
+              g.break();
+              return g.create(Elements.linebreak);
+          }
+      }
 
 
 // a line in restricted horizontal mode: there, \\ does nothing but remove the spaces around it, and \par (or an
@@ -291,7 +300,7 @@ hmode_macro =
 
 // V macros (include \par), and, in vertical mode, HV macros
 vmode_macro =
-    skip_all_space
+    skip_space              // but not an empty line, see the break rule
     escape
     !par                    // a paragraph break, see the break rule
     @(

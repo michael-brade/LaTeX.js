@@ -426,6 +426,24 @@ b} \mbox{a \newline b}
 .
 
 
+in a \parbox, \par and empty lines are linebreaks, also before a macro without output, but only one around vertical space
+.
+\parbox{3cm}{a\par b
+
+\empty c
+
+\vspace{1mm}
+
+d
+
+\small e}
+.
+<div class="body">
+<p><span class="parbox p-c p-cc" style="width:113.386px;"><span>a<br>b<br>c<br><span class="vspace" style="margin-bottom:3.78px"></span>d<br><span class="small">e</span></span></span></p>
+</div>
+.
+
+
 blanks after a control space are skipped, and so are those at the beginning of the line after a \ at its end
 .
 a\

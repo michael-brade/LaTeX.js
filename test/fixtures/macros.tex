@@ -261,6 +261,18 @@ A \one B \two{} C \three D
 </div>
 .
 
+an empty line in an argument that a macro outputs is a linebreak, also before a macro without output
+.
+\newcommand{\x}[1]{#1}
+\noindent A \x{one
+
+\empty line} B
+.
+<div class="body">
+<p class="noindent">A one<br>line B</p>
+</div>
+.
+
 \par in a macro, and at the beginning and end of an environment
 .
 \newcommand\newpar{\par}
