@@ -60,3 +60,23 @@ small
 <pre><code class="tt small">small</code></pre>
 </div>
 .
+
+
+lstlisting environment of listings, its options are ignored
+.
+\documentclass{article}
+\usepackage{listings}
+\lstset{language=Python, basicstyle=\ttfamily\small}
+
+\begin{document}
+Code:
+\begin{lstlisting}[language=C, caption={A {nested} caption}]
+int main() { return 0; }
+\end{lstlisting}
+\end{document}
+.
+<div class="body">
+<p>Code:</p>
+<pre><code class="tt">int main() { return 0; }</code></pre>
+</div>
+.
