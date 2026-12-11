@@ -10,6 +10,9 @@
   unsupported; for the macros and environments defined in the document, see [below](#parsing-tex).
 - This is a <latex/> implementation, so most of the plain<TeX/> macros are missing. Also, I don't create an intermediate
   AST, so <TeX/>'s conditional expressions would be really hard to implement.
+- Macros that have no effect on the HTML are accepted and ignored, e.g. `\NeedsTeXFormat`, `\DocumentMetadata`,
+  `\makeindex`, `\pagenumbering`, and `\pagestyle`. `\PassOptionsToPackage` and `\PassOptionsToClass` are ignored as
+  well: a package only gets the options of its `\usepackage` and those of the documentclass.
 
 
 ## ... due to HTML and CSS

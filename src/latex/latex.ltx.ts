@@ -1463,6 +1463,17 @@ export class LaTeX
     // preamble
     ////////////
 
+    // these may come before \documentclass; they have no effect on the HTML
+
+    @Macro("P")
+    @Args("k", "k?")
+    NeedsTeXFormat(_format: string, _date?: string) {}
+
+    @Macro("P")
+    @Args("r")
+    DocumentMetadata(_keyvals: string) {}
+
+
     @Macro("P")
     @Args("kv?", "k", "k?")
     documentclass(options: PackageOpts | undefined, documentclass: string, _version?: string)
@@ -1499,6 +1510,15 @@ export class LaTeX
     @Macro("P")
     @Args("csv")
     includeonly(_filelist: string[]) {}
+
+    // the options are not passed on yet: the package gets only the options of its \usepackage and of the documentclass
+    @Macro("P")
+    @Args("r", "csv")
+    PassOptionsToPackage(_options: string, _packages: string[]) {}
+
+    @Macro("P")
+    @Args("r", "csv")
+    PassOptionsToClass(_options: string, _classes: string[]) {}
 
 
     @Macro("P")
@@ -1546,6 +1566,12 @@ export class LaTeX
 
     @Macro("HV") @Args("i")
     thispagestyle(_s: string) {}
+
+    @Macro("HV") @Args("i")
+    pagenumbering(_style: string) {}
+
+    @Macro("P") makeindex() {}
+    @Macro("P") makeglossary() {}
 
     // there is no index, glossary and bibliography yet; like \label, these have the space hack
 

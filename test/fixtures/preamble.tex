@@ -26,6 +26,28 @@ document with a preamble
 .
 
 
+macros without an effect on the HTML, also before the documentclass
+.
+\DocumentMetadata{lang=en, testphase={phase-III,math}}
+\NeedsTeXFormat{LaTeX2e}[2020/10/01]
+\PassOptionsToPackage{dvipsnames,hyphens}{xcolor,url}
+\PassOptionsToClass{a4paper}{article}
+\documentclass{article}
+
+\makeindex
+\makeglossary
+\pagenumbering{roman}
+
+\begin{document}
+Text\pagenumbering{arabic} and more.
+\end{document}
+.
+<div class="body">
+<p>Text and more.</p>
+</div>
+.
+
+
 making titles
 .
 \documentclass{article}
