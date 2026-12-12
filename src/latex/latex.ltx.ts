@@ -1470,8 +1470,8 @@ export class LaTeX
     NeedsTeXFormat(_format: string, _date?: string) {}
 
     @Macro("P")
-    @Args("r")
-    DocumentMetadata(_keyvals: string) {}
+    @Args("kv")
+    DocumentMetadata(_keyvals: PackageOpts) {}
 
 
     @Macro("P")
@@ -1513,12 +1513,12 @@ export class LaTeX
 
     // the options are not passed on yet: the package gets only the options of its \usepackage and of the documentclass
     @Macro("P")
-    @Args("r", "csv")
-    PassOptionsToPackage(_options: string, _packages: string[]) {}
+    @Args("kv", "csv")
+    PassOptionsToPackage(_options: PackageOpts, _packages: string[]) {}
 
     @Macro("P")
-    @Args("r", "csv")
-    PassOptionsToClass(_options: string, _classes: string[]) {}
+    @Args("kv", "csv")
+    PassOptionsToClass(_options: PackageOpts, _classes: string[]) {}
 
 
     @Macro("P")

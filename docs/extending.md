@@ -124,7 +124,8 @@ The rest of the list (array entries) declares the arguments:
 | `k?`  |  [ ] | optional key                         | anything but = and , | |
 |`csv`  | \{ } | comma-separated values               || |
 |`csv?` |  [ ] | optional comma-separated values      ||  |
-|`kv?`  |  [ ] | optional key-value list              ||  |
+|`kv`   | \{ } | key-value list                       | `key=value` or `key`, comma-separated; a value in braces may contain `=` and `,` | a `Map`; a key without a value maps to `true` |
+|`kv?`  |  [ ] | optional key-value list              | like `kv` | like `kv`, or `undefined` if it is not given |
 |  `u`  | \{ } | url                                  | a URL as specified by RFC3986 |  |
 |  `c`  | \{ } | color specification                  | *name* or *float* or *float,float,float* |  |
 |`c-ml` | \{ } | color model list                     ||  |

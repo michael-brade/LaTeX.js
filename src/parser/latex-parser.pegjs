@@ -370,8 +370,9 @@ key_atom = char / digit / [-$&_/@] / ![=,] utf8_char
 key
   = $(key_atom+ (sp+ key_atom+)*)
 
+// a value in braces may contain = and , (key={a,b}); the braces are removed
 key_val "key=value" =
-    k:key v:(_ "=" _ @(key / &{ error("value expected"); }))?
+    k:key v:(_ "=" _ @(key / begin_group @raw_text end_group / &{ error("value expected"); }))?
     { return [k, v ?? true]; }
 
 
@@ -393,6 +394,7 @@ macro_args =
       / &{ return m.nextArg("i?") }   i: id_optgroup?                                                           { m.addParsedArg(i); }
       / &{ return m.nextArg("k") }    k:(key_group      / &{ m.argError("key group argument expected") })       { m.addParsedArg(k); }
       / &{ return m.nextArg("k?") }   k: key_optgroup?                                                          { m.addParsedArg(k); }
+      / &{ return m.nextArg("kv") }   k:(keyval_group   / &{ m.argError("key-value group expected") })          { m.addParsedArg(k); }
       / &{ return m.nextArg("kv?") }  k: keyval_optgroup?                                                       { m.addParsedArg(k); }
       / &{ return m.nextArg("csv") }  v:(csv_group      / &{ m.argError("comma-sep. values group expected") })  { m.addParsedArg(v); }
 
@@ -541,6 +543,14 @@ key_optgroup    =   _ begin_optgroup _
 keyval_optgroup =   _ begin_optgroup
                         kv_list:(_ ',' {return null;} / _ @key_val)*
                     _ end_optgroup
+                    {
+                        return new Map(kv_list.filter(kv => kv != null));
+                    }
+
+// {key-val list}  (key1=val1,key2=val2)
+keyval_group    =   _ begin_group
+                        kv_list:(_ ',' {return null;} / _ @key_val)*
+                    _ end_group
                     {
                         return new Map(kv_list.filter(kv => kv != null));
                     }

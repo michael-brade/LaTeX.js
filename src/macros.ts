@@ -27,6 +27,7 @@ export type MandatoryArgType =
     | "ie"   // Strict identifier (s.o.) or empty group
     | "k"    // Key entry containing anything except = or ,
     | "csv"  // Comma-separated values list wrapped in {}
+    | "kv"   // Key-value assignment list wrapped in {}
     | "u"    // Standard URL string conforming to RFC3986
     | "c"    // Color specification (name, float value, or float triplet)
     | "c-ml" // Color_modellist_group
