@@ -1,17 +1,11 @@
-import type { Generator } from '../../generator/generator.ts';
 import { Macro, Args } from '../../macros.ts';
-import type { PackageOpts } from "../../options.ts";
+
+import { Url } from './url.ts';
 
 
-export class Hyperref
+// hyperref loads url, which defines \url
+export class Hyperref extends Url
 {
-    public g: Generator;
-
-    constructor(generator: Generator, options?: PackageOpts)
-    {
-        this.g = generator;
-    }
-
     @Macro('H')
     @Args('o?', 'u', 'g')
     public href(opts: any, url: string, txt: string): any[]
@@ -21,17 +15,15 @@ export class Hyperref
 
     @Macro('H')
     @Args('u')
-    public url(url: string): any[]
-    {
-        return [this.g.createLink(url, this.g.createText(url))];
-    }
-
-    @Macro('H')
-    @Args('u')
     public nolinkurl(url: string): any[]
     {
         return [this.g.createLink(undefined, this.g.createText(url))];
     }
+
+    // the options of hyperref only change the PDF and the look of the links
+    @Macro('HV')
+    @Args('r')
+    public hypersetup(_options: string): void {}
 
     // TODO
     // \hyperbaseurl  HV u

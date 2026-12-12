@@ -885,3 +885,12 @@ span.latex > .e {
     position: relative;
     top: 0.45ex;
 }
+
+span.latexe {
+    margin-left: 0.15em;
+}
+
+span.latexe > span {
+    position: relative;
+    top: 0.5ex;
+}
