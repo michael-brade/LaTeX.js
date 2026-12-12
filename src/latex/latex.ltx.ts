@@ -1538,11 +1538,12 @@ export class LaTeX
 
 
     // code to parse at \begin{document} and \end{document}
-    @Macro("P") @Args("r")
-    AtBeginDocument(code: string)           { this.g.addToHook("begindocument", code); }
+    // (once the hook is used, the code runs at once)
+    @Macro("HV") @Args("r")
+    AtBeginDocument(code: string)           { return this.g.addToHook("begindocument", code, this.g.inVmode() ? "V" : "H"); }
 
     @Macro("HV") @Args("r")
-    AtEndDocument(code: string)             { this.g.addToHook("enddocument", code); }
+    AtEndDocument(code: string)             { return this.g.addToHook("enddocument", code, this.g.inVmode() ? "V" : "H"); }
 
 
     @Macro("P")

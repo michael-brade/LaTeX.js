@@ -28,6 +28,9 @@ declare module "./groups.ts" {
 }
 
 
+// the macro that adds to the hook, for error messages
+const hookName = (hook: DocumentHook) => hook === "begindocument" ? "AtBeginDocument" : "AtEndDocument"
+
 // TeX's limit is much higher, but each level of expansion is a nested parse, which needs stack
 const MAX_EXPANSION_DEPTH = 100
 
@@ -134,8 +137,8 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
         // the macros whose mode is currently being determined, to end the recursion of recursive macros
         _classifying = new Set<string>()
 
-        // the code of the hooks, in the order it was added
-        _hooks: Record<DocumentHook, string[]> = { begindocument: [], enddocument: [] }
+        // the code of the hooks, in the order it was added; undefined once the hook is used
+        _hooks: Record<DocumentHook, string[] | undefined> = { begindocument: [], enddocument: [] }
 
 
         override reset(): void
@@ -324,10 +327,23 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
 
         //// hooks
 
-        /** \AtBeginDocument, \AtEndDocument: add LaTeX source to the hook, to be parsed when it is used */
-        addToHook(hook: DocumentHook, code: string): void
+        /**
+         * \AtBeginDocument, \AtEndDocument: add LaTeX source to the hook, to be parsed when it is used. Like in
+         * <latex/>, code added to a hook that is used already runs at once, in the mode it is used in.
+         *
+         * @param mode the current mode: parse the code as horizontal ("H") or vertical ("V") material if it runs at once
+         * @returns the output if the code ran at once as horizontal material
+         */
+        addToHook(hook: DocumentHook, code: string, mode: "H" | "V"): unknown[]
         {
-            this._hooks[hook].push(code)
+            const hooked = this._hooks[hook]
+            if (hooked) {
+                hooked.push(code)
+                return []
+            }
+
+            const result = this.expand(hookName(hook), code, mode)
+            return result == undefined ? [] : [ result ]
         }
 
         /**
@@ -336,10 +352,13 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
          */
         useHook(hook: DocumentHook): void
         {
-            const name = hook === "begindocument" ? "AtBeginDocument" : "AtEndDocument"
+            const code = this._hooks[hook] ?? []
 
-            for (const code of this._hooks[hook])
-                this.expand(name, code, "V")
+            // from now on, code added to the hook runs at once
+            this._hooks[hook] = undefined
+
+            for (const c of code)
+                this.expand(hookName(hook), c, "V")
         }
 
 
@@ -383,9 +402,9 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
                 if (!(e instanceof Error && e.name === "SyntaxError" && "location" in e))
                     throw e
 
-                // (said only once for a macro that expands to itself)
+                // (said only once for each macro, for macros that expand to each other)
                 const where = ` (in the expansion of \\${name})`
-                failed = e.message.endsWith(where) ? e.message : e.message + where
+                failed = e.message.includes(where) ? e.message : e.message + where
             } finally {
                 this._expansions.pop()
                 this._errorFn = errorFn

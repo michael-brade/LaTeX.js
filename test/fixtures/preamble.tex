@@ -21,6 +21,40 @@ Text.
 .
 
 
+code added to \AtEndDocument while its code runs is used at once, in the paragraph it is added in
+.
+\documentclass{article}
+\AtEndDocument{A\AtEndDocument{B}}
+\AtEndDocument{C}
+\begin{document}
+Text.
+\end{document}
+.
+<div class="body">
+<p>Text.</p>
+<p>AB</p>
+<p>C</p>
+</div>
+.
+
+
+\AtBeginDocument in the code of \AtBeginDocument and in the document runs at once
+.
+\documentclass{article}
+\AtBeginDocument{First.\AtBeginDocument{Second.}}
+\AtBeginDocument{Third.}
+\begin{document}
+Text \AtBeginDocument{Now.} more.
+\end{document}
+.
+<div class="body">
+<p>First.Second.</p>
+<p>Third.</p>
+<p>Text Now. more.</p>
+</div>
+.
+
+
 document with a preamble
 .
 \documentclass{book}
