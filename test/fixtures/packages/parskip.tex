@@ -1,0 +1,38 @@
+parskip: a \setlength after it still wins
+.
+\documentclass{article}
+\usepackage{parskip}
+
+\begin{document}
+A first paragraph.
+
+\setlength{\parskip}{0pt}
+A second paragraph.
+\end{document}
+.
+<div class="body">
+<p>A ﬁrst paragraph.</p>
+<p style="--parskip: 0px;">A second paragraph.</p>
+</div>
+.
+
+
+\indent starts an indented paragraph, and adds the indent inside a paragraph
+.
+\documentclass{article}
+
+\begin{document}
+\noindent Not indented,\\
+\indent but this line is.
+
+\noindent\indent Still not indented.
+
+\indent Indented as usual.
+\end{document}
+.
+<div class="body">
+<p class="noindent">Not indented,<br><span style="margin-right:19.925px"></span>but this line is.</p>
+<p class="noindent"><span style="margin-right:19.925px"></span>Still not indented.</p>
+<p>Indented as usual.</p>
+</div>
+.
