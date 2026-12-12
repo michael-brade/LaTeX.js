@@ -26,6 +26,48 @@ document with a preamble
 .
 
 
+macros without an effect on the HTML, also before the documentclass
+.
+\DocumentMetadata{lang=en, testphase={phase-III,math}}
+\NeedsTeXFormat{LaTeX2e}[2020/10/01]
+\PassOptionsToPackage{dvipsnames,hyphens}{xcolor,url}
+\PassOptionsToPackage{ colorlinks = true , linkcolor={red!50!black}, }{hyperref}
+\PassOptionsToClass{a4paper}{article}
+\documentclass{article}
+
+\makeindex
+\makeglossary
+\pagenumbering{roman}
+
+\begin{document}
+Text\pagenumbering{arabic} and more.
+\end{document}
+.
+<div class="body">
+<p>Text and more.</p>
+</div>
+.
+
+
+key-value arguments: a value in braces may contain = and ,
+.
+\DocumentMetadata{
+  lang = de-DE,
+  pdfversion=2.0,  % a comment
+  testphase = {phase-III, title=x},
+  pdfstandard={a-4f}
+}
+\documentclass[fleqn, foo={a,b=c}]{article}
+\begin{document}
+Text.
+\end{document}
+.
+<div class="body">
+<p>Text.</p>
+</div>
+.
+
+
 making titles
 .
 \documentclass{article}
