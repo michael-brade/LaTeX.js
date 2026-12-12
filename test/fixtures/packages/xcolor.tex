@@ -11,7 +11,7 @@ This is \textcolor{magenta}{kind of red} text.
 \end{document}
 .
 <div class="body">
-<p>This is <span class="textcolor" style="color: rgb(255, 0, 255);">kind of red</span> text.</p>
+<p>This is <span style="color: rgb(255, 0, 255);">kind of red</span> text.</p>
 </div>
 .
 
@@ -107,6 +107,32 @@ colored text and boxes
 \end{document}
 .
 <div class="body">
-<p><span class="textcolor" style="color: rgb(255, 128, 128);">a</span> <span class="textcolor" style="color: rgb(0, 0, 128);">b</span> <span class="textcolor" style="color: rgb(0, 128, 0);">c</span> <span class="textcolor" style="color: rgb(0, 114, 178);">d</span> <span class="textcolor" style="color: rgb(255, 0, 0);">e</span> <span class="textcolor" style="color: rgb(0, 255, 255);">f</span> <span class="textcolor">g</span> <span class="hbox colorbox" style="background-color: rgb(255, 255, 0);">h</span> <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(255, 255, 255);">i</span> <span class="hbox colorbox" style="background-color: rgb(255, 0, 0);">j</span> <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(0, 255, 0);">k</span></p>
+<p><span style="color: rgb(255, 128, 128);">a</span>
+ <span style="color: rgb(0, 0, 128);">b</span>
+ <span style="color: rgb(0, 128, 0);">c</span>
+ <span style="color: rgb(0, 114, 178);">d</span>
+ <span style="color: rgb(255, 0, 0);">e</span>
+ <span style="color: rgb(0, 255, 255);">f</span>
+ g
+ <span class="hbox colorbox" style="background-color: rgb(255, 255, 0);">h</span>
+ <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(255, 255, 255);">i</span>
+ <span class="hbox colorbox" style="background-color: rgb(255, 0, 0);">j</span>
+ <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(0, 255, 0);">k</span></p>
+</div>
+.
+
+
+#
+\textcolor starts the paragraph and keeps its font changes inside
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\textcolor{red}{a \bfseries b \textcolor{blue}{c}} d
+\end{document}
+.
+<div class="body">
+<p><span style="color: rgb(255, 0, 0);">a <span class="bf">b </span>
+<span class="bf"><span style="color: rgb(0, 0, 255);">c</span></span></span> d</p>
 </div>
 .
