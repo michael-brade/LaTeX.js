@@ -96,8 +96,9 @@ If `baseURL` is given, the files will be referenced with absolute URLs, otherwis
 
 ### `htmlGenerator.domFragment()`
 
-Returns the DOM `DocumentFragment` of the document: the text body (`<div class="body">`) and the margin notes, if there
-are any. This does not include the scripts and stylesheets and is meant for testing and low-level embedding.
+Returns the DOM `DocumentFragment` of the document: the text body (`<div class="body">`), with the footnotes at its end,
+and the margin notes, if there are any. This does not include the scripts and stylesheets and is meant for testing and
+low-level embedding.
 
 ### `htmlGenerator.applyLengthsAndGeometryToDom(element)`
 

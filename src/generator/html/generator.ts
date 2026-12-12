@@ -187,8 +187,8 @@ export class HtmlGenerator extends Generator<Node>
 
         const f = document.createDocumentFragment();
 
-        // text body
-        f.append(this.create(Elements.block, this.#dom, "body"));
+        // text body, with the footnotes at its end
+        f.append(this.create(Elements.block, [ this.#dom, ...this.#footnotes() ], "body"));
 
 
         if (this.marginPars && this.marginPars.length) {
@@ -208,6 +208,31 @@ export class HtmlGenerator extends Generator<Node>
         }
 
         return f;
+    }
+
+
+    // the list of the footnotes; each begins with its mark, which links back to the mark in the text
+    #footnotes(): HTMLElement[]
+    {
+        if (!this.footnotes.length)
+            return [];
+
+        const footnotes = this.footnotes.map(fn => {
+            let mark = this.createElement("sup", (fn.mark as Node | undefined)?.cloneNode(true));
+
+            if (fn.backlink) {
+                mark = this.createLink("#fnref-" + fn.id, mark);
+                mark.setAttribute("role", "doc-backlink");
+            }
+
+            const el = this.create(Elements.block, [ mark, fn.content as Node ], "footnote");
+            el.id = "fn-" + fn.id;
+            return el;
+        });
+
+        const el = this.createElement("section", footnotes, "footnotes footnotesize");
+        el.setAttribute("role", "doc-endnotes");
+        return [ el ];
     }
 
 
@@ -623,6 +648,15 @@ export class HtmlGenerator extends Generator<Node>
     {
         const el = this.create(Elements.inline, null, "mpbaseline");
         el.id = "marginref-" + id;
+        return el;
+    }
+
+    override createFootnoteMark(id: number, mark?: Node): HTMLElement
+    {
+        const el = this.createElement(HtmlFactories.link("#fn-" + id), this.createElement("sup", mark?.cloneNode(true)),
+                                      "footnote-mark");
+        el.id = "fnref-" + id;
+        el.setAttribute("role", "doc-noteref");
         return el;
     }
 

@@ -304,7 +304,8 @@ export class Base
             this.g.createVSpace(new Length(this.g, 1.5, "em"))
         ], "center");
 
-        // reset footnote back to 0
+        // the footnotes of \thanks, then reset footnote back to 0
+        this.g.makeThanks();
         this.g.setCounter("footnote", 0);
 
         // reset - maketitle can only be used once

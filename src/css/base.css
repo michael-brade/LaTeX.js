@@ -151,6 +151,43 @@ body, .page {
 }
 
 
+/* footnotes, at the end of the text */
+.footnotes {
+    margin-top: calc(0.9 * var(--size));
+}
+
+/* \footnoterule */
+.footnotes::before {
+    content: "";
+    display: block;
+    width: 40%;
+    border-top: 0.4pt solid;
+    margin-bottom: calc(0.26 * var(--size));
+}
+
+/* the mark of a footnote is right-aligned in a box of 1.8em */
+.footnote > :first-child {
+    display: inline-block;
+    min-width: 1.8em;
+    text-align: right;
+}
+
+/* the marks are superscripts that don't change the line spacing; an underline would stay on the baseline */
+.footnote-mark,
+.footnote > a:first-child {
+    text-decoration: none;
+}
+
+.footnote-mark > sup,
+.footnote > :first-child sup,
+.footnote > sup:first-child {
+    font-size: 0.7em;
+    position: relative;
+    top: -0.5em;
+    vertical-align: baseline;
+}
+
+
 /* columns */
 .onecolumn {
     column-count: 1;
