@@ -664,6 +664,11 @@ code {
     white-space: pre;
 }
 
+/* the verbatim environment: a trivlist, so it has the \topsep of the list it is in */
+pre {
+    margin: calc(var(--topsep, calc(0.8 * var(--size))) + var(--parskip)) 0;
+}
+
 
 /**********/
 /* spaces */

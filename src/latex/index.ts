@@ -12,6 +12,7 @@ import { Graphics } from './packages/graphics.ts'
 import { Graphicx } from './packages/graphicx.ts'
 import { Hyperref } from './packages/hyperref.ts'
 import { Latexsym } from './packages/latexsym.ts'
+import { Listings } from './packages/listings.ts'
 import { Multicol } from './packages/multicol.ts'
 import { Stix } from './packages/stix.ts'
 import { Textcomp } from './packages/textcomp.ts'
@@ -36,6 +37,7 @@ export default {
         graphicx: Graphicx,
         hyperref: Hyperref,
         latexsym: Latexsym,
+        listings: Listings,
         multicol: Multicol,
         stix: Stix,
         textcomp: Textcomp,

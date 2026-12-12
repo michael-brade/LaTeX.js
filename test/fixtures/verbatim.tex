@@ -1,0 +1,82 @@
+verbatim environment
+.
+Some text before
+\begin{verbatim}
+  \section{Not a section} % not a comment
+{ unbalanced $x^2$ & # ~ --
+
+  after an empty line
+\end{verbatim}
+and text after it, in a paragraph that continues.
+
+\begin{verbatim}text on the line of \begin\end{verbatim}
+
+A new paragraph.
+.
+<div class="body">
+<p>Some text before</p>
+<pre><code class="tt">  \section{Not a section} % not a comment
+{ unbalanced $x^2$ &amp; # ~ --
+
+  after an empty line</code></pre>
+<p class="continue">and text after it, in a paragraph that continues.</p>
+<pre><code class="tt">text on the line of \begin</code></pre>
+<p>A new paragraph.</p>
+</div>
+.
+
+
+verbatim* environment shows the spaces
+.
+\begin{verbatim*}
+a  b c
+\end{verbatim*}
+.
+<div class="body">
+<pre><code class="tt">a␣␣b␣c</code></pre>
+</div>
+.
+
+
+verbatim environment in a list, and with a font size
+.
+\begin{itemize}
+\item Run
+\begin{verbatim}
+make all
+\end{verbatim}
+\end{itemize}
+{\small
+\begin{verbatim}
+small
+\end{verbatim}
+}
+.
+<div class="body">
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>Run</p>
+<pre><code class="tt">make all</code></pre></li>
+</ul>
+<pre><code class="tt small">small</code></pre>
+</div>
+.
+
+
+lstlisting environment of listings, its options are ignored
+.
+\documentclass{article}
+\usepackage{listings}
+\lstset{language=Python, basicstyle=\ttfamily\small}
+
+\begin{document}
+Code:
+\begin{lstlisting}[language=C, caption={A {nested} caption}]
+int main() { return 0; }
+\end{lstlisting}
+\end{document}
+.
+<div class="body">
+<p>Code:</p>
+<pre><code class="tt">int main() { return 0; }</code></pre>
+</div>
+.

@@ -207,8 +207,11 @@ containing page.
 
 The document classes `article`, `book` and `report` are built in, and so are these packages, several of them only in
 part: `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `latexsym`, `gensymb`, `textcomp`,
-`textgreek` and `stix`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval` and `comment`:
-the parts of them that <latex/>.js supports are built into its core.
+`textgreek`, `stix` and `listings`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval` and
+`comment`: the parts of them that <latex/>.js supports are built into its core.
+
+Of `listings`, there is the `lstlisting` environment, which shows the code like `verbatim`: its options, and those of
+`\lstset`, are ignored.
 
 A document class or package that <latex/>.js doesn't know is reported on the console and not loaded, so the macros it
 would define are unknown. <latex/>.js cannot load the original <latex/> package source, each package has to be (re)written
