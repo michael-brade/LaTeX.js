@@ -203,8 +203,7 @@ export class HtmlGenerator extends Generator<Node>
 
             // marginpar on the right - TODO: is there any configuration possible to select which margin?
             // HtmlFactories.marginPar("margin-left")
-            f.append(this.createElement(HtmlFactories.marginPar("margin-right"),
-                                        this.create(Elements.block, marginPars, "marginpar")));
+            f.append(this.createElement(HtmlFactories.marginPar("margin-right"), marginPars));
         }
 
         return f;

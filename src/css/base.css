@@ -126,21 +126,18 @@ body, .page {
     grid-column: margin-left;
     grid-row: 1;
     justify-self: end;
-
-    display: flex;
 }
 
 .margin-right {
     grid-column: margin-right;
     grid-row: 1;
     justify-self: start;
-
-    display: flex;
 }
 
+/* the margin that holds the marginpars, each a child of it */
 .marginpar {
-    width: var(--marginparwidth);           /* ideally in percent relative to margin */
-    min-width: var(--marginparwidth);       /* min-width if in grid/flex container, to force this width */
+    width: var(--marginparwidth);           /* in percent of the margin, which is its grid column */
+    min-width: var(--marginparwidth);       /* min-width because it is a grid item, to force this width */
 
     margin-left: var(--marginparsep);
     margin-right: var(--marginparsep);
