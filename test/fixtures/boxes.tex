@@ -196,3 +196,20 @@ A normal paragraph.
 <p>A normal paragraph.</p>
 </div>
 .
+
+
+low-level boxes don't start a paragraph
+.
+\llap{l}text, \smash{s}more \phantom{p}text.
+
+\rlap{r}\clap{c}\hphantom{h}\vphantom{v}
+
+\leavevmode\llap{l}text, and \noindent\rlap{r}text.
+.
+<div class="body">
+<span class="hbox llap">l</span>
+<p>text, <span class="hbox smash">s</span>more <span class="phantom hbox">p</span>text.</p>
+<span class="hbox rlap">r</span><span class="hbox clap">c</span><span class="phantom hbox smash">h</span><span class="phantom hbox rlap">v</span>
+<p><span class="hbox llap">l</span>text, and <span class="hbox rlap">r</span>text.</p>
+</div>
+.

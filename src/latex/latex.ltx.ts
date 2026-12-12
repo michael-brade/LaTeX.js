@@ -204,6 +204,10 @@ export class LaTeX
 
     // spacing
 
+    // start a paragraph, like text does; it has no effect in a paragraph
+    @Macro("H")
+    leavevmode()        { this.g.leaveVmode(); }
+
     // start a paragraph without indentation; it has no effect in a paragraph
     @Macro("H")
     noindent()          { this.g.leaveVmode("noindent"); }
@@ -747,27 +751,28 @@ export class LaTeX
 
     //// hboxes
 
-    // lowlevel macros...  TODO: not true, these should be usable in V-mode as well, they don't \leavevmode :(
+    // low-level boxes: like in TeX, they don't \leavevmode, so in vertical mode they come between the paragraphs
+    // (\leavevmode\llap{...} starts a paragraph with the box)
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     llap(txt: unknown)      { return [ this.g.create(Elements.inline, txt as Node, "hbox llap") ]; }
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     rlap(txt: unknown)      { return [ this.g.create(Elements.inline, txt as Node, "hbox rlap") ]; }
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     clap(txt: unknown)      { return [ this.g.create(Elements.inline, txt as Node, "hbox clap") ]; }
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     smash(txt: unknown)     { return [ this.g.create(Elements.inline, txt as Node, "hbox smash") ]; }
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     hphantom(txt: unknown)  { return [ this.g.create(Elements.inline, txt as Node, "phantom hbox smash") ]; }
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     vphantom(txt: unknown)  { return [ this.g.create(Elements.inline, txt as Node, "phantom hbox rlap") ]; }
 
-    @Macro("H") @Args("hg")
+    @Macro("HV") @Args("hg")
     phantom(txt: unknown)   { return [ this.g.create(Elements.inline, txt as Node, "phantom hbox") ]; }
 
 

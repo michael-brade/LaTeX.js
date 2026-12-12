@@ -99,7 +99,7 @@ The first array entry of `args[<macro name>]` declares the macro type:
 
 | type | meaning |
 | ---- | ------- |
-| `H`  | horizontal-mode macro |
+| `H`  | horizontal-mode macro - its output starts a paragraph (if there is none yet); one without output that has to start a paragraph, like `\noindent`, calls `this.g.leaveVmode()` |
 | `V`  | vertical-mode macro - ends the current paragraph |
 | `HV` | horizontal-vertical-mode macro - neither starts nor ends a paragraph; if it creates output, `this.g.inVmode()` tells whether that is between paragraphs or part of one |
 | `P`  | only in preamble |
