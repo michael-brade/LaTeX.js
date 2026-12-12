@@ -1113,8 +1113,13 @@ math_primitive =
     / escape identifier
     / escape [;:>!|*]                   // math spacing, \| and \* (KaTeX knows them)
     / begin_group _ end_group
-    / begin_group math_primitive+ end_group
+    / begin_group math_group_primitive+ end_group
     / sp / nl / linebreak / comment
+
+// a group may hold text with its own math, as in \text{for all $x$}
+math_group_primitive =
+    math_primitive
+    / math_shift
 
 
 // shortcut
