@@ -1012,6 +1012,7 @@ math_primitive =
     / superscript
     / subscript
     / escape identifier
+    / escape [;:>!|*]                   // math spacing, \| and \* (KaTeX knows them)
     / begin_group _ end_group
     / begin_group math_primitive+ end_group
     / sp / nl / linebreak / comment
