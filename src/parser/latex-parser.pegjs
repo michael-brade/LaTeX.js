@@ -131,10 +131,11 @@ end_doc =
 // environment (or list item, or argument) that is not ended yet - which is nothing the grammar knows, because
 // a \begin and its \end do not have to be in the same piece of source (see v_environment).
 document =
-    & { g.enterGroup(false, "document"); return true; }
+    & { g.enterGroup(false, "document"); g.useHook("begindocument"); return true; }   // \AtBeginDocument
     skip_all_space            // drop spaces at the beginning of the document
     (p:paragraph { g.emit(p); })*
     skip_all_space            // drop spaces at the end of the document
+    !{ g.useHook("enddocument"); }                                                  // \AtEndDocument
     {
         g.createDocument(g.endDocument());
         g.logUndefinedRefs();

@@ -1537,6 +1537,15 @@ export class LaTeX
     PassOptionsToClass(_options: PackageOpts, _classes: string[]) {}
 
 
+    // code to parse at \begin{document} and \end{document}
+    // (once the hook is used, the code runs at once)
+    @Macro("HV") @Args("r")
+    AtBeginDocument(code: string)           { return this.g.addToHook("begindocument", code, this.g.inVmode() ? "V" : "H"); }
+
+    @Macro("HV") @Args("r")
+    AtEndDocument(code: string)             { return this.g.addToHook("enddocument", code, this.g.inVmode() ? "V" : "H"); }
+
+
     @Macro("P")
     makeatletter() {}
 

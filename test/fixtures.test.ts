@@ -53,6 +53,22 @@ describe('LaTeX.js fixtures', () => {
 });
 
 
+describe('LaTeX.js errors', () => {
+    const parseDoc = (source: string) => parse(source, { generator: new HtmlGenerator({ hyphenate: false }) });
+
+    test('code that adds itself to \\AtEndDocument again ends with an error', () => {
+        expect(() => parseDoc(String.raw`
+            \documentclass{article}
+            \newcommand\again{x\AtEndDocument{\again}}
+            \AtEndDocument{\again}
+            \begin{document}
+            Text.
+            \end{document}
+        `)).toThrow(/too many nested expansions/);
+    });
+});
+
+
 function runFixture(fixture: Fixture, name: string): void {
     // "!": run all tests except those with attribute "!"
     // "+": run only those tests with attribute "+"

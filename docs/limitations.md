@@ -117,6 +117,18 @@ won't notice a difference to <latex/>, but there are some:
 
 - Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\par`, or `\verb`.
 
+- The code of `\AtBeginDocument` and `\AtEndDocument` is parsed on its own at `\begin{document}` and `\end{document}`,
+  like the body of a macro, but always as vertical material: a paragraph that begins in it also ends in it. So contrary
+  to <latex/>, text or `\noindent` in `\AtBeginDocument` doesn't begin the first paragraph of the document, and text in
+  `\AtEndDocument` doesn't continue the last one. Code added to a hook that is used already, like `\AtBeginDocument` in
+  the document or `\AtEndDocument` in the code of `\AtEndDocument`, runs at once, like in <latex/>, as part of the
+  paragraph it is added in, if there is one: then an empty line or `\par` in it is a linebreak.
+
+- Code that runs at once is parsed in the current mode, whatever it contains. In a paragraph, `Text
+  \AtBeginDocument{\section{X}} more.` puts the heading inside the paragraph, where a macro defined with
+  `\newcommand` and the same body would end the paragraph first. At the start of a paragraph,
+  `\AtBeginDocument{Now.} more.` gives two paragraphs, "Now." and "more.", where <latex/> gives one.
+
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,
   `\thesection`, `\labelitemi`), but not by those.
