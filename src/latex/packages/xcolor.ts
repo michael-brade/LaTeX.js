@@ -37,10 +37,25 @@ type RGB = [ number, number, number ];
 
 // the base colors of xcolor (xcolor.pdf, table 4)
 const baseColors: Record<string, RGB> = {
-    red: [1, 0, 0], green: [0, 1, 0], blue: [0, 0, 1], cyan: [0, 1, 1], magenta: [1, 0, 1], yellow: [1, 1, 0],
-    black: [0, 0, 0], white: [1, 1, 1], gray: [.5, .5, .5], darkgray: [.25, .25, .25], lightgray: [.75, .75, .75],
-    brown: [.75, .5, .25], lime: [.75, 1, 0], olive: [.5, .5, 0], orange: [1, .5, 0], pink: [1, .75, .75],
-    purple: [.75, 0, .25], teal: [0, .5, .5], violet: [.5, 0, .5]
+    red:       [1, 0, 0],
+    green:     [0, 1, 0],
+    blue:      [0, 0, 1],
+    cyan:      [0, 1, 1],
+    magenta:   [1, 0, 1],
+    yellow:    [1, 1, 0],
+    black:     [0, 0, 0],
+    white:     [1, 1, 1],
+    gray:      [.5, .5, .5],
+    darkgray:  [.25, .25, .25],
+    lightgray: [.75, .75, .75],
+    brown:     [.75, .5, .25],
+    lime:      [.75, 1, 0],
+    olive:     [.5, .5, 0],
+    orange:    [1, .5, 0],
+    pink:      [1, .75, .75],
+    purple:    [.75, 0, .25],
+    teal:      [0, .5, .5],
+    violet:    [.5, 0, .5]
 };
 
 function hsbToRgb(h: number, s: number, b: number): RGB
@@ -243,13 +258,28 @@ export class XColor
     // \color      : (model, colorspec) ->
 
     // {name/expression}{text} or [model-list]{color spec list}{text}
+    //
+    // Like in xcolor (\leavevmode{\color...text}), it leaves vertical mode and its text is a group; declared
+    // "X g" like the font commands: called first with the color only, before the text is parsed, then with the
+    // parsed text too.
     @Macro('H')
-    @Args([["c-ml?", "c-spl"], ["c"]], "g")
-    public textcolor(...args: any[]): Node[]
+    @Args([["c-ml?", "c-spl"], ["c"]], "X", "g")
+    public textcolor(...args: any[]): Node[] | void
     {
-        const el = this.g.create(Elements.inline, args[args.length - 1] as Node, "textcolor") as HTMLElement;
+        const text = args[args.length - 1];
+        if (typeof text?.nodeType !== "number") {
+            this.g.leaveVmode();
+            this.g.enterGroup();
+            return;
+        }
+
+        this.g.exitGroup();
         const color = this.css(args.slice(0, -1));
-        if (color) el.style.color = color;
+        if (!color)
+            return [ text ];
+
+        const el = this.g.create(Elements.inline, text as Node) as HTMLElement;
+        el.style.color = color;
         return [ el ];
     }
 
