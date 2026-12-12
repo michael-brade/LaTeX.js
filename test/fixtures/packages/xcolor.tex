@@ -11,7 +11,7 @@ This is \textcolor{magenta}{kind of red} text.
 \end{document}
 .
 <div class="body">
-<p>This is ​ text.</p>
+<p>This is <span class="textcolor" style="color: rgb(255, 0, 255);">kind of red</span> text.</p>
 </div>
 .
 
@@ -88,5 +88,25 @@ Text.
 .
 <div class="body">
 <p>Text.</p>
+</div>
+.
+
+
+#
+colored text and boxes
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{c1}{HTML}{0072B2}
+\definecolor{k}{cmyk}{0,1,1,0}
+
+\begin{document}
+\textcolor{red!50}{a} \textcolor{blue!50!black}{b} \textcolor[rgb]{0,0.5,0}{c} \textcolor{c1}{d}
+\textcolor{k}{e} \textcolor{-red}{f} \textcolor{nonesuch}{g}
+\colorbox{yellow}{h} \fcolorbox{red}{white}{i} \colorbox[HTML]{FF0000}{j} \fcolorbox[rgb]{1,0,0}{0,1,0}{k}
+\end{document}
+.
+<div class="body">
+<p><span class="textcolor" style="color: rgb(255, 128, 128);">a</span> <span class="textcolor" style="color: rgb(0, 0, 128);">b</span> <span class="textcolor" style="color: rgb(0, 128, 0);">c</span> <span class="textcolor" style="color: rgb(0, 114, 178);">d</span> <span class="textcolor" style="color: rgb(255, 0, 0);">e</span> <span class="textcolor" style="color: rgb(0, 255, 255);">f</span> <span class="textcolor">g</span> <span class="hbox colorbox" style="background-color: rgb(255, 255, 0);">h</span> <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(255, 255, 255);">i</span> <span class="hbox colorbox" style="background-color: rgb(255, 0, 0);">j</span> <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(0, 255, 0);">k</span></p>
 </div>
 .
