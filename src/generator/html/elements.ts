@@ -17,7 +17,7 @@ function createTag<Tag extends keyof HTMLElementTagNameMap>(
 
 export function isBlockLevel(el: HTMLElement): boolean
 {
-    const blockRegex = /^(address|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|p-latex|pre|table|ul|dd|dt|frameset|li|tbody|td|tfoot|th|thead|tr|html)$/i;
+    const blockRegex = /^(address|aside|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|p-latex|pre|table|ul|dd|dt|frameset|li|section|tbody|td|tfoot|th|thead|tr|html)$/i;
     return blockRegex.test(el.nodeName);
 }
 
@@ -154,7 +154,9 @@ export const HtmlFactories = {
                         return el;
                     },
 
-    marginPar       : (margin: string) => () => createTag("aside", margin + " marginpar"),
+    marginPars      : (margin: string) => () => createTag("aside", margin + " marginpar"),
+
+    footnotes       : () => createTag("section", "footnotes footnotesize"),
 
     picture         : () => createTag("span", "picture"),
     pictureCanvas   : () => createTag("span", "picture-canvas"),

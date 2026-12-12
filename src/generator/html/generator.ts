@@ -16,18 +16,19 @@ import { fontSizes, standardSizes, standardSize, cssVariables, listSpacing } fro
 
 
 
-
 // in case more than one level is required:
 // type NestedNodes = Node | NestedNodes[];
 
-function appendChildren(parent: Node, children: Node | Node[] | undefined | null): Node
-{
-    // always transform children into a flat array
-    const normalizedChildren = [children ?? []].flat(Infinity) as Node[];
+type NodeOrNull = Node | null
 
-    for (const child of normalizedChildren)
-        if (child instanceof window.Node)
+function appendChildren(parent: Node, children?: NodeOrNull | NodeOrNull[]): Node
+{
+    const list = children == null ? [] : Array.isArray(children) ? children : [children];
+
+    for (const child of list) {
+        if (child != null)
             parent.appendChild(child);
+    }
 
     return parent;
 }
@@ -188,7 +189,10 @@ export class HtmlGenerator extends Generator<Node>
         const f = document.createDocumentFragment();
 
         // text body, with the footnotes at its end
-        f.append(this.create(Elements.block, [ this.#dom, ...this.#footnotes() ], "body"));
+        f.append(this.create(Elements.block, [
+            this.#dom,
+            this.#footnotes()
+        ], "body"));
 
 
         if (this.marginPars && this.marginPars.length) {
@@ -203,7 +207,7 @@ export class HtmlGenerator extends Generator<Node>
 
             // marginpar on the right - TODO: is there any configuration possible to select which margin?
             // HtmlFactories.marginPar("margin-left")
-            f.append(this.createElement(HtmlFactories.marginPar("margin-right"), marginPars));
+            f.append(this.createElement(HtmlFactories.marginPars("margin-right"), marginPars));
         }
 
         return f;
@@ -211,10 +215,10 @@ export class HtmlGenerator extends Generator<Node>
 
 
     // the list of the footnotes; each begins with its mark, which links back to the mark in the text
-    #footnotes(): HTMLElement[]
+    #footnotes(): HTMLElement | null
     {
         if (!this.footnotes.length)
-            return [];
+            return null;
 
         const footnotes = this.footnotes.map(fn => {
             let mark = this.createElement("sup", (fn.mark as Node | undefined)?.cloneNode(true));
@@ -229,9 +233,9 @@ export class HtmlGenerator extends Generator<Node>
             return el;
         });
 
-        const el = this.createElement("section", footnotes, "footnotes footnotesize");
+        const el = this.createElement(HtmlFactories.footnotes, footnotes);
         el.setAttribute("role", "doc-endnotes");
-        return [ el ];
+        return el;
     }
 
 
@@ -296,7 +300,7 @@ export class HtmlGenerator extends Generator<Node>
     ////// element creation
 
     // create an element of the given generic kind
-    override create(kind: ElementKind, children?: Node | Node[] | null, classes: string = "",
+    override create(kind: ElementKind, children?: Node | null | (Node | null)[], classes: string = "",
                     lengths?: ReadonlyMap<string, Length>): HTMLElement
     {
         // callers in untyped code (grammar, JavaScript macro classes) are not checked at compile time
@@ -450,7 +454,7 @@ export class HtmlGenerator extends Generator<Node>
     // adds the current alignment class
     // children: a Node or an array of Nodes
     protected createElement(type: HtmlElementFactory,
-                            children?: Node | Node[] | null,
+                            children?: Node | null | (Node | null)[],
                             classes: string = ""): HTMLElement
     {
         let el: HTMLElement;
