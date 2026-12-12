@@ -131,8 +131,7 @@ The rest of the list (array entries) declares the arguments:
 |`c-ml?`| [ ]  | optional color model list            ||  |
 |`c-ssp`| \{ } | color set specification              ||  |
 |`c-spl`| \{ } | color specification list             ||  |
-|  `m`  | \{ } | macro                                | `\macro`, with or without braces | |
-| `cs`  |      | macro name                           | `\macro`, with or without braces | |
+| `cs`  | \{ } | macro name                           | `\macro`, with or without braces | |
 | `reg` |      | register                             | a counter as `\value{counter}`, or a length `\name`: `{ counter: "name" }` or `{ length: "name" }` | |
 |  `r`  | \{ } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |
 | `rb`  | \{ } | raw body                             | like `r`, as `[source, mode, macros]`: `mode` is `V` if the source contains a paragraph break (`\par` or an empty line) outside of groups, and `H` otherwise; `macros` are the names of the macros that are used outside of groups before such a break, and of the environments that are begun or ended there (whether one of them is a vertical-mode macro is only known when the body is used, since macros can be redefined) | |

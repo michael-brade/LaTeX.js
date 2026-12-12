@@ -32,7 +32,6 @@ export type MandatoryArgType =
     | "c-ml" // Color_modellist_group
     | "c-ssp"// Color_set spec_group
     | "c-spl"// Color_spec list_group
-    | "m"    // A macro reference name (e.g., \macro)
     | "cs"   // A macro name, with or without {}: {\macro} or \macro
     | "reg"  // A register (see Register): a counter as \value{counter}, or a length \name
     | "r"    // Raw argument: the unparsed source of a {} group without comments, or of a single token

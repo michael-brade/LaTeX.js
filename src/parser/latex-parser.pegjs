@@ -401,7 +401,6 @@ macro_args =
       / &{ return m.nextArg("l") }    l:(length_group   / &{ m.argError("length group argument expected") })    { m.addParsedArg(l); }
       / &{ return m.nextArg("lg?") }  l: length_group?                                                          { m.addParsedArg(l); }
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
-      / &{ return m.nextArg("m") }    mg:(cs_arg        / &{ m.argError("macro argument expected") })           { m.addParsedArg(mg); }
       / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
       / &{ return m.nextArg("reg") }  r:(register       / &{ m.argError("\\value or length expected") })        { m.addParsedArg(r); }
       / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r[0]); }
