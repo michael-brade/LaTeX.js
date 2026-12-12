@@ -1,0 +1,22 @@
+space in a URL
+.
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+Text \url{a b} more.
+\end{document}
+.
+line 4 (column 12): illegal char in url given
+.
+
+
+< in a URL
+.
+\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+Text \href{a<b}{link} more.
+\end{document}
+.
+line 4 (column 13): illegal char in url given
+.

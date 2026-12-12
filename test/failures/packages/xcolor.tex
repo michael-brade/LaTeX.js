@@ -1,0 +1,22 @@
+\definecolor with an unknown type
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor[foo]{c}{rgb}{1,0,0}
+\begin{document}
+\end{document}
+.
+line 3 (column 13): unknown color type
+.
+
+
+\definecolor with more models than values
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{c}{rgb/cmyk}{1,0,0}
+\begin{document}
+\end{document}
+.
+line 3 (column 13): color models and specs don't match
+.

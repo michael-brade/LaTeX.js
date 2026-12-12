@@ -1,0 +1,30 @@
+\makebox with an unknown position
+.
+Text \makebox[3cm][x]{box} more.
+.
+line 1 (column 14): unknown position: x
+.
+
+
+\parbox with an unknown position
+.
+Text \parbox[x]{3cm}{box} more.
+.
+line 1 (column 13): unknown position: x
+.
+
+
+\parbox with an unknown inner position
+.
+Text \parbox[t][2cm][x]{3cm}{box} more.
+.
+line 1 (column 13): unknown inner-pos: x
+.
+
+
+list in an \mbox
+.
+Text \mbox{\begin{itemize}\item one\end{itemize}} more.
+.
+line 1 (column 11): macro \mbox: group argument expected
+.

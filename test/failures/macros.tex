@@ -1,0 +1,153 @@
+unknown macro
+.
+Text \foo more.
+.
+line 1 (column 7): unknown macro: \foo
+.
+
+
+\newcommand of a defined command
+.
+\newcommand\x{a}
+\newcommand\x{b}
+.
+line 2 (column 12): command \x already defined, or its name starts with \end
+.
+
+
+\newcommand of a command whose name starts with \end
+.
+\newcommand\endfoo{a}
+.
+line 1 (column 12): command \endfoo already defined, or its name starts with \end
+.
+
+
+\renewcommand of an undefined command
+.
+\renewcommand\x{a}
+.
+line 1 (column 14): command \x undefined
+.
+
+
+\renewcommand of a macro of the parser
+.
+\renewcommand\verb{a}
+.
+line 1 (column 14): \verb cannot be redefined
+.
+
+
+\newcommand with ten arguments
+.
+\newcommand\x[10]{a}
+.
+line 1 (column 12): \x: the number of arguments has to be between 0 and 9
+.
+
+
+\newcommand with an illegal parameter
+.
+\newcommand\x[1]{#2}
+.
+line 1 (column 12): illegal parameter #2 in the definition of \x
+.
+
+
+\newcommand with an unclosed body
+.
+\newcommand\x{a { b}
+Text \x.
+.
+line 1 (column 14): macro \newcommand: argument expected
+.
+
+
+\newenvironment of a defined environment
+.
+\newenvironment{itemize}{}{}
+.
+line 1 (column 16): environment itemize already defined, or \itemize or \enditemize is
+.
+
+
+\renewenvironment of an undefined environment
+.
+\renewenvironment{foo}{}{}
+.
+line 1 (column 18): environment foo undefined
+.
+
+
+\renewenvironment of document
+.
+\renewenvironment{document}{}{}
+.
+line 1 (column 18): environment document cannot be redefined
+.
+
+
+\newenvironment with ten arguments
+.
+\newenvironment{foo}[10]{}{}
+.
+line 1 (column 16): environment foo: the number of arguments has to be between 0 and 9
+.
+
+
+\newenvironment with an illegal parameter
+.
+\newenvironment{foo}[1]{#2}{}
+.
+line 1 (column 16): illegal parameter #2 in the definition of the environment foo
+.
+
+
+\newenvironment with a parameter at its end
+.
+\newenvironment{foo}[1]{#1}{#1}
+.
+line 1 (column 16): illegal parameter #1 at the end of the environment foo: it has no arguments
+.
+
+
+error in an expansion
+.
+\newcommand\x{a \y b}
+Text \x.
+.
+line 2 (column 8): unknown macro: \y (in the expansion of \x)
+.
+
+
+recursive macro
+.
+\newcommand\x{\x}
+Text \x.
+.
+line 2 (column 8): \x: too many nested expansions (recursive macro?) (in the expansion of \x)
+.
+
+
+macros that expand to each other
+.
+\newcommand\ping{\pong}
+\newcommand\pong{\ping}
+Text \ping.
+.
+line 3 (column 11): \ping: too many nested expansions (recursive macro?) (in the expansion of \pong) (in the expansion of \ping)
+.
+
+
+code that adds itself to \AtEndDocument again
+.
+\documentclass{article}
+\newcommand\again{x\AtEndDocument{\again}}
+\AtEndDocument{\again}
+\begin{document}
+Text.
+\end{document}
+.
+line 6 (column 1): \AtEndDocument: too many nested expansions (recursive macro?) (in the expansion of \again) (in the expansion of \AtEndDocument)
+.

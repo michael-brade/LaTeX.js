@@ -1,0 +1,148 @@
+unknown environment
+.
+\begin{foo}
+Text.
+\end{foo}
+.
+line 1 (column 8): unknown environment: foo
+.
+
+
+\begin ended by a different \end
+.
+\begin{center}
+Text.
+\end{flushleft}
+.
+line 3 (column 2): \begin{center} ended by \end{flushleft}
+.
+
+
+\begin ended by the end of the document
+.
+\begin{center}
+Text.
+.
+line 1 (column 1): \begin{center} ended by the end of the document
+.
+
+
+\begin ended by }
+.
+{\begin{center}} Text. \end{center}
+.
+line 1 (column 17): \begin{center} ended by }
+.
+
+
+\begin ended by the } of an argument
+.
+Text \textbf{a \begin{center} b} more.
+.
+line 1 (column 13): \begin{center} ended by the } of an argument
+.
+
+
+\end without \begin
+.
+Text \end{center} more.
+.
+line 1 (column 7): \begin{document} ended by \end{center}
+.
+
+
+text before the first \item
+.
+\begin{itemize}
+Text.
+\item item
+\end{itemize}
+.
+line 1 (column 16): missing \item: the content of a list has to be in its items
+.
+
+
+\item outside of a list
+.
+Text \item more.
+.
+line 1 (column 11): lonely \item: it has to be in a list, and not in another environment in the list
+.
+
+
+\item in another environment in a list
+.
+\begin{itemize}
+\item one \begin{center} \item two \end{center}
+\end{itemize}
+.
+line 2 (column 31): lonely \item: it has to be in a list, and not in another environment in the list
+.
+
+
+itemize nested too deeply
+.
+\begin{itemize}\item 1
+\begin{itemize}\item 2
+\begin{itemize}\item 3
+\begin{itemize}\item 4
+\begin{itemize}\item 5
+\end{itemize}
+\end{itemize}
+\end{itemize}
+\end{itemize}
+\end{itemize}
+.
+line 5 (column 16): too deeply nested
+.
+
+
+enumerate nested too deeply
+.
+\begin{enumerate}\item 1
+\begin{enumerate}\item 2
+\begin{enumerate}\item 3
+\begin{enumerate}\item 4
+\begin{enumerate}\item 5
+\end{enumerate}
+\end{enumerate}
+\end{enumerate}
+\end{enumerate}
+\end{enumerate}
+.
+line 5 (column 18): too deeply nested
+.
+
+
+lists nested too deeply
+.
+\begin{itemize}\item 1
+\begin{itemize}\item 2
+\begin{itemize}\item 3
+\begin{itemize}\item 4
+\begin{enumerate}\item 5
+\begin{enumerate}\item 6
+\begin{enumerate}\item 7
+\end{enumerate}
+\end{enumerate}
+\end{enumerate}
+\end{itemize}
+\end{itemize}
+\end{itemize}
+\end{itemize}
+.
+line 7 (column 18): too deeply nested
+.
+
+
+abstract in a book
+.
+\documentclass{book}
+\begin{document}
+\begin{abstract}
+Text.
+\end{abstract}
+\end{document}
+.
+line 3 (column 17): book: environment abstract undefined
+.

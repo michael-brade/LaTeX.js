@@ -1,0 +1,56 @@
+\newcounter of a defined counter
+.
+\newcounter{c}
+\newcounter{c}
+.
+line 2 (column 12): counter c already defined!
+.
+
+
+\newcounter within an unknown counter
+.
+\newcounter{c}[nope]
+.
+line 1 (column 12): no such counter: nope
+.
+
+
+\stepcounter of an unknown counter
+.
+Text \stepcounter{nope} more.
+.
+line 1 (column 18): no such counter: nope
+.
+
+
+\setcounter of an unknown counter
+.
+\setcounter{nope}{1}
+.
+line 1 (column 12): no such counter: nope
+.
+
+
+\value of an unknown counter
+.
+\setcounter{page}{\value{nope}}
+.
+line 1 (column 19): no such counter: nope
+.
+
+
+\arabic of an unknown counter
+.
+Text \arabic{nope} more.
+.
+line 1 (column 13): no such counter: nope
+.
+
+
+\fnsymbol greater than 9
+.
+\setcounter{footnote}{10}
+Text \fnsymbol{footnote}.
+.
+line 2 (column 15): fnsymbol value must be between 1 and 9
+.

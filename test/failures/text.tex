@@ -1,0 +1,47 @@
+\verb ended by the end of the line
+.
+Text \verb|abc
+more|.
+.
+line 1 (column 7): \verb is missing its end delimiter: |
+.
+
+
+\verb ended by the end of the input
+.
+Text \verb|abc
+.
+line 1 (column 7): \verb is missing its end delimiter: |
+.
+
+
+# in the text
+.
+Text # more.
+.
+line 1 (column 6): Expected "\\", EOF, paragraph break, or text but "#" found.
+.
+
+
+& in the text
+.
+Text & more.
+.
+line 1 (column 6): Expected "\\", EOF, paragraph break, or text but "&" found.
+.
+
+
+^ in the text
+.
+Text ^ more.
+.
+line 1 (column 6): Expected "\\", EOF, paragraph break, or text but "^" found.
+.
+
+
+_ in the text
+.
+Text _ more.
+.
+line 1 (column 6): Expected "\\", EOF, paragraph break, or text but "_" found.
+.

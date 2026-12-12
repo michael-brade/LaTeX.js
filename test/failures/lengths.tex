@@ -1,0 +1,39 @@
+\newlength of a defined length
+.
+\newlength{\x}
+\newlength{\x}
+.
+line 2 (column 11): length x already defined!
+.
+
+
+\setlength of an unknown length
+.
+\setlength{\foo}{1cm}
+.
+line 1 (column 11): no such length: foo
+.
+
+
+\addtolength of an unknown length
+.
+\addtolength{\foo}{1cm}
+.
+line 1 (column 13): no such length: foo
+.
+
+
+unknown length as an argument
+.
+Text \hspace{\foo} more.
+.
+line 1 (column 13): macro \hspace: length group argument expected
+.
+
+
+\setlength to something that is not a length
+.
+\setlength{\parindent}{x}
+.
+line 1 (column 23): macro \setlength: length group argument expected
+.

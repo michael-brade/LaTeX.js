@@ -5,7 +5,7 @@ import { describe, test, expect, beforeAll, afterAll } from 'vitest';
 
 import { decode } from 'he'; // TODO: switch to html-entities (?)
 import slugify from 'slugify';
-import { parse, HtmlGenerator, resetSvgIds } from 'latex.js';
+import { parse, HtmlGenerator, SyntaxError as LaTeXSyntaxError, resetSvgIds } from 'latex.js';
 import { HtmlValidate, formatterFactory } from "html-validate/node";
 // import beautify from 'js-beautify';
 import { load as loadFixture, type Fixture } from './lib/load-fixtures.ts';
@@ -13,17 +13,27 @@ import { takeScreenshot, launchBrowsers, closeBrowsers } from './lib/browsers.ts
 
 
 const dirname = import.meta.dirname;
-const subdirs: string[] = [];
 
 
 describe('LaTeX.js fixtures', () => {
     beforeAll(launchBrowsers);
     afterAll(closeBrowsers);
 
-    const fixturesPath = path.join(dirname, 'fixtures');
+    describeFixtures(path.join(dirname, 'fixtures'), runFixture);
+});
 
-    fs.readdirSync(fixturesPath).forEach((name: string) => {
-        const fixtureFile = path.join(fixturesPath, name);
+
+describe('LaTeX.js failure fixtures', () => {
+    describeFixtures(path.join(dirname, 'failures'), runFailure);
+});
+
+
+// a suite for each file in dir, and for each subdirectory a suite with a suite for each of its files
+function describeFixtures(dir: string, run: (fixture: Fixture, name: string) => void): void {
+    const subdirs: string[] = [];
+
+    fs.readdirSync(dir).forEach((name: string) => {
+        const fixtureFile = path.join(dir, name);
         const stat = fs.statSync(fixtureFile);
         if (stat.isDirectory()) {
             subdirs.push(name);
@@ -32,49 +42,38 @@ describe('LaTeX.js fixtures', () => {
 
         describe(name, () => {
             loadFixture(fixtureFile).fixtures.forEach((fixture: Fixture) => {
-                runFixture(fixture, name);
+                run(fixture, name);
             });
         });
     });
 
     // now do the subdirs
-    subdirs.forEach((dir) => {
-        describe(dir, () => {
-            fs.readdirSync(path.join(fixturesPath, dir)).forEach((name) => {
+    subdirs.forEach((subdir) => {
+        describe(subdir, () => {
+            fs.readdirSync(path.join(dir, subdir)).forEach((name) => {
                 describe(name, () => {
-                    const fixtureFile = path.join(fixturesPath, dir, name);
+                    const fixtureFile = path.join(dir, subdir, name);
                     loadFixture(fixtureFile).fixtures.forEach((fixture: Fixture) => {
-                        runFixture(fixture, dir + " - " + name);
+                        run(fixture, subdir + " - " + name);
                     });
                 });
             });
         });
     });
-});
+}
 
 
-describe('LaTeX.js errors', () => {
-    const parseDoc = (source: string) => parse(source, { generator: new HtmlGenerator({ hyphenate: false }) });
-
-    test('code that adds itself to \\AtEndDocument again ends with an error', () => {
-        expect(() => parseDoc(String.raw`
-            \documentclass{article}
-            \newcommand\again{x\AtEndDocument{\again}}
-            \AtEndDocument{\again}
-            \begin{document}
-            Text.
-            \end{document}
-        `)).toThrow(/too many nested expansions/);
-    });
-});
+// "!": run all tests except those with attribute "!"
+// "+": run only those tests with attribute "+"
+function testFn(fixture: Fixture) {
+    return fixture.attrs.has("!") ? test.skip
+         : fixture.attrs.has("+") ? test.only
+         : test;
+}
 
 
 function runFixture(fixture: Fixture, name: string): void {
-    // "!": run all tests except those with attribute "!"
-    // "+": run only those tests with attribute "+"
-    const _test = fixture.attrs.has("!") ? test.skip
-                : fixture.attrs.has("+") ? test.only
-                : test;
+    const _test = testFn(fixture);
 
     const title = fixture.header || 'fixture number ' + fixture.id;
 
@@ -91,20 +90,69 @@ function runFixture(fixture: Fixture, name: string): void {
 }
 
 
+function runFailure(fixture: Fixture): void {
+    testFn(fixture)(fixture.header || 'fixture number ' + fixture.id, () => failureTest(fixture));
+}
+
+
+// translate LaTeX source into HTML, without hyphenation
+function translate(source: string, generator = new HtmlGenerator({ hyphenate: false })): string {
+    resetSvgIds();      // the ids of SVG elements are counted globally
+
+    const div = document.createElement('div');
+    div.appendChild(parse(source, { generator }).domFragment().cloneNode(true));
+    return div.innerHTML;
+}
+
+
+// translated by the generator of each failure fixture after its error and reset(), and compared with a new generator
+const afterResetSource = String.raw`\section{Section}
+Text, {\bfseries bold}, a footnote\footnote{Note.}, and a list:
+\begin{itemize}
+\item item
+\end{itemize}`;
+
+
+// compare the error with the fixture's result; the playground reuses its generator after an error, so after reset(),
+// the generator has to fail with the same error again, and then translate another document like a new generator
+function failureTest(fixture: Fixture): void {
+    const errorShould = fixture.result.replace(/\r\n|\r/g, "\n").trim();
+    const generator = new HtmlGenerator({ hyphenate: false });
+
+    expect(errorOf(fixture.source, generator)).toBe(errorShould);
+
+    generator.reset();
+    expect(errorOf(fixture.source, generator), "after reset()").toBe(errorShould);
+
+    generator.reset();
+    expect(translate(afterResetSource, generator), "the next document after reset()")
+        .toBe(translate(afterResetSource));
+}
+
+
+// translate source, which has to fail, and return the error the way failure fixtures have it: a SyntaxError of
+// LaTeX.js with its position, as "line 2 (column 12): message"; any other error, most likely a bug, as
+// "TypeError: message"
+function errorOf(source: string, generator: HtmlGenerator): string {
+    try {
+        return "no error, the HTML is: " + translate(source, generator);
+    } catch (e) {
+        if (e instanceof LaTeXSyntaxError)
+            return `line ${e.location.start.line} (column ${e.location.start.column}): ${e.message}`;
+
+        console.error(e);       // for its stack
+        return String(e);
+    }
+}
+
+
 // compare the generated html with the fixture's result
 function htmlTest(fixture: Fixture, name: string): void {
-    resetSvgIds();
-
     let htmlIs: string;
     let htmlShould: string;
 
     try {
-        const generator = parse(fixture.source, {
-            generator: new HtmlGenerator({ hyphenate: false })
-        });
-        const div = document.createElement('div');
-        div.appendChild(generator.domFragment().cloneNode(true));
-        htmlIs = div.innerHTML;
+        htmlIs = translate(fixture.source);
         htmlShould = fixture.result;
     } catch (e: any) {
         if (e.location) {

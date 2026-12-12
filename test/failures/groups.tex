@@ -1,0 +1,73 @@
+extra }
+.
+Text } more.
+.
+line 1 (column 7): extra }: there is no group to end here
+.
+
+
+{ ended by the end of the document
+.
+Text { more.
+.
+line 1 (column 1): { ended by the end of the document
+.
+
+
+{ ended by \endgroup
+.
+Text { more \endgroup.
+.
+line 1 (column 22): { ended by \endgroup
+.
+
+
+{ ended by \end
+.
+\begin{center} {Text. \end{center}}
+.
+line 1 (column 24): { ended by \end{center}
+.
+
+
+} in a \begingroup
+.
+\begingroup Text } more.
+.
+line 1 (column 19): extra }: there is no group to end here
+.
+
+
+\begingroup ended by the end of the document
+.
+Text \begingroup more.
+.
+line 1 (column 1): \begingroup ended by the end of the document
+.
+
+
+\begingroup ended by \end
+.
+\begin{center} \begingroup Text. \end{center} \endgroup
+.
+line 1 (column 35): \begingroup ended by \end{center}
+.
+
+
+\endgroup without \begingroup
+.
+Text \endgroup more.
+.
+line 1 (column 15): \begin{document} ended by \endgroup
+.
+
+
+\endgroup in the preamble
+.
+\documentclass{article}
+\endgroup
+\begin{document}
+\end{document}
+.
+line 2 (column 10): \endgroup: there is no group to end here
+.

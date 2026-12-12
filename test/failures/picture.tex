@@ -1,0 +1,59 @@
+\line with slope (0,0)
+.
+\begin{picture}(10,10)
+\put(0,0){\line(0,0){5}}
+\end{picture}
+.
+line 2 (column 16): illegal slope (0,0)
+.
+
+
+\vector with slope (0,0)
+.
+\begin{picture}(10,10)
+\put(0,0){\vector(0,0){5}}
+\end{picture}
+.
+line 2 (column 18): illegal slope (0,0)
+.
+
+
+\line in relative units
+.
+\setlength{\unitlength}{1em}
+\begin{picture}(10,10)
+\put(0,0){\line(1,1){5}}
+\end{picture}
+.
+line 3 (column 16): relative units not allowed for slope
+.
+
+
+\linethickness in relative units
+.
+\begin{picture}(10,10)
+\linethickness{1em}
+\end{picture}
+.
+line 2 (column 15): relative units for \linethickness not supported!
+.
+
+
+\makebox(…) with two optional arguments
+.
+\begin{picture}(10,10)
+\put(0,0){\makebox(2,2)[3cm][c]{x}}
+\end{picture}
+.
+line 2 (column 19): expected \makebox(width,height)[position]{text} but got two optional arguments!
+.
+
+
+\framebox(…) with two optional arguments
+.
+\begin{picture}(10,10)
+\put(0,0){\framebox(2,2)[3cm][c]{x}}
+\end{picture}
+.
+line 2 (column 20): expected \framebox(width,height)[position]{text} but got two optional arguments!
+.

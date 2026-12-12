@@ -62,6 +62,7 @@ The tests and the website use the built library from `dist/` and `bin/`, so buil
 | `lib/` | build tooling only (Vite and peggy plugins, the KaTeX and size option CSS generators, the vue-tsc wrapper), never imported by `src/` |
 | `test/` | the vitest tests (`*.test.ts`, configured in `vitest.config.ts`, which is separate from `vite.config.ts`), with their own `tsconfig.json`; `test/lib/` holds helpers (the puppeteer browsers for the screenshots, the svgdom DOM setup) |
 | `test/fixtures/` | <latex/> sources and their expected HTML, see [Fixtures](#fixtures) |
+| `test/failures/` | <latex/> sources that have to fail, and their expected errors, see [Failure Fixtures](#failure-fixtures) |
 | `test/screenshots/` | the stored screenshots of the fixtures and of the web component |
 | `test/api/` | API examples run by `test/api.test.ts`, and included in the [usage](usage.md) docs |
 | `test/integration/` | files for the integration tests in `test/integration.test.ts`, see [below](#integration-tests) |
@@ -78,7 +79,8 @@ The generator and the macros use TC39 decorators; Babel transpiles them in the V
 or a filter, e.g. `npx vitest run test/cli.test.ts`; the Vitest extension for VS Code runs and debugs single tests.
 `DEBUG=chrome npm test` (or `DEBUG=firefox`) shows that browser with its devtools instead of running it headless.
 
-- `test/fixtures.test.ts` translates the [fixtures](#fixtures) and compares the HTML,
+- `test/fixtures.test.ts` translates the [fixtures](#fixtures) and compares the HTML, and the
+  [failure fixtures](#failure-fixtures) and compares the errors,
 - `test/cli.test.ts` runs `bin/latex.js`,
 - `test/api.test.ts` runs the examples in `test/api/`: the Node examples with `node`, the browser example in Chrome,
   and it takes [screenshots](#screenshots) of the web component examples.
@@ -107,6 +109,34 @@ When a fixture fails, its actual HTML is written to `test/html/`.
 Whitespace in the fixtures is part of the test: `.editorconfig` and `.gitattributes` keep their indentation, trailing
 spaces and line endings as they are. `whitespace.tex` mixes Unix, Windows and old Mac line endings, which editors
 normalize when saving, so `.vscode/settings.json` opens it read-only.
+
+### Failure Fixtures
+
+The files in `test/failures/` (and its subdirectories) contain <latex/> sources that have to fail. They have the
+format of the fixtures, but the source is followed by the expected error instead of the HTML: its position and its
+message.
+
+```
+\newcounter of a defined counter
+.
+\newcounter{c}
+\newcounter{c}
+.
+line 2 (column 12): counter c already defined!
+.
+```
+
+- The position is where the error begins. Its end isn't tested: it is just how far the current rule of the grammar
+  had got.
+- An error that isn't a `SyntaxError` of <latex/>.js has no position, and is written like `TypeError: message`.
+  Such an error is most likely a bug, so the test also prints its stack.
+- The error has to match exactly. If the source doesn't fail, the test fails and shows the HTML.
+- `!` and `+` work as in the fixtures.
+- The playground reuses its generator after an error. So each failure fixture also checks that after `reset()`, the
+  generator fails with the same error again, and then translates another document like a new generator.
+
+The position depends on every character of the source, so `.editorconfig` and `.gitattributes` treat
+`test/failures/` like `test/fixtures/`.
 
 ### Screenshots
 

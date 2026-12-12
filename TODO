@@ -31,9 +31,6 @@
 }
 
 
-- implement negative tests?
-
-
 - CMU fonts: where did I get the woff/CSS files from? install fonttools and
   fix the missing smcp feature registration for latn and DFLT in cmuntt
 
