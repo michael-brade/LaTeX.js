@@ -657,7 +657,7 @@ arg_token       =   _ !begin_group
                     )
                     {
                         g.exitGroup("arg");
-                        return t;
+                        return g.createFragment(t);
                     }
 
 
