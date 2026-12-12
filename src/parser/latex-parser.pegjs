@@ -916,7 +916,7 @@ column_separator =
 verb            =   "verb" s:"*"? _ !char
                     b:.
                         v:$(!nl t:. !{ return b == t; })*
-                    e:.
+                    e:(. / EOF)     // a newline or the end of the input: the end delimiter is missing
                     {
                         b == e || error("\\verb is missing its end delimiter: " + b);
                         if (s)
