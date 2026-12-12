@@ -146,11 +146,12 @@ export const HtmlFactories = {
                         return el;
                     },
 
-    image           : (width: number, height: number, url: string) => () => {
+    image           : (width: string | undefined, height: string | undefined, url: string) => () => {
                         const el = createTag("img");
                         el.src = url;
-                        el.height = height;
-                        el.width = width;
+                        const style = (width ? `width:${width};` : "") + (height ? `height:${height};` : "");
+                        if (style)
+                            el.setAttribute("style", style);
                         return el;
                     },
 

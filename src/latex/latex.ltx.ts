@@ -722,11 +722,15 @@ export class LaTeX
     @Macro("HV") @Args("is")
     ignorespaces() {}
 
-    // stretch     arg_group
-    //
-    // hfill           = \hspace{\fill}
-    // dotfill         =
-    // hrulefill       =
+    // \hfill, \hrulefill and \dotfill stretch in LaTeX; in HTML they are a space, a rule or dots of at least 1em
+    @Macro("H") hfill()             { return [ this.g.createFill("hfill") ]; }
+    @Macro("H") hrulefill()         { return [ this.g.createFill("hrulefill") ]; }
+    @Macro("H") dotfill()           { return [ this.g.createFill("dotfill") ]; }
+
+    // \rule[raise]{width}{height}: a filled box
+    @Macro("H")
+    @Args("l?", "l", "l")
+    rule(raise: Length | undefined, width: Length, height: Length) { return [ this.g.createRule(width, height, raise) ]; }
 
 
     // label, ref
@@ -895,6 +899,27 @@ export class LaTeX
     @Args("i?", "l?", "i?", "l", "g")
     parbox(pos: string | undefined, height: Length | undefined, innerPos: string | undefined, width: Length, txt: unknown)
     {
+        const [ classes, style ] = this._boxLayout(pos, height, innerPos, width);
+        const content = this.g.create(Elements.inline, txt as Node);
+        const box = this.g.create(Elements.inline, content, classes);
+
+        box.setAttribute("style", style);
+
+        return [ box ];
+    }
+
+    // \begin{minipage}[pos][height][inner-pos]{width}: a parbox whose content is the paragraphs of the environment
+    @Macro("V")
+    @Args("i?", "l?", "i?", "l")
+    minipage(pos: string | undefined, height: Length | undefined, innerPos: string | undefined, width: Length)
+    {
+        const [ classes, style ] = this._boxLayout(pos, height, innerPos, width);
+        return [ this.g.createMinipage(classes + " minipage", style) ];
+    }
+
+    // the classes and style of a parbox or minipage
+    _boxLayout(pos: string | undefined, height: Length | undefined, innerPos: string | undefined, width: Length): [string, string]
+    {
         pos ??= "c";
         innerPos ??= pos;
 
@@ -921,21 +946,13 @@ export class LaTeX
             default:  this.g.error(`unknown inner-pos: ${innerPos}`);
         }
 
-        const content = this.g.create(Elements.inline, txt as Node);
-        const box = this.g.create(Elements.inline, content, classes);
-
-        box.setAttribute("style", style);
-
-        return [ box ];
+        return [ classes, style ];
     }
 
 
 
     /*
     \shortstack[pos]{...\\...\\...}, pos: r,l,c (horizontal alignment)
-
-
-    \begin{minipage}[pos][height][inner-pos]{width}
     */
 
 

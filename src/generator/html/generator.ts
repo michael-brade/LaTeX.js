@@ -519,7 +519,7 @@ export class HtmlGenerator extends Generator<Node>
         return f;
     }
 
-    override createImage(width: number, height: number, url: string): HTMLElement
+    override createImage(width: string | undefined, height: string | undefined, url: string): HTMLElement
     {
         return this.createElement(HtmlFactories.image(width, height, url));
     }
@@ -527,6 +527,29 @@ export class HtmlGenerator extends Generator<Node>
     override createLink(url?: string, children?: Node | Node[] | null): HTMLElement
     {
         return this.createElement(HtmlFactories.link(url), children);
+    }
+
+    override createMinipage(classes: string, style: string): HTMLElement
+    {
+        const el = document.createElement("div");
+        el.setAttribute("class", classes);
+        el.setAttribute("style", style);
+        return el;
+    }
+
+    override createFill(kind: "hfill" | "hrulefill" | "dotfill"): HTMLElement
+    {
+        const span = document.createElement("span");
+        span.setAttribute("class", kind);
+        return span;
+    }
+
+    override createRule(width: Length, height: Length, raise?: Length): HTMLElement
+    {
+        const span = document.createElement("span");
+        span.setAttribute("class", "rule");
+        span.setAttribute("style", `width:${width.value};height:${height.value}` + (raise ? `;vertical-align:${raise.value}` : ""));
+        return span;
     }
 
     override createMulticols(cols: number): HTMLElement

@@ -116,7 +116,8 @@ export abstract class Generator<TNode = unknown> extends
     // create a fragment; arguments may be Node(s) and/or arrays of Node(s)
     abstract override createFragment(...args: (TNode | TNode[])[]): TNode | undefined
 
-    abstract createImage(width: number, height: number, url: string): TNode
+    // width and height are CSS lengths; without them, the image keeps its own size
+    abstract createImage(width: string | undefined, height: string | undefined, url: string): TNode
     abstract createPicture(size: Vector, content: any, offset?: Vector): TNode
 
     // create a link to the given URL; without URL, create a link that doesn't lead anywhere
@@ -124,6 +125,15 @@ export abstract class Generator<TNode = unknown> extends
 
     // create a container that typesets its content in the given number of columns
     abstract createMulticols(cols: number): TNode
+
+    // create the box of a minipage, with the classes and style of a parbox; the paragraphs go into it
+    abstract createMinipage(classes: string, style: string): TNode
+
+    // create \hfill, \hrulefill or \dotfill
+    abstract createFill(kind: "hfill" | "hrulefill" | "dotfill"): TNode
+
+    // create a \rule: a filled box, raised by raise
+    abstract createRule(width: Length, height: Length, raise?: Length): TNode
 
     abstract createDocument(fs: unknown): void
 

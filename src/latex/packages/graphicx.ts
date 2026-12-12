@@ -1,6 +1,7 @@
 import type { Generator } from '../../generator/generator.ts';
 import { Macro, Args } from '../../macros.ts';
 import type { PackageOpts } from "../../options.ts";
+import { Length } from '../../types.ts';
 
 
 export class Graphicx
@@ -110,9 +111,24 @@ export class Graphicx
         // order of the keys is important! insert into map in order!
 
         // Safely check for properties if kvl is provided via null-safe calls (.get)
-        const width = kvl?.get("width");
-        const height = kvl?.get("height");
+        const width = this.cssLength(kvl?.get("width"));
+        // keepaspectratio: the image fits both, so only the width is kept
+        const height = kvl?.has("keepaspectratio") && width ? undefined : this.cssLength(kvl?.get("height"));
 
         return [ this.g.createImage(width, height, file) ];
+    }
+
+    // a key value like "5cm", "0.9\linewidth" or "\textwidth" as a CSS length, or undefined
+    private cssLength(v: unknown): string | undefined
+    {
+        const m = typeof v === "string" && /^\s*([-+]?(?:\d+\.?\d*|\.\d+)?)\s*(?:\\([a-z@]+)|([a-z]{2}))\s*$/i.exec(v);
+        if (!m)
+            return undefined;
+
+        const f = m[1] ? parseFloat(m[1]) : 1;
+        if (m[2])
+            return this.g.hasLength(m[2]) ? this.g.length(m[2]).mul(f).value : undefined;
+
+        return new Length(this.g, f, m[3]!).value;
     }
 }
