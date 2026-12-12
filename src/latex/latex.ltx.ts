@@ -6,6 +6,7 @@ import type { MacroArgs, MacroMode, RawBody, Register } from "../macros.ts"
 import type { PackageOpts } from "../options.ts"
 import { Length, Vector } from "../types.ts"
 
+import { newTheorem, theoremStyles } from "./theorems.ts"
 import { symbols } from "./symbols.ts"
 import { kernelLengths } from "./lengths.ts"
 import { listSpacing } from "./documentclasses/size.ts"
@@ -616,6 +617,17 @@ export class LaTeX
     @Macro("H")
     @Args("r")
     ref(label: string)      { return [ this.g.ref(label) ]; }
+
+
+    // theorems: \newtheorem{env}[numbered like]{name} or \newtheorem{env}{name}[within] defines the environment env,
+    // \begin{env}[note]; with both optional arguments, the last one is ignored
+
+    @Macro("HV")
+    @Args("i", "i?", "g", "i?")
+    newtheorem(env: string, counter: string | undefined, name: Node, within?: string)
+    {
+        newTheorem(this.g, theoremStyles.kernel, env, counter, name, counter ? undefined : within);
+    }
 
 
 

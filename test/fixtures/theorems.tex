@@ -1,0 +1,75 @@
+theorems with \newtheorem
+.
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{note}{Note}
+
+\begin{theorem}
+Every theorem has a head.
+\end{theorem}
+\begin{lemma}[Note]
+Lemmas share the counter of the theorems.
+
+This is the second paragraph.
+\end{lemma}
+\begin{note}A note has its own counter.\end{note}
+.
+<div class="body">
+<div class="theorem" id="theorem-1"><p><span class="bf">Theorem 1</span> <span class="it">Every theorem has a head.</span></p>
+</div>
+<div class="theorem" id="lemma-2"><p><span class="bf">Lemma 2 (Note)</span> <span class="it">Lemmas share the counter of the theorems.</span></p>
+<p><span class="it">This is the second paragraph.</span></p>
+</div>
+<div class="theorem" id="note-3"><p><span class="bf">Note 1</span> <span class="it">A note has its own counter.</span></p>
+</div>
+</div>
+.
+
+
+a theorem numbered within sections, with \label and \ref
+.
+\documentclass{article}
+\newtheorem{thm}{Theorem}[section]
+\begin{document}
+\section{First}
+\begin{thm}\label{thm:a}
+Text.
+\end{thm}
+\section{Second}
+\begin{thm}[Name]\label{thm:b}
+See Theorem~\ref{thm:a}, and also~\ref{thm:c}.
+\end{thm}
+\begin{thm}\label{thm:c}
+Text.
+\end{thm}
+\end{document}
+.
+<div class="body">
+<h2 id="sec-1">1 First</h2>
+<div class="theorem" id="thm-2"><p><span class="bf">Theorem 1.1</span> <span class="it">Text.</span></p>
+</div>
+<h2 id="sec-3">2 Second</h2>
+<div class="theorem" id="thm-4"><p><span class="bf">Theorem 2.1 (Name)</span> <span class="it">See Theorem </span><span class="it"><a href="#thm-2">1.1</a></span><span class="it">, and also </span><span class="it"><a href="#thm-5">2.2</a></span><span class="it">.</span></p>
+</div>
+<div class="theorem" id="thm-5"><p><span class="bf">Theorem 2.2</span> <span class="it">Text.</span></p>
+</div>
+</div>
+.
+
+
+a theorem whose content starts with a list
+.
+\newtheorem{theorem}{Theorem}
+\begin{theorem}
+\begin{itemize}
+\item an item
+\end{itemize}
+\end{theorem}
+.
+<div class="body">
+<div class="theorem" id="theorem-1"><div><span class="bf">Theorem 1</span> </div>
+<ul class="list"><li><span class="itemlabel"><span class="hbox llap">•</span></span><p><span class="it">an item</span></p>
+</li></ul>
+</div>
+</div>
+.
