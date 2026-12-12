@@ -39,3 +39,14 @@
   begin, end...
 - make the parser modular, let it know the LaTeX syntax and noting else
 - packages should be able to define their own grammars for their macros
+
+
+- (maybe?) add new macro category: S for Symbol (or T for Text) (and H V HV P)
+
+// get escape out of there!
+new_symbol =
+      escape !char !space s:. &{ return g.hasSymbol(s); }
+    / escape name:identifier  &{ return g.hasSymbol(name); } _
+    / escape d:$(char !char / !char .)  &{ return g.hasDiacritic(d); } _
+
+// merge diacritic and symbol?
