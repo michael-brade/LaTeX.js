@@ -135,8 +135,8 @@ document =
     skip_all_space            // drop spaces at the beginning of the document
     (p:paragraph { g.emit(p); })*
     skip_all_space            // drop spaces at the end of the document
+    !{ g.useHook("enddocument"); }                                                  // \AtEndDocument
     {
-        g.useHook("enddocument");                                                   // \AtEndDocument
         g.createDocument(g.endDocument());
         g.logUndefinedRefs();
         return g;
