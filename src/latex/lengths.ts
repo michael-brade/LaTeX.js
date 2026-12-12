@@ -34,6 +34,7 @@ export const kernelLengths = {
 
     // paragraphs and vertical space
     parindent:          0,
+    baselineskip:       0,
     parskip:            0,          // ltplain.dtx: 0pt plus 1pt
 
     smallskipamount:    0,

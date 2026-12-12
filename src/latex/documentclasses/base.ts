@@ -114,6 +114,8 @@ export class Base
         const clo = this.g.sizeOption;
 
         this.g.setLength("parindent", pt(clo.parindent));
+        // \baselineskip of \normalsize: 12pt at 10pt (struts and spacing use it)
+        this.g.setLength("baselineskip", pt(clo.fontSizes.normalsize * 1.2));
         this.g.setLength("smallskipamount", pt(clo.smallskipamount));
         this.g.setLength("medskipamount", pt(clo.medskipamount));
         this.g.setLength("bigskipamount", pt(clo.bigskipamount));
