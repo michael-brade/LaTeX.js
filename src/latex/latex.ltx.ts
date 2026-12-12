@@ -208,6 +208,16 @@ export class LaTeX
     @Macro("H")
     noindent()          { this.g.leaveVmode("noindent"); }
 
+    // start an indented paragraph; in a paragraph, an empty box of width \parindent
+    @Macro("H")
+    indent(): unknown[] {
+        if (this.g.inVmode()) {
+            this.g.leaveVmode();
+            return [];
+        }
+        return [ this.g.createHSpace(this.g.length("parindent")) ];
+    }
+
     // vertical space; in a paragraph, it comes after the current line
     @Macro("HV")
     @Args("s", "l", "sh")
