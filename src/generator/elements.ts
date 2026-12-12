@@ -36,6 +36,9 @@ const kinds = [
     // title, abstract
     "titlepage", "title", "author", "date", "abstract",
 
+    // floats
+    "float", "caption",
+
     // verbatim
     "verb", "verbatim",
 ] as const

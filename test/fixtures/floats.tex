@@ -1,0 +1,84 @@
+figure and table with captions, \label and \ref
+.
+See Figure~\ref{fig:a} and Table~\ref{tab:a}.
+\begin{figure}[htbp]
+\centering
+The content of the figure.
+\caption{A figure.}\label{fig:a}
+\end{figure}
+The text goes on.
+\begin{table}[!h]
+\caption[Short]{A table.\label{tab:a}}
+The content of the table.
+\end{table}
+
+This is Figure~\ref{fig:a}.
+.
+<div class="body">
+<p>See Figure <a href="#figure-1">1</a> and Table <a href="#table-2">1</a>.</p>
+<figure class="figure centering"><p class="centering">The content of the ﬁgure.</p>
+<figcaption class="caption centering" id="figure-1">Figure 1: A ﬁgure.</figcaption>
+</figure>
+<p class="continue">The text goes on.</p>
+<figure class="table"><figcaption class="caption" id="table-2">Table 1: A table.</figcaption>
+<p>The content of the table.</p>
+</figure>
+<p>This is Figure <a href="#figure-1">1</a>.</p>
+</div>
+.
+
+
+figure* and table*, and a float with two captions
+.
+\begin{figure*}
+The first part.
+\caption{First}
+The second part.
+\caption{Second}
+\end{figure*}
+\begin{table*}
+\caption{Table}
+\end{table*}
+.
+<div class="body">
+<figure class="figure"><p>The ﬁrst part.</p>
+<div class="caption" id="figure-1">Figure 1: First</div>
+<p>The second part.</p>
+<figcaption class="caption" id="figure-2">Figure 2: Second</figcaption>
+</figure>
+<figure class="table"><figcaption class="caption" id="table-3">Table 1: Table</figcaption>
+</figure>
+</div>
+.
+
+
+floats are numbered per chapter in a book
+.
+\documentclass{book}
+\begin{document}
+\listoffigures
+\chapter{One}
+\begin{figure}
+\caption{A figure in the first chapter.}
+\end{figure}
+\chapter{Two}
+\begin{figure}
+\caption{A figure in the second chapter.}
+\end{figure}
+\begin{table}
+\caption{A table in the second chapter.}
+\end{table}
+\end{document}
+.
+<div class="body">
+<h1>List of Figures</h1>
+<h1 id="sec-1"><span class="chapterhead">Chapter 1</span> One</h1>
+<figure class="figure"><figcaption class="caption" id="figure-2">Figure 1.1: A ﬁgure in the ﬁrst chapter.</figcaption>
+</figure>
+<h1 id="sec-3"><span class="chapterhead">Chapter 2</span> Two</h1>
+<figure class="figure"><figcaption class="caption" id="figure-4">Figure 2.1: A ﬁgure in the second chapter.</figcaption>
+</figure>
+<figure class="table"><figcaption class="caption" id="table-5">Table 2.1: A table in the second chapter.</figcaption>
+</figure>
+</div>
+.

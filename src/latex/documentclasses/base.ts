@@ -347,4 +347,123 @@ export class Base
     {
         this.g.macro("endquotation");
     }
+
+
+    // floats
+
+    /**
+     * The floats that are not ended yet, innermost last: their type (the counter, figure or table), and their
+     * captions, each with its content and its id.
+     *
+     * A float does not float in HTML: it is placed where it is in the source, so its placement is ignored.
+     */
+    protected readonly _floats: { type: string, captions: Map<unknown, { content: unknown[], id: string }> }[] = [];
+
+    // figure* and table* span both columns in LaTeX; here, they are the same as figure and table
+
+    @Macro("V")
+    @Args("s", "o?")
+    figure(_star: boolean, _placement?: unknown)    { this._startfloat("figure"); }
+    endfigure()                                     { this._endfloat(); }
+
+    @Macro("V")
+    @Args("s", "o?")
+    table(_star: boolean, _placement?: unknown)     { this._startfloat("table"); }
+    endtable()                                      { this._endfloat(); }
+
+    protected _startfloat(type: string): void
+    {
+        const float = { type, captions: new Map<unknown, { content: unknown[], id: string }>() };
+        this._floats.push(float);
+
+        // the float is a list with one item, which gets its content when it ends: the captions may need to be changed
+        this.g.beginList(
+            () => content => this._placeCaptions(float.captions, content),
+            items => [ this.g.create(Elements.float, items, type) ]
+        );
+        this.g.item(null);
+    }
+
+    protected _endfloat(): void
+    {
+        this._floats.pop();
+
+        // the float is not part of the text around it
+        this.g.continue();
+    }
+
+    // a float can only have one caption in HTML (<figcaption>), its first or last child: the others become blocks
+    private _placeCaptions(captions: Map<unknown, { content: unknown[], id: string }>, content: unknown[]): unknown[]
+    {
+        let first = true;
+
+        return content.map((node, i) => {
+            const caption = captions.get(node);
+            if (!caption)
+                return node;
+
+            if (first && (i === 0 || i === content.length - 1)) {
+                first = false;
+                return node;
+            }
+
+            const block = this.g.create(Elements.block, caption.content, "caption");
+            this.g.setId(block, caption.id);
+            return block;
+        });
+    }
+
+
+    /**
+     * \caption[short]{text}: "Figure 1: text", numbered with the counter of the float. Like a section, it is called
+     * first before its arguments are parsed, to step the counter and set \@currentlabel, so that a \label in the text
+     * refers to it. The short version is for the list of figures, which is not implemented yet.
+     */
+    @Macro("V")
+    @Args("X", "o?", "g")
+    caption(...args: [] | [short: unknown, text: unknown])
+    {
+        const float = this._floats.at(-1);
+        if (!float)
+            this.g.error("\\caption outside of a float");
+
+        const type = float.type;
+
+        // an empty text is undefined as well
+        if (args.length === 0) {
+            this.g.stepCounter(type);
+            this.g.refCounter(type, type + "-" + this.g.nextId());
+            return;
+        }
+
+        const content = [
+            ...this.g.macro(type + "name"),
+            this.g.createText(this.g.symbol("nobreakspace")),
+            ...this.g.macro("the" + type),
+            this.g.createText(":"),
+            this.g.createText(this.g.symbol("space")),
+            args[1]
+        ];
+
+        const id = this.g.currentLabel().id;
+        const el = this.g.create(Elements.caption, content, "caption");
+        this.g.setId(el, id);
+
+        float.captions.set(el, { content, id });
+        return [ el ];
+    }
+
+    @Macro("V")
+    listoffigures()
+    {
+        // TODO: the list itself is not implemented yet
+        return this._unnumberedHeading(this.g.macro("listfigurename"));
+    }
+
+    @Macro("V")
+    listoftables()
+    {
+        // TODO: the list itself is not implemented yet
+        return this._unnumberedHeading(this.g.macro("listtablename"));
+    }
 }
