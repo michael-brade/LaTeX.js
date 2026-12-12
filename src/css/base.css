@@ -540,6 +540,11 @@ h1, h2, h3, h4 {
     vertical-align: top;
 }
 
+/* minipages side by side: a paragraph holding only the space between them stays on their line */
+.minipage + p:has(> :is(.hfill, .hspace, .hrulefill, .dotfill):only-child) {
+    display: inline;
+}
+
 /* \rule */
 .rule {
     display: inline-block;
