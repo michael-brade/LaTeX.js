@@ -154,7 +154,7 @@ export const HtmlFactories = {
                         return el;
                     },
 
-    marginPar       : (margin: string) => () => createTag("div", margin),
+    marginPar       : (margin: string) => () => createTag("aside", margin),
 
     picture         : () => createTag("span", "picture"),
     pictureCanvas   : () => createTag("span", "picture-canvas"),
