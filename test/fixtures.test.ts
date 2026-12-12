@@ -53,6 +53,25 @@ describe('LaTeX.js fixtures', () => {
 });
 
 
+describe('LaTeX.js packages', () => {
+    // the lengths a package sets in the preamble are the document's defaults, so they show on the page, not on a <p>
+    test('parskip: no indent, and half a line, .5\\baselineskip, between paragraphs', () => {
+        const generator = new HtmlGenerator({ hyphenate: false });
+        parse(String.raw`
+            \documentclass{article}
+            \usepackage{parskip}
+            \begin{document}
+            Text.
+            \end{document}
+        `, { generator });
+        const page = document.createElement('div');
+        generator.applyLengthsAndGeometryToDom(page);
+        expect(page.style.getPropertyValue('--parindent')).toBe('0px');
+        expect(page.style.getPropertyValue('--parskip')).toBe('7.97px');   // 6pt at 10pt
+    });
+});
+
+
 describe('LaTeX.js errors', () => {
     const parseDoc = (source: string) => parse(source, { generator: new HtmlGenerator({ hyphenate: false }) });
 
