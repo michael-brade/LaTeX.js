@@ -768,7 +768,7 @@ num_expr        =   _ head:num_term tail:(_ ("+" / "-") _ num_term)* _
 
 // {color expression}
 color_group             =   _ begin_group
-                                @color
+                                @$color
                             end_group
 
 // {color model-list}
