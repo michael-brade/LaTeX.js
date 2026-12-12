@@ -1343,15 +1343,15 @@ export class LaTeX
     ////////////////////
 
     @Macro("HV")
-    @Args("m")
+    @Args("cs")
     newlength(id: string)               { this.g.newLength(id); }
 
     @Macro("HV")
-    @Args("m", "l")
+    @Args("cs", "l")
     setlength(id: string, l: Length)    { this.g.setLength(id, l); }
 
     @Macro("HV")
-    @Args("m", "l")
+    @Args("cs", "l")
     addtolength(id: string, l: Length)  { this.g.setLength(id, this.g.length(id).add(l)); }
 
 
