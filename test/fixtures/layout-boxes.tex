@@ -1,0 +1,28 @@
+#
+a length can be a register with a factor
+.
+\setlength{\parindent}{0.5\textwidth}
+x \vspace{\fill} y \hspace{-\parindent}z
+.
+<div class="body"><p style="--parindent: 229.141px;">x <span class="vspace-inline" style="margin-bottom:0px"></span>y <span style="margin-right:-229.141px"></span>z</p></div>
+.
+
+#
+minipage holds paragraphs
+.
+\begin{minipage}[t]{0.5\linewidth}
+a
+
+b
+\end{minipage}
+.
+<div class="body"><div class="parbox p-t p-ct minipage" style="width:229.141px;"><p>a</p><p>b</p></div></div>
+.
+
+#
+hfill, hrulefill, dotfill and rule
+.
+a \hfill b \hrulefill c \dotfill d \rule{1cm}{2pt} \rule[-1pt]{\textwidth}{0.4pt}
+.
+<div class="body"><p>a <span class="hfill"></span>b <span class="hrulefill"></span>c <span class="dotfill"></span>d <span class="rule" style="width:37.795px;height:2.657px"></span> <span class="rule" style="width:458.281px;height:0.531px;vertical-align:-1.328px"></span></p></div>
+.

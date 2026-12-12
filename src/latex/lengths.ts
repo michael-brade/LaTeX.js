@@ -29,6 +29,9 @@ export const kernelLengths = {
 
     linewidth:          0,
 
+    // glue: \fill stretches in LaTeX, here it is a length of 0
+    fill:               0,
+
     // paragraphs and vertical space
     parindent:          0,
     parskip:            0,          // ltplain.dtx: 0pt plus 1pt

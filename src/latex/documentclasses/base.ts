@@ -138,6 +138,9 @@ export class Base
             textwidth = maxTextwidth;
 
         this.g.setLength("textwidth", textwidth);
+        // outside lists and columns, \linewidth and \columnwidth are \textwidth
+        this.g.setLength("linewidth", textwidth);
+        this.g.setLength("columnwidth", textwidth);
 
         // \columnsep, \columnseprule
         for (const [ name, value ] of Object.entries(fixedLengths))
