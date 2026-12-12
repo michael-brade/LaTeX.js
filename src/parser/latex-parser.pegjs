@@ -651,8 +651,7 @@ arg_group       =   _ begin_group
 arg_token       =   _ !begin_group
                     & { g.enterGroup(false, "arg"); return true; }
                     t:(
-                        c:(char / digit / punctuation / hyphen / quotes / ctrl_sym / symbol / utf8_char)
-                                                            { return g.createText(c); }
+                        c:primitive                         { return g.createText(c); }
                       / escape name:identifier &{ return m.beginMacro(name, "H", "HV"); } @macro_call
                       / &{ g.exitGroup("arg"); return false; }
                     )
