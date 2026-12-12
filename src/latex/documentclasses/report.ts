@@ -26,6 +26,8 @@ export class Report extends Base
     chaptername() { return [ "Chapter" ]; }
     bibname() { return [ "Bibliography" ]; }
 
+    protected override _bibname(): string { return "bibname"; }
+
     @Macro("V")
     @Args("s", "X", "o?", "g")
     part(s: any, toc: any, ttl: any)

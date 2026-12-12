@@ -1,0 +1,73 @@
+thebibliography, \bibitem and \cite
+.
+See \cite{knuth}, \cite[p.~5]{lamport, knuth}, and \cite{unknown}.
+
+\begin{thebibliography}{9}
+\bibitem{lamport} Leslie Lamport, \emph{\LaTeX: A Document Preparation System}.
+
+A second paragraph.
+\bibitem[Knu84]{knuth}
+    Donald Knuth, \emph{The \TeX book}.
+\bibitem{goossens} Michel Goossens et al., \emph{The \LaTeX\ Companion}.
+\end{thebibliography}
+\cite{goossens} after the bibliography.
+.
+<div class="body">
+<p>See [<a href="#bib-2">Knu84</a>], [<a href="#bib-1">1</a>, <a href="#bib-2">Knu84</a>, p. 5], and [<a>??</a>].</p>
+<h2>References</h2>
+<ol class="list thebibliography"><li><span class="itemlabel"><span class="hbox llap"><span id="bib-1">[1]</span></span></span><p>Leslie Lamport, <span class="it"><span class="latex">L<span class="a">a</span>T<span class="e">e</span>X</span>: A Document Preparation System</span>.</p>
+<p>A second paragraph.</p>
+</li><li><span class="itemlabel"><span class="hbox llap"><span id="bib-2">[Knu84]</span></span></span><p>Donald Knuth, <span class="it">The <span class="tex">T<span class="e">e</span>X</span>book</span>.</p>
+</li><li><span class="itemlabel"><span class="hbox llap"><span id="bib-3">[2]</span></span></span><p>Michel Goossens et al., <span class="it">The <span class="latex">L<span class="a">a</span>T<span class="e">e</span>X</span>​ Companion</span>.</p>
+</li></ol>
+<p class="continue">[<a href="#bib-3">2</a>] after the bibliography.</p>
+</div>
+.
+
+
+the bibliography of a book is a chapter, \bibname
+.
+\documentclass{book}
+\renewcommand{\bibname}{Literature}
+\begin{document}
+\chapter{One}
+As shown in~\cite{a}.
+\begin{thebibliography}{1}
+\bibitem{a} An author, a book.
+\end{thebibliography}
+\end{document}
+.
+<div class="body">
+<h1 id="sec-1"><span class="chapterhead">Chapter 1</span> One</h1>
+<p>As shown in [<a href="#bib-2">1</a>].</p>
+<h1>Literature</h1>
+<ol class="list thebibliography"><li><span class="itemlabel"><span class="hbox llap"><span id="bib-2">[1]</span></span></span><p>An author, a book.</p>
+</li></ol>
+</div>
+.
+
+
+\bibliography and \bibliographystyle output nothing
+.
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{references}
+.
+<div class="body">
+</div>
+.
+
+
+\frenchspacing, often at the beginning of a bibliography, is accepted
+.
+\begin{thebibliography}{9}\frenchspacing
+\bibitem{a} An entry.
+\end{thebibliography}
+\nonfrenchspacing
+.
+<div class="body">
+<h2>References</h2>
+<ol class="list thebibliography"><li><span class="itemlabel"><span class="hbox llap"><span id="bib-1">[1]</span></span></span><p>An entry.</p>
+</li></ol>
+</div>
+.

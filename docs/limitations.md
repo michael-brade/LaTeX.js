@@ -6,6 +6,10 @@
 - Because of the limitations when parsing <TeX/> as a context-free grammar (see [below](#parsing-tex)), native <latex/>
   packages cannot be parsed and loaded. Instead, the macros those packages (and documentclasses) provide have to be
   implemented in JavaScript.
+- Likewise, BibTeX databases (`.bib` files) cannot be read: `\bibliography{file}` and `\bibliographystyle{style}`
+  output nothing, and a `\cite` of a key that has no `\bibitem` in a `thebibliography` environment is shown as `[??]`.
+  The bibliography has to be written with `thebibliography` and `\bibitem`. Its labels are in the margin of the list,
+  whose width does not depend on the widest label.
 - Every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently
   unsupported; for the macros and environments defined in the document, see [below](#parsing-tex).
 - This is a <latex/> implementation, so most of the plain<TeX/> macros are missing. Also, I don't create an intermediate

@@ -1423,6 +1423,72 @@ export class LaTeX
 
 
 
+    ////////////////
+    // bibliography
+    ////////////////
+
+    // \cite[note]{key1,key2}: "[1, 2, note]", each label a link to its \bibitem
+    @Macro("H")
+    @Args("o?", "r")
+    cite(note: Node | undefined, keys: string)
+    {
+        const result: (Node | string)[] = [ "[" ];
+
+        keys.split(",").map(key => key.trim()).filter(Boolean).forEach((key, i) => {
+            if (i > 0)
+                result.push(", ");
+
+            result.push(this.g.cite(key) as Node);
+        });
+
+        if (note)
+            result.push(", ", note);
+
+        result.push("]");
+        return result;
+    }
+
+    // \bibitem[label]{key}: begin an entry of thebibliography; without a label, it is numbered (counter enumiv)
+    @Macro("V")
+    @Args("o?", "r")
+    bibitem(label: Node | undefined, key: string)
+    {
+        // the label without the attributes of the bibliography: \cite copies it, and the item has them
+        this.g.enterGroup();
+
+        if (!label) {
+            this.g.stepCounter("enumiv");
+            label = this.g.createText(this.g.arabic(this.g.counter("enumiv"))) as Node;
+        }
+
+        const id = "bib-" + this.g.nextId();
+        this.g.setBibitem(key.trim(), { id, label });
+
+        // \@biblabel
+        const biblabel = this.g.create(Elements.inline, [
+            this.g.createText("["), label.cloneNode(true), this.g.createText("]")
+        ]);
+        this.g.setId(biblabel, id);
+
+        this.g.exitGroup();
+
+        this.g.item(biblabel);
+    }
+
+    // BibTeX databases cannot be read: there are no entries for the keys that are only cited
+    @Macro("HV")
+    @Args("r")
+    bibliography(_files: string)
+    {
+        console.warn("warning: \\bibliography: BibTeX databases are not supported, use thebibliography");
+    }
+
+    @Macro("HV")
+    @Args("r")
+    bibliographystyle(_style: string) {}
+
+
+
     ////////////////////////////
     // TeX: registers, logging
     ////////////////////////////
@@ -1525,6 +1591,10 @@ export class LaTeX
 
     @Macro("HV") fussy() {}
     @Macro("HV") sloppy() {}
+
+    // there is no larger space after a sentence in HTML
+    @Macro("HV") frenchspacing() {}
+    @Macro("HV") nonfrenchspacing() {}
 
     // these make no sense without pagebreaks
 

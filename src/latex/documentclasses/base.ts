@@ -326,6 +326,38 @@ export class Base
     }
 
 
+    // bibliography
+
+    // the name of the heading of the bibliography
+    protected _bibname(): string { return "refname"; }
+
+    // \begin{thebibliography}{widest label}: the heading and the list of the entries, \bibitem; the widest label
+    // is not used, the labels are in the margin of the list
+    @Macro("V")
+    @Args("r")
+    thebibliography(_widest: string)
+    {
+        const heading = this._unnumberedHeading(this.g.macro(this._bibname()));
+
+        this.g.setCounter("enumiv", 0);
+
+        this.g.beginList(
+            given => {
+                const label = this.g.create(Elements.inline, given, "hbox llap");
+                const makelabel = this.g.create(Elements.itemlabel, label, this.g.fontSize());
+
+                return content => this.g.create(Elements.listitem, [ makelabel, ...content ]);
+            },
+            items => [ ...heading, this.g.create(Elements.orderedList, items, "thebibliography") ]
+        );
+    }
+
+    endthebibliography(): void
+    {
+        this.g.continue();
+    }
+
+
     // abstract
 
     @Macro("V")
