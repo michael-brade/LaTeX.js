@@ -594,7 +594,9 @@ export class HtmlGenerator extends Generator<Node>
         // KaTeX only needs appendChild() and textContent, a fragment is fine
         katex.render(math, f as unknown as HTMLElement, {
             displayMode: display,
-            throwOnError: false
+            throwOnError: false,
+            // \ensuremath in math is its argument (in text, latex.ltx has it)
+            macros: { "\\ensuremath": "{#1}" }
         });
 
         // math doesn't have the current font attributes, except for the size;

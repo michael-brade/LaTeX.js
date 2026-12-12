@@ -710,6 +710,12 @@ export class LaTeX
 
     ///////////////
 
+    // math, whether it is used in text or (see parseMath) in math
+    @Macro("H")
+    @Args("r")
+    ensuremath(math: string)        { return [ this.g.parseMath(math, false) ]; }
+
+
     // horizontal spacing
     @Macro("H")
     @Args("s", "l")
