@@ -25,19 +25,20 @@ There are some limitations that could theoretically be fixed with (a lot) more e
   don't know about depth, they only have a height. HTML text in a box does have a baseline, but it *always* adds the
   space under the baseline. This causes little visual differences compared to <latex/>.
 - Paragraphs are `<p>` elements, and boxes are `<span>` elements. HTML doesn't allow block-level elements in either: a
-  browser that parses HTML even ends the `<p>` where one begins. So a paragraph or box that contains one, e.g. a list
-  in a `\parbox` or in a cell of a `tabular`, is a `<p-latex>` or `<span-latex>` element instead, which looks the same.
+  browser that parses HTML even ends the `<p>` where one begins. So a paragraph or box that contains one, e.g. a
+  `tabular` or a list in a `\parbox`, is a `<p-latex>` or `<span-latex>` element instead, which looks the same.
   Your own CSS rules for `p` or `span` have to include them.
 - Horizontal glue, like `\hfill` in a paragraph of text, or stretch and shrink in lengths, is not possible, unless
   I switch to use something like `tex-linebreak2`.
-- A `tabular` is part of a paragraph, where HTML doesn't allow a `<table>`, so it is a CSS grid of `<span>` elements.
-  This has some consequences:
-  - A cell of `\multicolumn` that has vertical rules of its own is not aligned at the baseline of the other cells of its
-    row, its text is at the top of the row. That only shows if another cell of the row is higher than a line of text,
-    like a fraction, or text in a larger font.
-  - Lists and other environments that end the paragraph can be used in a `p` column, but then the HTML cannot be
-    saved and loaded again: a browser doesn't accept them inside of a paragraph when it parses HTML. The same is true
-    for a `\parbox`.
+- A `tabular` is a `<table>` whose cells are aligned at their baseline; its vertical rules are borders of the cells,
+  and its horizontal rules are rows of their own. There are some differences, though:
+  - A cell of `\multicolumn` that has @-expressions or two vertical rules next to each other of its own has them in a
+    line with its text, so its rules are only as high as its text, not as its row.
+  - A cell of `\multicolumn` that is wider than the columns it spans makes them wider: <latex/> adds the extra width
+    to the last of them, a browser distributes it over all of them.
+  - Firefox (as of version 159) makes a row only as high as its highest cell, not as high as its cells need once they
+    are aligned at their baseline. So if a cell has more lines than another one with a higher first line, like a
+    fraction or text in a larger font, its last line overflows the row. That is a bug in Firefox.
   - The `array` package is not available: no `m` and `b` columns, and no `>{...}`, `<{...}`, or `!{...}`.
   - The width of a `p` column and of a `tabular*` has to be given with a unit: lengths like `\textwidth` cannot be used
     there yet (nor anywhere else).

@@ -9,11 +9,10 @@ Some text before
 \end{tabular}
 and some text after the table.
 .
-<div class="body">
-<p>Some text before <span class="tabular" style="grid-template-columns:max-content max-content max-content">
-<span class="row"><span class="l">left</span><span class="c">center</span><span class="r">right</span></span>
-<span class="row"><span class="l">aligned</span><span class="c">column</span><span class="r">text</span></span>
-<span class="row"><span class="l">a</span><span class="c">b</span><span class="r">c</span></span></span>​ and some text after the table.</p>
+<div class="body"><p-latex role="paragraph">Some text before <table class="tabular"><tbody>
+<tr><td class="l">left</td><td class="c">center</td><td class="r">right</td></tr>
+<tr><td class="l">aligned</td><td class="c">column</td><td class="r">text</td></tr>
+<tr><td class="l">a</td><td class="c">b</td><td class="r">c</td></tr></tbody></table>​ and some text after the table.</p-latex>
 </div>
 .
 
@@ -33,18 +32,18 @@ rules in a tabular
   \hline
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) calc(var(--doublerulesep) + var(--arrayrulewidth)) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">one</span><span class="vline"></span><span class="vline"></span><span class="c">two</span><span class="vline"></span><span class="r">three</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">four</span><span class="vline"></span><span class="vline"></span><span class="c">ﬁve</span><span class="vline"></span><span class="r">six</span><span class="vline"></span></span>
-<span class="cline"><span style="grid-column:5/9"></span></span>
-<span class="row"><span class="vline"></span><span class="l">seven</span><span class="vline"></span><span class="vline"></span><span class="c"></span><span class="vline"></span><span class="r">nine</span><span class="vline"></span></span>
-<span class="cline"><span style="grid-column:1/5"></span><span style="grid-column:7/9"></span></span>
-<span class="row"><span class="vline"></span><span class="l">ten</span><span class="vline"></span><span class="vline"></span></span>
-<span class="hline"></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="l rule-l rule-r">one</td><td class="rulesep rule-r"></td><td class="c rule-r">two</td><td class="r rule-r">three</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="l rule-l rule-r">four</td><td class="rulesep rule-r"></td><td class="c rule-r">ﬁve</td><td class="r rule-r">six</td></tr>
+<tr class="cline" aria-hidden="true"><td colspan="2"></td><td class="rule" colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">seven</td><td class="rulesep rule-r"></td><td class="c rule-r"></td><td class="r rule-r">nine</td></tr>
+<tr class="cline" aria-hidden="true"><td class="rule" colspan="2"></td><td></td><td class="rule"></td></tr>
+<tr><td class="l rule-l rule-r">ten</td><td class="rulesep rule-r"></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -61,12 +60,12 @@ columns of paragraphs, @-expressions, and repeated columns
              paragraphs & e & f
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:max-content max-content max-content max-content max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content">
-<span class="row"><span class="r nolsep norsep">3</span><span class="colsep">.</span><span class="l nolsep norsep">14</span><span class="colsep">​ – </span><span class="p nolsep" style="width:113.386px">a paragraph of text that is broken into lines and justiﬁed</span><span class="vline"></span><span class="c">a</span><span class="vline"></span><span class="c norsep">b</span></span>
-<span class="row"><span class="r nolsep norsep">10</span><span class="colsep">.</span><span class="l nolsep norsep">5</span><span class="colsep">​ – </span><span class="p nolsep" style="width:113.386px">short</span><span class="vline"></span><span class="c">c</span><span class="vline"></span><span class="c norsep">d</span></span>
-<span class="hline"></span>
-<span class="row"><span class="r nolsep norsep">1</span><span class="colsep">.</span><span class="l nolsep norsep">125</span><span class="colsep">​ – </span><span class="p nolsep" style="width:113.386px">two<br>paragraphs</span><span class="vline"></span><span class="c">e</span><span class="vline"></span><span class="c norsep">f</span></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="r nolsep norsep">3</td><td class="colsep">.</td><td class="l nolsep norsep">14</td><td class="colsep">​ – </td><td class="p nolsep rule-r" style="min-width:113.386px">a paragraph of text that is broken into lines and justiﬁed</td><td class="c rule-r">a</td><td class="c norsep">b</td></tr>
+<tr><td class="r nolsep norsep">10</td><td class="colsep">.</td><td class="l nolsep norsep">5</td><td class="colsep">​ – </td><td class="p nolsep rule-r" style="min-width:113.386px">short</td><td class="c rule-r">c</td><td class="c norsep">d</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="7"></td></tr>
+<tr><td class="r nolsep norsep">1</td><td class="colsep">.</td><td class="l nolsep norsep">125</td><td class="colsep">​ – </td><td class="p nolsep rule-r" style="min-width:113.386px">two<br>paragraphs</td><td class="c rule-r">e</td><td class="c norsep">f</td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -89,20 +88,20 @@ columns of paragraphs, @-expressions, and repeated columns
   \multicolumn{2}{@{}p{2cm}@{}}{a paragraph without rules} & 3
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="multicolumn" style="grid-column:span 7"><span class="vline"></span><span class="c">all columns</span><span class="vline"></span></span></span>
-<span class="hline"></span>
-<span class="row"><span class="multicolumn" style="grid-column:span 5"><span class="vline"></span><span class="c">two columns</span><span class="vline"></span></span><span class="r">3</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">1</span><span class="vline"></span><span class="multicolumn" style="grid-column:span 4"><span class="r">two columns</span><span class="vline"></span></span></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">1</span><span class="vline"></span><span class="l" style="grid-column:span 2">left</span><span class="r">3</span><span class="vline"></span></span>
-<span class="cline"><span style="grid-column:1/4"></span><span style="grid-column:6/8"></span></span>
-<span class="row"><span class="vline"></span><span class="l">one</span><span class="vline"></span><span class="c">two</span><span class="vline"></span><span class="r">three</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="p nolsep norsep" style="grid-column:span 5;width:75.591px">a paragraph without rules</span><span class="r">3</span><span class="vline"></span></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="c rule-l rule-r" colspan="3">all columns</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="c rule-l rule-r" colspan="2">two columns</td><td class="r rule-r">3</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="l rule-l rule-r">1</td><td class="r rule-r" colspan="2">two columns</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="l rule-l rule-r">1</td><td class="l">left</td><td class="r rule-r">3</td></tr>
+<tr class="cline" aria-hidden="true"><td class="rule"></td><td></td><td class="rule"></td></tr>
+<tr><td class="l rule-l rule-r">one</td><td class="c rule-r">two</td><td class="r rule-r">three</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="p nolsep norsep" colspan="2"><div class="pbox" style="width:75.591px">a paragraph without rules</div></td><td class="r rule-r">3</td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -120,23 +119,22 @@ and centered again
 \begin{tabular}[c]{|l|} a \\ b \end{tabular}
 text.
 .
-<div class="body">
-<p>centered <span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span></span>
-<span class="hline"></span></span>​ top <span class="tabular top" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span></span>
-<span class="hline"></span></span>​ bottom <span class="tabular bottom" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span></span></span>​ and centered again <span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
-<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span></span>​ text.</p>
+<div class="body"><p-latex role="paragraph">centered <table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td></td></tr>
+<tr><td class="l rule-l rule-r">a</td></tr>
+<tr><td class="l rule-l rule-r">b</td></tr>
+<tr><td class="l rule-l rule-r">c</td></tr>
+<tr class="hline" aria-hidden="true"><td></td></tr></tbody></table>​ top <table class="tabular top"><tbody>
+<tr><td class="l rule-l rule-r">a</td></tr>
+<tr><td class="l rule-l rule-r">b</td></tr>
+<tr><td class="l rule-l rule-r">c</td></tr>
+<tr class="hline" aria-hidden="true"><td></td></tr></tbody></table>​ bottom <table class="tabular bottom"><tbody>
+<tr class="hline" aria-hidden="true"><td></td></tr>
+<tr><td class="l rule-l rule-r">a</td></tr>
+<tr><td class="l rule-l rule-r">b</td></tr>
+<tr><td class="l rule-l rule-r">c</td></tr></tbody></table>​ and centered again <table class="tabular"><tbody>
+<tr><td class="l rule-l rule-r">a</td></tr>
+<tr><td class="l rule-l rule-r">b</td></tr></tbody></table>​ text.</p-latex>
 </div>
 .
 
@@ -165,21 +163,21 @@ lengths and \arraystretch in a tabular
   \hline
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row" style="--rowsep:13.284px"><span class="vline"></span><span class="l">a</span><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row" style="--rowsep:-3.985px"><span class="vline"></span><span class="l">c</span><span class="vline"></span><span class="l">d</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">e</span><span class="vline"></span><span class="l">f</span><span class="vline"></span></span>
-<span class="hline"></span></span>​ ​ ​ ​ ​ <span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) calc(var(--doublerulesep) + var(--arrayrulewidth)) max-content var(--arrayrulewidth);--tabcolsep:15.94px;--arrayrulewidth:2.657px;--doublerulesep:5.313px;--arraystretch:1.5">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span><span class="vline"></span><span class="l">d</span><span class="vline"></span></span>
-<span class="hline"></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr style="--rowsep:13.284px"><td class="l rule-l rule-r">a</td><td class="l rule-r">b</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr style="--rowsep:-3.985px"><td class="l rule-l rule-r">c</td><td class="l rule-r">d</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">e</td><td class="l rule-r">f</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr></tbody></table>​ ​ ​ ​ ​ <table class="tabular" style="--tabcolsep:15.94px;--arrayrulewidth:2.657px;--doublerulesep:5.313px;--arraystretch:1.5"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="l rule-l rule-r">a</td><td class="rulesep rule-r"></td><td class="l rule-r">b</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="l rule-l rule-r">c</td><td class="rulesep rule-r"></td><td class="l rule-r">d</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -195,13 +193,13 @@ cells are aligned at their baseline
   \hline
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">text</span><span class="vline"></span><span class="c"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac></mrow><annotation encoding="application/x-tex">\frac{a}{b}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 1.0404em; vertical-align: -0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.6954em;"><span class="" style="top: -2.655em;"><span class="pstrut" style="height: 3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="" style="top: -3.23em;"><span class="pstrut" style="height: 3em;"></span><span class="frac-line" style="border-bottom-width: 0.04em;"></span></span><span class="" style="top: -3.394em;"><span class="pstrut" style="height: 3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">a</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.345em;"><span class=""></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span><span class="vline"></span><span class="p" style="width:75.591px">the ﬁrst line of a paragraph in a cell</span><span class="vline"></span><span class="r"><span class="Large">large</span></span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l"><span class="tiny">tiny</span></span><span class="vline"></span><span class="c"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.8141em;"><span class="" style="top: -3.063em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><span class="vline"></span><span class="p" style="width:75.591px"></span><span class="vline"></span><span class="r">normal</span><span class="vline"></span></span>
-<span class="hline"></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="l rule-l rule-r">text</td><td class="c rule-r"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac></mrow><annotation encoding="application/x-tex">\frac{a}{b}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 1.0404em; vertical-align: -0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.6954em;"><span class="" style="top: -2.655em;"><span class="pstrut" style="height: 3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="" style="top: -3.23em;"><span class="pstrut" style="height: 3em;"></span><span class="frac-line" style="border-bottom-width: 0.04em;"></span></span><span class="" style="top: -3.394em;"><span class="pstrut" style="height: 3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">a</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.345em;"><span class=""></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></td><td class="p rule-r" style="min-width:75.591px">the ﬁrst line of a paragraph in a cell</td><td class="r rule-r"><span class="Large">large</span></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="l rule-l rule-r"><span class="tiny">tiny</span></td><td class="c rule-r"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.8141em;"><span class="" style="top: -3.063em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></td><td class="p rule-r" style="min-width:75.591px"></td><td class="r rule-r">normal</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -213,10 +211,10 @@ declarations are local to a cell, and a cell knows its alignment
   \small small   & \raggedleft right            & {\ttfamily tt} text
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:max-content max-content max-content">
-<span class="row"><span class="l"><span class="bf">bold</span></span><span class="p centering" style="width:113.386px"><span class="it centering">centered</span></span><span class="l">normal</span></span>
-<span class="row"><span class="l"><span class="small">small</span></span><span class="p raggedleft" style="width:113.386px">right</span><span class="l"><span class="tt">tt</span>​ text</span></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l"><span class="bf">bold</span></td><td class="p centering" style="min-width:113.386px"><span class="it centering">centered</span></td><td class="l">normal</td></tr>
+<tr><td class="l"><span class="small">small</span></td><td class="p raggedleft" style="min-width:113.386px">right</td><td class="l"><span class="tt">tt</span>​ text</td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -233,13 +231,13 @@ empty cells, short rows, and rows without cells
 \begin{tabular}{l}
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content">
-<span class="row"><span class="l">a</span><span class="vline"></span><span class="c">b</span><span class="vline"></span><span class="r">c</span></span>
-<span class="row"><span class="l"></span><span class="vline"></span><span class="c"></span><span class="vline"></span><span class="r">c</span></span>
-<span class="row"><span class="l">a</span><span class="vline"></span><span class="c"></span><span class="vline"></span></span>
-<span class="row"><span class="l"></span><span class="vline"></span></span>
-<span class="row"><span class="l">a</span><span class="vline"></span></span></span>​ <span class="tabular" style="grid-template-columns:max-content"></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l rule-r">a</td><td class="c rule-r">b</td><td class="r">c</td></tr>
+<tr><td class="l rule-r"></td><td class="c rule-r"></td><td class="r">c</td></tr>
+<tr><td class="l rule-r">a</td><td class="c rule-r"></td></tr>
+<tr><td class="l rule-r"></td></tr>
+<tr><td class="l rule-r">a</td></tr></tbody></table>​ <table class="tabular"><tbody></tbody></table></p-latex>
 </div>
 .
 
@@ -256,11 +254,11 @@ spaces and comments in a tabular
   e   &f\\[2pt]
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:max-content max-content var(--arrayrulewidth) max-content">
-<span class="row"><span class="l">a</span><span class="c">b</span><span class="vline"></span><span class="r">c</span></span>
-<span class="hline"></span>
-<span class="row" style="--rowsep:2.657px"><span class="l">d</span><span class="c">e</span><span class="vline"></span><span class="r">f</span></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l">a</td><td class="c rule-r">b</td><td class="r">c</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr style="--rowsep:2.657px"><td class="l">d</td><td class="c rule-r">e</td><td class="r">f</td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -276,17 +274,19 @@ a tabular in a tabular
   \hline
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">outer</span><span class="vline"></span><span class="c"><span class="tabular" style="grid-template-columns:max-content var(--arrayrulewidth) max-content">
-<span class="row"><span class="r">1</span><span class="vline"></span><span class="l">one</span></span>
-<span class="row"><span class="r">2</span><span class="vline"></span><span class="l">two</span></span></span></span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l"><span class="tabular top" style="grid-template-columns:max-content">
-<span class="row"><span class="l nolsep norsep">two</span></span>
-<span class="row"><span class="l nolsep norsep">lines</span></span></span></span><span class="vline"></span><span class="c">outer</span><span class="vline"></span></span>
-<span class="hline"></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">outer</td><td class="c rule-r">
+<table class="tabular"><tbody>
+<tr><td class="r rule-r">1</td><td class="l">one</td></tr>
+<tr><td class="r rule-r">2</td><td class="l">two</td></tr></tbody></table></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">
+<table class="tabular top"><tbody>
+<tr><td class="l nolsep norsep">two</td></tr>
+<tr><td class="l nolsep norsep">lines</td></tr></tbody></table></td><td class="c rule-r">outer</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -297,12 +297,12 @@ a table that a macro begins at the beginning of a paragraph, ending its expansio
 \tb \\ c & d \end{tabular}
 .
 <div class="body">
-<p>
-<span class="tabular" style="grid-template-columns:max-content max-content">
-<span class="row"><span class="l">a</span><span class="l">b</span></span>
-<span class="row"><span class="l">c</span><span class="l">d</span></span>
-</span>
-</p>
+<p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l">a</td><td class="l">b</td></tr>
+<tr><td class="l">c</td><td class="l">d</td></tr>
+</tbody></table>
+</p-latex>
 </div>
 .
 
@@ -324,14 +324,27 @@ a tabular that is begun and ended by macros
   a & b
 \end{plain}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:max-content max-content max-content">
-<span class="row"><span class="r norsep">a</span><span class="colsep">​ = </span><span class="l nolsep">1</span></span>
-<span class="row"><span class="r norsep">b</span><span class="colsep">​ = </span><span class="l nolsep">2</span></span>
-<span class="row"><span class="r norsep"><span class="bf">c</span></span><span class="colsep">​ = </span><span class="l nolsep">3</span></span>
-<span class="row"><span class="r norsep">d</span><span class="colsep">​ = </span><span class="l nolsep">4 </span></span>
-<span class="hline"></span></span>​ <span class="tabular" style="grid-template-columns:max-content max-content">
-<span class="row"><span class="l">a</span><span class="l">b</span></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="r norsep">a</td><td class="colsep">​ = </td><td class="l nolsep">1</td></tr>
+<tr><td class="r norsep">b</td><td class="colsep">​ = </td><td class="l nolsep">2</td></tr>
+<tr><td class="r norsep"><span class="bf">c</span></td><td class="colsep">​ = </td><td class="l nolsep">3</td></tr>
+<tr><td class="r norsep">d</td><td class="colsep">​ = </td><td class="l nolsep">4 </td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr></tbody></table>​ <table class="tabular"><tbody>
+<tr><td class="l">a</td><td class="l">b</td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+a table that a macro begins at the beginning of a paragraph, ending its expansion in a cell
+.
+\newcommand{\tb}{\begin{tabular}{ll} a & b}
+\tb \\ c & d \end{tabular}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l">a</td><td class="l">b</td></tr>
+<tr><td class="l">c</td><td class="l">d</td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -349,13 +362,13 @@ a tabular that is begun and ended by macros
   \hline
 \end{tabular}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row" style="--rowsep:5.313px"><span class="vline"></span><span class="p raggedright" style="width:113.386px">a ragged paragraph of text in a cell</span><span class="vline"></span><span class="l">a <span class="vline"></span>​ b</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="p centering" style="width:113.386px">centered</span><span class="vline"></span><span class="l"><span class="Large">c </span><span class="Large"><span class="vline"></span></span><span class="Large">​ d</span></span><span class="vline"></span></span>
-<span class="hline"></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr style="--rowsep:5.313px"><td class="p raggedright rule-l rule-r" style="min-width:113.386px">a ragged paragraph of text in a cell</td><td class="l rule-r">a <span class="vline"></span>​ b</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="p centering rule-l rule-r" style="min-width:113.386px">centered</td><td class="l rule-r"><span class="Large">c </span><span class="Large"><span class="vline"></span></span><span class="Large">​ d</span></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -375,15 +388,16 @@ tabular* with \extracolsep
   left & center & right
 \end{tabular*}
 .
-<div class="body">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) minmax(0, 1fr) max-content var(--arrayrulewidth) minmax(0, 1fr) max-content var(--arrayrulewidth);width:302.362px">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="l">left</span><span class="vline"></span><span></span><span class="c">center</span><span class="vline"></span><span></span><span class="r">right</span><span class="vline"></span></span>
-<span class="hline"></span>
-<span class="row"><span class="multicolumn" style="grid-column:span 6"><span class="vline"></span><span class="l">two columns</span><span class="vline"></span></span><span></span><span class="r">3</span><span class="vline"></span></span>
-<span class="hline"></span></span></p>
-<p><span class="tabular" style="grid-template-columns:max-content 37.795px max-content 37.795px max-content;width:302.362px">
-<span class="row"><span class="l norsep">left</span><span></span><span class="c nolsep">center</span><span></span><span class="r">right</span></span></span></p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular" style="width:302.362px"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="5"></td></tr>
+<tr><td class="l rule-l rule-r">left</td><td class="skip" style="width:50%"></td><td class="c rule-r">center</td><td class="skip" style="width:50%"></td><td class="r rule-r">right</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="5"></td></tr>
+<tr><td class="l rule-l rule-r" colspan="3">two columns</td><td class="skip" style="width:50%"></td><td class="r rule-r">3</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="5"></td></tr></tbody></table></p-latex>
+<p-latex role="paragraph">
+<table class="tabular" style="width:302.362px"><tbody>
+<tr><td class="l norsep">left</td><td class="skip" style="min-width:37.795px"></td><td class="c nolsep">center</td><td class="skip" style="min-width:37.795px"></td><td class="r">right</td><td class="skip" style="width:100%"></td></tr></tbody></table></p-latex>
 </div>
 .
 
@@ -404,19 +418,20 @@ a tabular in other environments
   \item \fbox{\begin{tabular}{l} boxed \\ table \end{tabular}}
 \end{itemize}
 .
-<div class="body">
-<div class="list center">
-<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
-<span class="hline"></span>
-<span class="row"><span class="vline"></span><span class="c">centered</span><span class="vline"></span><span class="c">table</span><span class="vline"></span></span>
-<span class="hline"></span></span></p></div>
-<ul class="list"><li><span class="itemlabel"><span class="hbox llap">•</span></span>
-<p><span class="tabular top" style="grid-template-columns:max-content max-content">
-<span class="row"><span class="l">an</span><span class="l">item</span></span>
-<span class="row"><span class="l">with a</span><span class="l">table</span></span></span></p></li><li><span class="itemlabel"><span class="hbox llap">•</span></span>
-<p><span class="tabular frame" style="grid-template-columns:max-content">
-<span class="row"><span class="l">boxed</span></span>
-<span class="row"><span class="l">table</span></span></span></p></li></ul>
+<div class="body"><div class="list center">
+<p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="c rule-l rule-r">centered</td><td class="c rule-r">table</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr></tbody></table></p-latex></div><ul class="list"><li><span class="itemlabel"><span class="hbox llap">•</span></span>
+<p-latex role="paragraph">
+<table class="tabular top"><tbody>
+<tr><td class="l">an</td><td class="l">item</td></tr>
+<tr><td class="l">with a</td><td class="l">table</td></tr></tbody></table></p-latex></li><li><span class="itemlabel"><span class="hbox llap">•</span></span>
+<p-latex role="paragraph">
+<table class="tabular frame"><tbody>
+<tr><td class="l">boxed</td></tr>
+<tr><td class="l">table</td></tr></tbody></table></p-latex></li></ul>
 </div>
 .
 
@@ -430,23 +445,16 @@ spaces after output at the beginning of a cell, and the paragraph around a table
 and text after it
 
 \noindent text \begin{tabular}{p{2cm}}
-  vertical \bigbreak material in a cell
+  vertical \begin{itemize} \item material \end{itemize} in a cell
 \end{tabular} and after the table
 .
-<div class="body">
-<p>
-<span class="tabular" style="grid-template-columns:max-content max-content">
-<span class="row"><span class="c">x​ y</span><span class="l">
-<span class="tabular" style="grid-template-columns:max-content">
-<span class="row"><span class="l">a</span></span>
-</span>​ b</span></span>
-<span class="row"><span class="l"><span class="it">c</span>​ d</span><span class="l"><span class="hbox"><span>e</span></span> f</span></span>
-</span>​ and text after it
-</p>
-
-<p class="noindent">text <span class="tabular" style="grid-template-columns:max-content">
-<span class="row"><span class="p" style="width:75.591px">vertical<span class="vspace bigskip"></span>material in a cell</span></span>
-</span>​ and after the table
-</p>
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="c">x​ y</td><td class="l">
+<table class="tabular"><tbody>
+<tr><td class="l">a</td></tr></tbody></table>​ b</td></tr>
+<tr><td class="l"><span class="it">c</span>​ d</td><td class="l"><span class="hbox"><span>e</span></span> f</td></tr></tbody></table>​ and text after it</p-latex>
+<p-latex role="paragraph" class="noindent">text <table class="tabular"><tbody>
+<tr><td class="p" style="min-width:75.591px">vertical<ul class="list"><li><span class="itemlabel"><span class="hbox llap">•</span></span><p>material</p></li></ul>in a cell</td></tr></tbody></table>​ and after the table</p-latex>
 </div>
 .
