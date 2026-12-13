@@ -81,17 +81,40 @@ function runFixture(fixture: Fixture, name: string): void {
     // the tests "html" and "screenshot", otherwise just the html test
     if (fixture.attrs.has("#")) {
         describe(title, () => {
-            _test('html', () => htmlTest(fixture, name));
-            _test('screenshot', () => screenshotTest(fixture, name));
+            _test('html', () => atFixture(fixture, () => htmlTest(fixture, name)));
+            _test('screenshot', () => atFixture(fixture, () => screenshotTest(fixture, name)));
         });
     } else {
-        _test(title, () => htmlTest(fixture, name));
+        _test(title, () => atFixture(fixture, () => htmlTest(fixture, name)));
     }
 }
 
 
 function runFailure(fixture: Fixture): void {
-    testFn(fixture)(fixture.header || 'fixture number ' + fixture.id, () => failureTest(fixture));
+    testFn(fixture)(fixture.header || 'fixture number ' + fixture.id, () => atFixture(fixture, () => failureTest(fixture)));
+}
+
+
+// run a test of the fixture; if it fails, add the position of the fixture as the first frame of the error's stack,
+// so that the reporter shows it as "❯ test/fixtures/file.tex:line:column", a link in terminals and editors; for a
+// SyntaxError of LaTeX.js, it is the position of the error in the fixture's source. The other frames stay, so that
+// errors of this driver can still be found.
+async function atFixture(fixture: Fixture, run: () => void | Promise<void>): Promise<void> {
+    try {
+        await run();
+    } catch (e) {
+        if (e instanceof Error && e.stack) {
+            const { line, column } = fixture.position(
+                e instanceof LaTeXSyntaxError ? e.location.start.offset : undefined
+            );
+
+            const stack = e.stack.split("\n");
+            const firstFrame = stack.findIndex(l => /^\s+at /.test(l));
+            stack.splice(firstFrame < 0 ? stack.length : firstFrame, 0, `    at ${fixture.file}:${line}:${column}`);
+            e.stack = stack.join("\n");
+        }
+        throw e;
+    }
 }
 
 

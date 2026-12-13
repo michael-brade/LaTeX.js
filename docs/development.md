@@ -104,7 +104,9 @@ first line\\second line\newline third line\par and then a new paragraph as well
 
 A line with attributes may come before the title: `!` skips the fixture, `+` runs only the fixtures that have it, and
 `#` also takes screenshots of it. The fixtures are translated without hyphenation; line breaks in the HTML are ignored.
-When a fixture fails, its actual HTML is written to `test/html/`.
+When a fixture fails, its actual HTML is written to `test/html/`, and the stack of the error starts with the position of
+the fixture, like `❯ test/fixtures/text.tex:42:1`, which terminals and editors make a link: the line of its header,
+or, for a `SyntaxError` of <latex/>.js, where the error is in the source.
 
 Whitespace in the fixtures is part of the test: `.editorconfig` and `.gitattributes` keep their indentation, trailing
 spaces and line endings as they are. `whitespace.tex` mixes Unix, Windows and old Mac line endings, which editors
@@ -131,7 +133,7 @@ line 2 (column 12): counter c already defined!
 - An error that isn't a `SyntaxError` of <latex/>.js has no position, and is written like `TypeError: message`.
   Such an error is most likely a bug, so the test also prints its stack.
 - The error has to match exactly. If the source doesn't fail, the test fails and shows the HTML.
-- `!` and `+` work as in the fixtures.
+- `!` and `+` work as in the fixtures, and so does the position of a failed fixture in the stack.
 - The playground reuses its generator after an error. So each failure fixture also checks that after `reset()`, the
   generator fails with the same error again, and then translates another document like a new generator.
 
