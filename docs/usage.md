@@ -206,7 +206,7 @@ containing page.
 ## Document Classes and Packages
 
 The document classes `article`, `book` and `report` are built in, and so are these packages, several of them only in
-part: `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `latexsym`, `gensymb`, `textcomp`,
+part: `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `parskip`, `latexsym`, `gensymb`, `textcomp`,
 `textgreek` and `stix`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval` and `comment`:
 the parts of them that <latex/>.js supports are built into its core.
 
