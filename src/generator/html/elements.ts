@@ -1,17 +1,44 @@
 import { Elements, type ElementKind } from "../elements.ts"
 
 
-// create an HTML element with given classes
-function createTag<Tag extends keyof HTMLElementTagNameMap>(
+/** nodes to append: a node, nothing, or arrays of those, however deeply nested */
+export type Nodes = Node | null | undefined | Nodes[]
+
+
+/**
+ * Create an HTML element with the given classes and style.
+ */
+export function createTag<Tag extends keyof HTMLElementTagNameMap>(
     tagName: Tag,
-    classes?: string
+    classes?: string,
+    style?: string
 ): HTMLElementTagNameMap[Tag]
 {
     const el = document.createElement(tagName);
     if (classes)
         el.setAttribute("class", classes);
+    if (style)
+        el.setAttribute("style", style);
 
     return el;
+}
+
+
+/**
+ * Append the nodes to the parent, in their order, skipping null and undefined.
+ *
+ * @returns the parent
+ */
+export function appendChildren<T extends Node>(parent: T, children?: Nodes): T
+{
+    if (Array.isArray(children)) {
+        for (const child of children)
+            appendChildren(parent, child);
+    } else if (children) {
+        parent.appendChild(children);
+    }
+
+    return parent;
 }
 
 

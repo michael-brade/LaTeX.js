@@ -1,6 +1,7 @@
 import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
-import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, type HtmlElementFactory } from './elements.ts'
-import type { Cell, Rule, Separator, Table } from '../tables.ts';
+import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, appendChildren,
+         type HtmlElementFactory } from './elements.ts'
+import type { Cell, Rule, Separator, Table } from '../tables.ts'
 
 import type { HtmlOptions, Hyphenator } from '../../options.ts'
 import type { CurrentLabel } from '../references.ts'
@@ -15,24 +16,6 @@ import { hyphenateSync as hyphenateEn } from "hyphen/en"
 import { Length, type Vector } from '../../types.ts'
 import { fontSizes, standardSizes, standardSize, cssVariables, listSpacing } from '../../latex/documentclasses/size.ts'
 
-
-
-// in case more than one level is required:
-// type NestedNodes = Node | NestedNodes[];
-
-type NodeOrNull = Node | null
-
-function appendChildren(parent: Node, children?: NodeOrNull | NodeOrNull[]): Node
-{
-    const list = children == null ? [] : Array.isArray(children) ? children : [children];
-
-    for (const child of list) {
-        if (child != null)
-            parent.appendChild(child);
-    }
-
-    return parent;
-}
 
 
 // the lengths that a table uses, with their default values (in pt) in base.css
