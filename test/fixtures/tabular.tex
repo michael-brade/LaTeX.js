@@ -291,6 +291,22 @@ a tabular in a tabular
 .
 
 
+a table that a macro begins at the beginning of a paragraph, ending its expansion in a cell
+.
+\newcommand{\tb}{\begin{tabular}{ll} a & b}
+\tb \\ c & d \end{tabular}
+.
+<div class="body">
+<p>
+<span class="tabular" style="grid-template-columns:max-content max-content">
+<span class="row"><span class="l">a</span><span class="l">b</span></span>
+<span class="row"><span class="l">c</span><span class="l">d</span></span>
+</span>
+</p>
+</div>
+.
+
+
 a tabular that is begun and ended by macros
 .
 \newenvironment{pairs}{\begin{tabular}{r@{ = }l}}{\end{tabular}}

@@ -112,10 +112,21 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
             }
         }
 
-        // collect the output from here on, to get it as a value with endCapture()
-        beginCapture(): void
+        // the number of levels of the output, see beginCapture()
+        get outputLevels(): number
         {
-            this._levels.push({ kind: "capture", nodes: [] })
+            return this._levels.length
+        }
+
+        /**
+         * Collect the output from here on, to get it as a value with endCapture().
+         *
+         * @param at collect it below the levels that were added since outputLevels was `at`: the cells of a table
+         *      that began since (see the fragment_h rule)
+         */
+        beginCapture(at: number = this._levels.length): void
+        {
+            this._levels.splice(at, 0, { kind: "capture", nodes: [] })
         }
 
         // returns the output since beginCapture(); all environments have to be ended

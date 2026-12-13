@@ -152,13 +152,16 @@ document =
 
 // what is parsed is returned: vertical material in it has to be complete; but in vertical mode, until the paragraph
 // starts, it is added to the output, e.g. the space of a \vspace at the beginning. The rest belongs to that paragraph:
-// an empty line in it is a linebreak (see paragraph_with_linebreak), and the paragraph goes on after it
+// an empty line in it is a linebreak (see paragraph_with_linebreak), and the paragraph goes on after it.
+// If a table starts the paragraph, its cells are levels of the output, and what follows is added to them: so the
+// output of the expansion is collected below them
 fragment_h =
+    levels:("" { return g.outputLevels; })
     start:(
         &{ return g.inVmode(); }
         p:paragraph_with_linebreak              { if (g.inVmode()) g.emit(p); else return p; }
     )*
-    par:("" { g.beginCapture(); return g.paragraph; })
+    par:("" { g.beginCapture(levels); return g.paragraph; })
     (p:paragraph_with_linebreak { g.emit(p); })*
     fragment_end
     { g.paragraph = par; return g.createFragment(start, g.endCapture()); }
