@@ -109,6 +109,11 @@ export class Base
             }
         });
 
+        //// tables
+        this.g.setLength("tabcolsep", new Length(this.g, 6, "pt"));
+        this.g.setLength("arrayrulewidth", new Length(this.g, 0.4, "pt"));
+        this.g.setLength("doublerulesep", new Length(this.g, 2, "pt"));
+
         //// size option: size10.clo, size11.clo, size12.clo, or size10.clo scaled
         this.g.sizeOption = sizeOption(size);
         const clo = this.g.sizeOption;

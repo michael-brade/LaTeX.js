@@ -253,6 +253,26 @@ packages that are not built in: they are loaded with `require()` from `dist/docu
 `dist/packages/name.js` in the `latex.js` package. Such a module has to export the class, either as default export or
 as named export.
 
+A table, like `tabular`, is a horizontal-mode environment whose macro calls `generator.beginTable(columns, options)`
+with the column specification (a `cols` argument); like in <latex/>, the table starts a paragraph if there is none yet.
+From then on, the generator collects the content in cells: `&` ends a cell, `\\` a row. The macro `\endenv` calls
+`generator.endTable()`, which returns the table with its columns, rows, cells, and rules, and creates the output from it
+with `generator.createTable(table)`:
+
+```js
+static args = {
+    tabular: ['H', 'i?', 'cols']
+}
+
+tabular(pos, columns) {
+    this.g.beginTable(columns, { pos });
+}
+
+endtabular() {
+    return [ this.g.createTable(this.g.endTable()) ];
+}
+```
+
 [boolean]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#Boolean_type "Boolean"
 [string]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#String_type "String"
 [number]: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Data_structures#Number_type "Number"

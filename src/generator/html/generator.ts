@@ -1,5 +1,6 @@
 import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
 import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, type HtmlElementFactory } from './elements.ts'
+import type { Cell, Rule, Separator, Table } from '../tables.ts';
 
 import type { HtmlOptions, Hyphenator } from '../../options.ts'
 import type { CurrentLabel } from '../references.ts'
@@ -32,6 +33,29 @@ function appendChildren(parent: Node, children?: NodeOrNull | NodeOrNull[]): Nod
 
     return parent;
 }
+
+
+// the lengths that a table uses, with their default values (in pt) in base.css
+const tableLengths: [string, number][] = [
+    ["tabcolsep", 6],
+    ["arrayrulewidth", 0.4],
+    ["doublerulesep", 2]
+];
+
+// create a span with the given classes and style
+function span(classes?: string, style?: string): HTMLElement
+{
+    const el = document.createElement("span");
+
+    if (classes)
+        el.setAttribute("class", classes);
+    if (style)
+        el.setAttribute("style", style);
+
+    return el;
+}
+
+
 
 
 
@@ -538,6 +562,140 @@ export class HtmlGenerator extends Generator<Node>
         const el = this.createElement(HtmlFactories.multicols(cols));
         this.useLengths(el, [ "columnsep", "columnseprule" ]);
         return el;
+    }
+
+
+    //// tables
+
+    /**
+     * A table is an inline grid of spans: HTML has no table that can be part of a paragraph, and the CSS table
+     * layout has no cells that span columns.
+     *
+     * The grid has a track for each column, and one for each separator (vertical rule, @-expression) and each
+     * \extracolsep: a rule can only have the height of its row as an element of its own, because the cells are
+     * aligned at their baseline. The children of the grid are the rows and the horizontal rules, which take over
+     * the tracks (subgrid). A row has one element per track, in their order, up to its last cell.
+     */
+    override createTable(table: Table<Node>): HTMLElement
+    {
+        const tracks: string[] = [];
+
+        // the grid lines of each column: where it begins, with the separators before it, and where it ends,
+        // with the separators after it
+        const start: number[] = [];
+        const end: number[] = [];
+        // is there a track for \extracolsep after the column?
+        const skip: boolean[] = [];
+
+        // rules have a fixed width, so that a cell spanning them cannot widen them; the space between two
+        // rules is part of the track of the second one
+        const separatorTracks = (separators: Separator<Node>[]) => separators.map((sep, i) =>
+            "text" in sep                               ? "max-content" :
+            i > 0 && "rule" in separators[i - 1]        ? "calc(var(--doublerulesep) + var(--arrayrulewidth))" :
+                                                          "var(--arrayrulewidth)");
+
+        table.columns.forEach((column, i) => {
+            start.push(tracks.length + 1);
+            tracks.push(...separatorTracks(column.before), "max-content", ...separatorTracks(column.after));
+            end.push(tracks.length + 1);
+
+            // only the space left in a table of a given width can be filled
+            skip.push(column.skip !== undefined && i < table.columns.length - 1);
+            if (skip[i])
+                tracks.push(column.skip === "fill" ? "minmax(0, 1fr)" : column.skip!.value);
+        });
+
+
+        const style = [ `grid-template-columns:${tracks.join(" ")}` ];
+
+        for (const [name, pt] of tableLengths) {
+            const length = this.length(name);
+
+            if (length.unit !== "sp" || length.cmp(new Length(this, pt, "pt")) !== 0)
+                style.push(`--${name}:${length.value}`);
+        }
+
+        if (table.stretch !== undefined && table.stretch !== 1)
+            style.push(`--arraystretch:${table.stretch}`);
+
+        if (table.width)
+            style.push(`width:${table.width.value}`);
+
+        const el = span("tabular" + (table.pos === "t" ? " top" : table.pos === "b" ? " bottom" : ""), style.join(";"));
+
+
+        // horizontal rules: consecutive \clines share an element
+        const rules = (rules: Rule[]) => {
+            let clines: HTMLElement | undefined;
+
+            for (const rule of rules) {
+                if (rule === "hline") {
+                    el.append(span("hline"));
+                    clines = undefined;
+                    continue;
+                }
+
+                if (!clines)
+                    el.append(clines = span("cline"));
+
+                clines.append(span("", `grid-column:${start[rule.first]}/${end[rule.last]}`));
+            }
+        };
+
+        const separators = (separators: Separator<Node>[]) => separators.map(sep =>
+            "rule" in sep ? span("vline") : appendChildren(span("colsep"), sep.text.cloneNode(true)));
+
+        for (const row of table.rows) {
+            rules(row.rules);
+
+            const tr = span("row", row.space ? `--rowsep:${row.space.value}` : "");
+            let i = 0;                                      // the column
+
+            for (const cell of row.cells) {
+                const last = i + cell.span - 1;
+                const { before, after } = cell.column;
+
+                if (!cell.multicolumn) {
+                    tr.append(...separators(before), this.#createCell(cell), ...separators(after));
+                } else {
+                    // the cell replaces all tracks of its columns; if it has separators, they are in the cell
+                    const n = end[last] - start[i];
+                    const placement = n > 1 ? `grid-column:span ${n}` : "";
+
+                    if (before.length + after.length === 0) {
+                        tr.append(this.#createCell(cell, placement));
+                    } else {
+                        const td = span("multicolumn", placement);
+                        td.append(...separators(before), this.#createCell(cell), ...separators(after));
+                        tr.append(td);
+                    }
+                }
+
+                if (skip[last])
+                    tr.append(span());
+
+                i = last + 1;
+            }
+
+            el.append(tr);
+        }
+
+        rules(table.rules);
+
+        return el;
+    }
+
+    // the content of a cell, with the given style
+    #createCell(cell: Cell<Node>, style: string = ""): HTMLElement
+    {
+        const { align, width, sepBefore, sepAfter } = cell.column;
+
+        // a declaration in the cell changes how its text is aligned
+        const classes = [ align, !sepBefore && "nolsep", !sepAfter && "norsep", cell.align ].filter(Boolean).join(" ");
+
+        const td = span(classes, [ style, width && `width:${width.value}` ].filter(Boolean).join(";"));
+        appendChildren(td, cell.content);
+        return td;
     }
 
 

@@ -1,0 +1,436 @@
+#
+a simple tabular is part of the paragraph
+.
+Some text before
+\begin{tabular}{lcr}
+  left     & center & right \\
+  aligned  & column & text  \\
+  a        & b      & c
+\end{tabular}
+and some text after the table.
+.
+<div class="body">
+<p>Some text before <span class="tabular" style="grid-template-columns:max-content max-content max-content">
+<span class="row"><span class="l">left</span><span class="c">center</span><span class="r">right</span></span>
+<span class="row"><span class="l">aligned</span><span class="c">column</span><span class="r">text</span></span>
+<span class="row"><span class="l">a</span><span class="c">b</span><span class="r">c</span></span></span>​ and some text after the table.</p>
+</div>
+.
+
+
+#
+rules in a tabular
+.
+\begin{tabular}{|l||c|r|}
+  \hline
+  one   & two & three \\
+  \hline\hline
+  four  & five & six \\
+  \cline{2-3}
+  seven &      & nine \\
+  \cline{1-1} \cline{3-3}
+  ten   \\
+  \hline
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) calc(var(--doublerulesep) + var(--arrayrulewidth)) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">one</span><span class="vline"></span><span class="vline"></span><span class="c">two</span><span class="vline"></span><span class="r">three</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">four</span><span class="vline"></span><span class="vline"></span><span class="c">ﬁve</span><span class="vline"></span><span class="r">six</span><span class="vline"></span></span>
+<span class="cline"><span style="grid-column:5/9"></span></span>
+<span class="row"><span class="vline"></span><span class="l">seven</span><span class="vline"></span><span class="vline"></span><span class="c"></span><span class="vline"></span><span class="r">nine</span><span class="vline"></span></span>
+<span class="cline"><span style="grid-column:1/5"></span><span style="grid-column:7/9"></span></span>
+<span class="row"><span class="vline"></span><span class="l">ten</span><span class="vline"></span><span class="vline"></span></span>
+<span class="hline"></span></span></p>
+</div>
+.
+
+
+#
+columns of paragraphs, @-expressions, and repeated columns
+.
+\begin{tabular}{@{}r@{.}l@{ -- }p{3cm}*{2}{|c}@{}}
+  3  & 14  & a paragraph of text that is broken into lines and justified & a & b \\
+  10 & 5   & short & c & d \\
+  \hline
+  1  & 125 & two
+
+             paragraphs & e & f
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:max-content max-content max-content max-content max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content">
+<span class="row"><span class="r nolsep norsep">3</span><span class="colsep">.</span><span class="l nolsep norsep">14</span><span class="colsep">​ – </span><span class="p nolsep" style="width:113.386px">a paragraph of text that is broken into lines and justiﬁed</span><span class="vline"></span><span class="c">a</span><span class="vline"></span><span class="c norsep">b</span></span>
+<span class="row"><span class="r nolsep norsep">10</span><span class="colsep">.</span><span class="l nolsep norsep">5</span><span class="colsep">​ – </span><span class="p nolsep" style="width:113.386px">short</span><span class="vline"></span><span class="c">c</span><span class="vline"></span><span class="c norsep">d</span></span>
+<span class="hline"></span>
+<span class="row"><span class="r nolsep norsep">1</span><span class="colsep">.</span><span class="l nolsep norsep">125</span><span class="colsep">​ – </span><span class="p nolsep" style="width:113.386px">two<br>paragraphs</span><span class="vline"></span><span class="c">e</span><span class="vline"></span><span class="c norsep">f</span></span></span></p>
+</div>
+.
+
+
+#
+\multicolumn
+.
+\begin{tabular}{|l|c|r|}
+  \hline
+  \multicolumn{3}{|c|}{all columns} \\
+  \hline
+  \multicolumn{2}{|c|}{two columns} & 3 \\
+  \hline
+  1 & \multicolumn{2}{r|}{two columns} \\
+  \hline
+  1 & \multicolumn{1}{l}{left} & 3 \\
+  \cline{1-1} \cline{3-3}
+  one & two & three \\
+  \hline
+  \multicolumn{2}{@{}p{2cm}@{}}{a paragraph without rules} & 3
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="multicolumn" style="grid-column:span 7"><span class="vline"></span><span class="c">all columns</span><span class="vline"></span></span></span>
+<span class="hline"></span>
+<span class="row"><span class="multicolumn" style="grid-column:span 5"><span class="vline"></span><span class="c">two columns</span><span class="vline"></span></span><span class="r">3</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">1</span><span class="vline"></span><span class="multicolumn" style="grid-column:span 4"><span class="r">two columns</span><span class="vline"></span></span></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">1</span><span class="vline"></span><span class="l" style="grid-column:span 2">left</span><span class="r">3</span><span class="vline"></span></span>
+<span class="cline"><span style="grid-column:1/4"></span><span style="grid-column:6/8"></span></span>
+<span class="row"><span class="vline"></span><span class="l">one</span><span class="vline"></span><span class="c">two</span><span class="vline"></span><span class="r">three</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="p nolsep norsep" style="grid-column:span 5;width:75.591px">a paragraph without rules</span><span class="r">3</span><span class="vline"></span></span></span></p>
+</div>
+.
+
+
+#
+vertical position of a tabular
+.
+centered
+\begin{tabular}{|l|} \hline a \\ b \\ c \\ \hline \end{tabular}
+top
+\begin{tabular}[t]{|l|} a \\ b \\ c \\ \hline \end{tabular}
+bottom
+\begin{tabular}[b]{|l|} \hline a \\ b \\ c \end{tabular}
+and centered again
+\begin{tabular}[c]{|l|} a \\ b \end{tabular}
+text.
+.
+<div class="body">
+<p>centered <span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span></span>
+<span class="hline"></span></span>​ top <span class="tabular top" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span></span>
+<span class="hline"></span></span>​ bottom <span class="tabular bottom" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span></span></span>​ and centered again <span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span></span>
+<span class="row"><span class="vline"></span><span class="l">b</span><span class="vline"></span></span></span>​ text.</p>
+</div>
+.
+
+
+#
+lengths and \arraystretch in a tabular
+.
+\begin{tabular}{|l|l|}
+  \hline
+  a & b \\[10pt]
+  \hline
+  c & d \\[-3pt]
+  \hline
+  e & f \\
+  \hline
+\end{tabular}
+\renewcommand{\arraystretch}{1.5}
+\setlength{\tabcolsep}{12pt}
+\setlength{\arrayrulewidth}{2pt}
+\setlength{\doublerulesep}{4pt}
+\begin{tabular}{|l||l|}
+  \hline
+  a & b \\
+  \hline\hline
+  c & d \\
+  \hline
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row" style="--rowsep:13.284px"><span class="vline"></span><span class="l">a</span><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row" style="--rowsep:-3.985px"><span class="vline"></span><span class="l">c</span><span class="vline"></span><span class="l">d</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">e</span><span class="vline"></span><span class="l">f</span><span class="vline"></span></span>
+<span class="hline"></span></span>​ ​ ​ ​ ​ <span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) calc(var(--doublerulesep) + var(--arrayrulewidth)) max-content var(--arrayrulewidth);--tabcolsep:15.94px;--arrayrulewidth:2.657px;--doublerulesep:5.313px;--arraystretch:1.5">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">a</span><span class="vline"></span><span class="vline"></span><span class="l">b</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">c</span><span class="vline"></span><span class="vline"></span><span class="l">d</span><span class="vline"></span></span>
+<span class="hline"></span></span></p>
+</div>
+.
+
+
+#
+cells are aligned at their baseline
+.
+\begin{tabular}{|l|c|p{2cm}|r|}
+  \hline
+  text & $\frac{a}{b}$ & the first line of a paragraph in a cell & \Large large \\
+  \hline
+  \tiny tiny & $x^2$ & & normal \\
+  \hline
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">text</span><span class="vline"></span><span class="c"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>a</mi><mi>b</mi></mfrac></mrow><annotation encoding="application/x-tex">\frac{a}{b}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 1.0404em; vertical-align: -0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.6954em;"><span class="" style="top: -2.655em;"><span class="pstrut" style="height: 3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">b</span></span></span></span><span class="" style="top: -3.23em;"><span class="pstrut" style="height: 3em;"></span><span class="frac-line" style="border-bottom-width: 0.04em;"></span></span><span class="" style="top: -3.394em;"><span class="pstrut" style="height: 3em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">a</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.345em;"><span class=""></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span><span class="vline"></span><span class="p" style="width:75.591px">the ﬁrst line of a paragraph in a cell</span><span class="vline"></span><span class="r"><span class="Large">large</span></span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l"><span class="tiny">tiny</span></span><span class="vline"></span><span class="c"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">x^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.8141em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.8141em;"><span class="" style="top: -3.063em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span></span><span class="vline"></span><span class="p" style="width:75.591px"></span><span class="vline"></span><span class="r">normal</span><span class="vline"></span></span>
+<span class="hline"></span></span></p>
+</div>
+.
+
+
+declarations are local to a cell, and a cell knows its alignment
+.
+\begin{tabular}{lp{3cm}l}
+  \bfseries bold & \centering \itshape centered & normal \\
+  \small small   & \raggedleft right            & {\ttfamily tt} text
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:max-content max-content max-content">
+<span class="row"><span class="l"><span class="bf">bold</span></span><span class="p centering" style="width:113.386px"><span class="it centering">centered</span></span><span class="l">normal</span></span>
+<span class="row"><span class="l"><span class="small">small</span></span><span class="p raggedleft" style="width:113.386px">right</span><span class="l"><span class="tt">tt</span>​ text</span></span></span></p>
+</div>
+.
+
+
+empty cells, short rows, and rows without cells
+.
+\begin{tabular}{l|c|r}
+  a & b & c \\
+    &   & c \\
+  a &   \\
+  \\
+  a
+\end{tabular}
+\begin{tabular}{l}
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:max-content var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content">
+<span class="row"><span class="l">a</span><span class="vline"></span><span class="c">b</span><span class="vline"></span><span class="r">c</span></span>
+<span class="row"><span class="l"></span><span class="vline"></span><span class="c"></span><span class="vline"></span><span class="r">c</span></span>
+<span class="row"><span class="l">a</span><span class="vline"></span><span class="c"></span><span class="vline"></span></span>
+<span class="row"><span class="l"></span><span class="vline"></span></span>
+<span class="row"><span class="l">a</span><span class="vline"></span></span></span>​ <span class="tabular" style="grid-template-columns:max-content"></span></p>
+</div>
+.
+
+
+spaces and comments in a tabular
+.
+\begin{tabular}{ l c | r }   % the columns
+  % a comment
+  a  &b&   c   \\   % end of the first row
+
+  \hline   % a rule
+  d&
+
+  e   &f\\[2pt]
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:max-content max-content var(--arrayrulewidth) max-content">
+<span class="row"><span class="l">a</span><span class="c">b</span><span class="vline"></span><span class="r">c</span></span>
+<span class="hline"></span>
+<span class="row" style="--rowsep:2.657px"><span class="l">d</span><span class="c">e</span><span class="vline"></span><span class="r">f</span></span></span></p>
+</div>
+.
+
+
+#
+a tabular in a tabular
+.
+\begin{tabular}{|l|c|}
+  \hline
+  outer & \begin{tabular}{r|l} 1 & one \\ 2 & two \end{tabular} \\
+  \hline
+  \begin{tabular}[t]{@{}l@{}} two \\ lines \end{tabular} & outer \\
+  \hline
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">outer</span><span class="vline"></span><span class="c"><span class="tabular" style="grid-template-columns:max-content var(--arrayrulewidth) max-content">
+<span class="row"><span class="r">1</span><span class="vline"></span><span class="l">one</span></span>
+<span class="row"><span class="r">2</span><span class="vline"></span><span class="l">two</span></span></span></span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l"><span class="tabular top" style="grid-template-columns:max-content">
+<span class="row"><span class="l nolsep norsep">two</span></span>
+<span class="row"><span class="l nolsep norsep">lines</span></span></span></span><span class="vline"></span><span class="c">outer</span><span class="vline"></span></span>
+<span class="hline"></span></span></p>
+</div>
+.
+
+
+a tabular that is begun and ended by macros
+.
+\newenvironment{pairs}{\begin{tabular}{r@{ = }l}}{\end{tabular}}
+\newenvironment{plain}{\tabular{ll}}{\endtabular}
+\newcommand{\pair}[2]{#1 & #2 \\}
+\newcommand{\finish}{\\ \hline}
+
+\begin{pairs}
+  a & 1 \\
+  \pair{b}{2}
+  \pair{\textbf{c}}{3}
+  d & 4 \finish
+\end{pairs}
+\begin{plain}
+  a & b
+\end{plain}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:max-content max-content max-content">
+<span class="row"><span class="r norsep">a</span><span class="colsep">​ = </span><span class="l nolsep">1</span></span>
+<span class="row"><span class="r norsep">b</span><span class="colsep">​ = </span><span class="l nolsep">2</span></span>
+<span class="row"><span class="r norsep"><span class="bf">c</span></span><span class="colsep">​ = </span><span class="l nolsep">3</span></span>
+<span class="row"><span class="r norsep">d</span><span class="colsep">​ = </span><span class="l nolsep">4 </span></span>
+<span class="hline"></span></span>​ <span class="tabular" style="grid-template-columns:max-content max-content">
+<span class="row"><span class="l">a</span><span class="l">b</span></span></span></p>
+</div>
+.
+
+
+#
+\tabularnewline and \vline
+.
+\providecommand{\tabularnewline}{\\}
+
+\begin{tabular}{|p{3cm}|l|}
+  \hline
+  \raggedright a ragged paragraph of text in a cell & a \vline\ b \tabularnewline[4pt]
+  \hline
+  \centering centered & {\Large c \vline\ d} \tabularnewline
+  \hline
+\end{tabular}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row" style="--rowsep:5.313px"><span class="vline"></span><span class="p raggedright" style="width:113.386px">a ragged paragraph of text in a cell</span><span class="vline"></span><span class="l">a <span class="vline"></span>​ b</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="p centering" style="width:113.386px">centered</span><span class="vline"></span><span class="l"><span class="Large">c </span><span class="Large"><span class="vline"></span></span><span class="Large">​ d</span></span><span class="vline"></span></span>
+<span class="hline"></span></span></p>
+</div>
+.
+
+
+#
+tabular* with \extracolsep
+.
+\begin{tabular*}{8cm}{@{\extracolsep{\fill}}|l|c|r|}
+  \hline
+  left & center & right \\
+  \hline
+  \multicolumn{2}{|l|}{two columns} & 3 \\
+  \hline
+\end{tabular*}
+
+\begin{tabular*}{8cm}{l@{\extracolsep{1cm}}cr}
+  left & center & right
+\end{tabular*}
+.
+<div class="body">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) minmax(0, 1fr) max-content var(--arrayrulewidth) minmax(0, 1fr) max-content var(--arrayrulewidth);width:302.362px">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="l">left</span><span class="vline"></span><span></span><span class="c">center</span><span class="vline"></span><span></span><span class="r">right</span><span class="vline"></span></span>
+<span class="hline"></span>
+<span class="row"><span class="multicolumn" style="grid-column:span 6"><span class="vline"></span><span class="l">two columns</span><span class="vline"></span></span><span></span><span class="r">3</span><span class="vline"></span></span>
+<span class="hline"></span></span></p>
+<p><span class="tabular" style="grid-template-columns:max-content 37.795px max-content 37.795px max-content;width:302.362px">
+<span class="row"><span class="l norsep">left</span><span></span><span class="c nolsep">center</span><span></span><span class="r">right</span></span></span></p>
+</div>
+.
+
+
+#
+a tabular in other environments
+.
+\begin{center}
+  \begin{tabular}{|c|c|}
+    \hline
+    centered & table \\
+    \hline
+  \end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item \begin{tabular}[t]{ll} an & item \\ with a & table \end{tabular}
+  \item \fbox{\begin{tabular}{l} boxed \\ table \end{tabular}}
+\end{itemize}
+.
+<div class="body">
+<div class="list center">
+<p><span class="tabular" style="grid-template-columns:var(--arrayrulewidth) max-content var(--arrayrulewidth) max-content var(--arrayrulewidth)">
+<span class="hline"></span>
+<span class="row"><span class="vline"></span><span class="c">centered</span><span class="vline"></span><span class="c">table</span><span class="vline"></span></span>
+<span class="hline"></span></span></p></div>
+<ul class="list"><li><span class="itemlabel"><span class="hbox llap">•</span></span>
+<p><span class="tabular top" style="grid-template-columns:max-content max-content">
+<span class="row"><span class="l">an</span><span class="l">item</span></span>
+<span class="row"><span class="l">with a</span><span class="l">table</span></span></span></p></li><li><span class="itemlabel"><span class="hbox llap">•</span></span>
+<p><span class="tabular frame" style="grid-template-columns:max-content">
+<span class="row"><span class="l">boxed</span></span>
+<span class="row"><span class="l">table</span></span></span></p></li></ul>
+</div>
+.
+
+
+spaces after output at the beginning of a cell, and the paragraph around a table
+.
+\begin{tabular}{ll}
+  \multicolumn{1}{c}{x} y & \begin{tabular}{l} a \end{tabular} b \\
+  {\itshape c} d          & \mbox{e} f
+\end{tabular}
+and text after it
+
+\noindent text \begin{tabular}{p{2cm}}
+  vertical \bigbreak material in a cell
+\end{tabular} and after the table
+.
+<div class="body">
+<p>
+<span class="tabular" style="grid-template-columns:max-content max-content">
+<span class="row"><span class="c">x​ y</span><span class="l">
+<span class="tabular" style="grid-template-columns:max-content">
+<span class="row"><span class="l">a</span></span>
+</span>​ b</span></span>
+<span class="row"><span class="l"><span class="it">c</span>​ d</span><span class="l"><span class="hbox"><span>e</span></span> f</span></span>
+</span>​ and text after it
+</p>
+
+<p class="noindent">text <span class="tabular" style="grid-template-columns:max-content">
+<span class="row"><span class="p" style="width:75.591px">vertical<span class="vspace bigskip"></span>material in a cell</span></span>
+</span>​ and after the table
+</p>
+</div>
+.

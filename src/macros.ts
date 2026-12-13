@@ -48,6 +48,7 @@ export type MandatoryArgType =
     | "sh"   // Space hack (LaTeX's \@bsphack/\@esphack): if a space comes right before the macro, ignore the spaces
              // after it, so that only one remains (e.g. \label)
     | "X"
+    | "cols" // Column specification of a table wrapped in {}
 
 
 /** the parsed argument of type "reg", for \the and \showthe: a counter (\value{name}) or a length (\name) */

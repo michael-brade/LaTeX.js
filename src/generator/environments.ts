@@ -20,9 +20,10 @@ export type ItemFn = (label: unknown) => (content: unknown[]) => unknown
  *  - "env":     a vertical mode environment
  *  - "item":    an item of a list environment
  *  - "capture": something that needs its output as a value, like a macro argument
+ *  - "cell":    a cell of a table (see Tables)
  */
 export interface Level {
-    kind: "root" | "env" | "item" | "capture"
+    kind: "root" | "env" | "item" | "capture" | "cell"
     nodes: unknown[]
 
     /** env: the output of the environment's macro */
@@ -39,7 +40,8 @@ export interface Level {
 
 declare module "./groups.ts" {
     interface StackItem {
-        // the name of the environment that began the group, with its star
+        // the name of the environment that began the group, with its star;
+        // for a cell of a table: the environment of the table
         env?: string
         // the macro of the environment was executed: its arguments are parsed
         begun?: boolean
@@ -197,7 +199,7 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
          * @param args the parsed arguments
          * @param vertical is it a vertical mode environment? Then it gets a level of output, and the output
          *      of the macro is kept until the environment ends
-         * @returns the output of the macro of a horizontal mode environment
+         * @returns the output of the macro of a horizontal mode environment, otherwise []
          */
         beginEnvironment(args: unknown[], vertical: boolean): unknown[]
         {

@@ -20,8 +20,8 @@ export function Paragraphs<TBase extends Constructor<LengthsAPI>>(Base: TBase)
     /**
      * This mixin is part of the generator and handles where paragraphs start and end.
      *
-     * Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output, or at \noindent.
-     * Until then, the parser is in vertical mode.
+     * Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output, or if a macro calls
+     * leaveVmode(). Until then, the parser is in vertical mode.
      */
     abstract class ParagraphsMixin extends Base
     {

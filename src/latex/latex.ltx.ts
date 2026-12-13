@@ -1,6 +1,8 @@
 import type { HtmlGenerator } from "../generator/html/generator.ts"
 
 import { Elements } from "../generator/generator.ts"
+import type { ColumnSpec } from "../generator/tables.ts"
+
 import { Args, Macro } from "../macros.ts"
 import type { MacroArgs, MacroMode, RawBody, Register } from "../macros.ts"
 import type { PackageOpts } from "../options.ts"
@@ -719,6 +721,66 @@ export class LaTeX
         // TODO: rule for picture content??? LaTeX allows anything, Lamport says: HV macros and picture commands
         return [ this.g.createPicture(size, content, offset) ];
     }
+
+
+
+    // tabular
+    //
+    // The parser adds the content of a table to its cells: & ends a cell, \\[space] a row (see Tables).
+
+    // \begin{tabular}[pos]{cols}
+    // \begin{tabular*}{width}[pos]{cols}
+    //   pos: t, b - the row of the table that is aligned with the line the table is in, default is its center
+    @Macro("H")
+    @Args("s", "lg?", "i?", "cols")
+    tabular(star: boolean, width: Length | undefined, pos: string | undefined, cols: ColumnSpec[]): void
+    {
+        if (star !== !!width)
+            this.g.error(star ? "tabular*: the width of the table is missing" : "tabular has no width argument, tabular* has");
+
+        if (pos !== undefined && pos !== "t" && pos !== "b" && pos !== "c")
+            this.g.error(`unknown position: ${pos}`);
+
+        const stretch = Number(this.g.macro("arraystretch").map(node => this.g.plainText(node)).join(""));
+        if (!(stretch >= 0))
+            this.g.error("\\arraystretch has to be a number");
+
+        this.g.beginTable(cols, { pos, width, stretch });
+    }
+
+    endtabular()                { return [ this.g.createTable(this.g.endTable()) ]; }
+
+    // the factor by which the height of the rows of a table is stretched
+    arraystretch()              { return [ "1" ]; }
+
+
+    // \tabularnewline[space] - \\ in a table, also where \\ means something else
+    @Macro("HV")
+    @Args("l?")
+    tabularnewline(space?: Length)  { this.g.endRow(space); }
+
+    // rules above a row: \hline, \cline{i-j}
+    @Macro("HV")
+    hline()                     { this.g.hline(); }
+
+    @Macro("HV")
+    @Args("k")
+    cline(columns: string)
+    {
+        const range = /^(\d+)\s*-\s*(\d+)$/.exec(columns.trim());
+        if (!range)
+            this.g.error("\\cline: columns expected, as i-j");
+
+        this.g.cline(Number(range[1]), Number(range[2]));
+    }
+
+    // \multicolumn{n}{cols}{text} - a cell that takes n columns, with the specification of one column
+    @Macro("H")
+    @Args("n", "cols", "g")
+    multicolumn(n: number, cols: ColumnSpec[], text: unknown)   { this.g.multicolumn(n, cols, text); }
+
+    // a vertical rule with the height of a row
+    vline()                     { return [ this.g.create(Elements.inline, undefined, "vline") ]; }
 
 
 

@@ -217,8 +217,16 @@ line =
 
 
 text "text" =
+    // a table was begun, e.g. by a macro, and nothing is parsing its cells here yet
+    &{ return g.cellsFollow(); } @cells
+    / text_item
+
+text_item "text" =
     // in vertical mode, spaces are ignored, and the first output starts the paragraph
-    &{ return g.inVmode(); } @space
+    // at the beginning of a table cell, spaces are ignored, too
+    &{ return g.inVmode() || g.atCellStart(); } @space
+    // in a cell of a table, \\ ends the row, it is no linebreak
+    / &{ return g.inCell(); } @row_end
     /
     t:(
         characters
@@ -233,6 +241,9 @@ text "text" =
     / end_group                               & { return g.endBraceGroup(); }   // not the } of an argument
       s:space?                                  { return g.createText(s); }
 
+    // & ends a cell of a table, and it is an error anywhere else
+    / skip_all_space @(alignment_tab            { g.nextCell(); })
+
 
 characters =
     p:(
@@ -246,7 +257,7 @@ characters =
 // this rule must always return a string
 primitive "primitive" =
       char
-    / space             { return g.sp; }
+    / space                                     { return g.sp; }
     / hyphen
     / digit
     / punctuation
@@ -875,36 +886,85 @@ color_set_spec  = n:c_name "," s:color_spec_list sl:(";" _ c_name "," color_spec
 
 
 
-// column spec for tables like tabular
+// tables
+
+// {column specification} of a table (tabular); returns the ColumnSpecs (see Tables):
+//   l, c, r        a column, its cells left-aligned, centered, right-aligned
+//   p{width}       a column of paragraphs of that width
+//   |              a vertical rule
+//   @{text}        text between two columns, in place of the space between them
+//   *{n}{columns}  n times these columns
 columns =
-    begin_group
-        s:column_separator*
-        c:(_c:column _s:column_separator* { return Array.isArray(_c) ? _c.concat(_s) : [_c].concat(_s); })+
-    end_group
-    {
-        return c.reduce(function(a, b) { return a.concat(b); }, s)
-    }
+    _ begin_group c:column_spec _ end_group
+    { return c; }
+
+column_spec =
+    c:(_ @column)*
+    { return c.flat(); }
 
 column =
-    @("l"/"c"/"r"/"p" @length_group)
-    /
-    "*" reps:expr_group c:columns
+      a:[lcr]                                   { return { type: "column", align: a }; }
+    / "p" w:length_group                        { return { type: "column", align: "p", width: w }; }
+    / "|"                                       { return { type: "rule" }; }
+    / "@" s:column_sep                          { return s; }
+    / "*" n:expr_group c:columns                { return Array.from({ length: n }, () => c).flat(); }
+
+// the {text} of an @-expression: an argument like arg_group, its output is repeated in every row of the table;
+// \extracolsep{length} at its beginning adds space between the columns that follow
+column_sep =
+    _ begin_group                             & { g.beginArgument("arg"); return true; }
+        skip:extracolsep?
+        s:space?
+        (p:paragraph_with_linebreak { g.emit(p); })*
+    end_group
     {
-        var result = []
-        for (var i = 0; i < reps; i++) {
-            result = result.concat(c.slice())
-        }
-        return result
+        var p = g.endArgument("arg");
+
+        s != undefined && p.unshift(g.createText(s));
+        return { type: "sep", content: g.createFragment(p), skip: skip ?? undefined };
     }
 
-column_separator =
-    s:("|" / "@" @arg_group)
+extracolsep =
+    _ escape "extracolsep" !char _ begin_group _
+        l:(length / escape "fill" !char _ { return "fill"; })
+    end_group
+    { return l; }
+
+
+// The cells of a table: this is how the content of a table is parsed, from where it begins
+// (see h_environment and text) up to where it ends, or to the end of the source.
+//
+// A cell is not part of the paragraph that the table is in, so nothing is returned for it: like in an
+// environment, everything is added to the output that the generator collects for the current cell.
+// & and \\ (see text_item) tell the generator to go on to the next cell or row, in whatever source
+// they are parsed.
+//
+// returns what follows the table in the piece of source that ended it
+cells =
+    t:("" { return g.beginCells(); })
+    after:(
+        (&{ return !t.ended; } c:cell_content   { if (t.ended) return c; g.emit(c); })+
+      / &{ g.endCells(t); return false; }
+    )
+    { g.endCells(t); return g.createFragment(after); }
+
+// like in an argument (paragraph_with_linebreak), but a paragraph can only end in a column of paragraphs
+cell_content =
+      text_item
+    / @vmode_macro _                            // spaces don't count after vertical material
+    / break
     {
-        return {
-            type: "separator",
-            content: s
-        }
+        if (g.atCellStart())
+            return undefined;
+
+        return g.inParagraphCell() ? g.create(Elements.linebreak) : g.createText(g.sp);
     }
+
+// \\[space] ends a row of a table
+row_end =
+    _ escape "\\" _ "*"? _
+    l:(begin_optgroup _ @length end_optgroup)?
+    { g.endRow(l ?? undefined); return undefined; }
 
 
 
@@ -941,7 +1001,7 @@ begin_env "\\begin" =
     // escape already eaten by macro rule
     begin
     begin_group
-        id:(id:identifier { g.begin(id); return id; })
+        id:(id:identifier { g.begin(id); return id; })      // an action: an error is reported at the name
         s:nextArgStar?
     end_group
     {
@@ -971,7 +1031,7 @@ end_env "\\end" =
 // the paragraph (or of whatever the environment is in).
 // potential spaces after \begin and \end have to be added explicitely
 h_environment =
-    n:(
+    em:(                                                    // environment macro output: \<id> or \end<id>
         begin_env
         macro_args                                          // parse macro args (which now become environment args)
         { return g.beginEnvironment(m.endArgs().parsed, false); }   // then execute macro with args
@@ -979,10 +1039,12 @@ h_environment =
         id:end_env
         { return g.end(id); }                               // end the group before the space after \end is created
     )
-    !{ n.length > 0 && g.leaveVmode(); }                    // see text
-    s:space?
+    !{ em.length > 0 && g.leaveVmode(); }                   // see text
+    // after output, the space is not at the beginning of a cell of a table (where space ignores it): the output
+    // isn't in the cell yet
+    s:(s:space { return em.length > 0 ? g.brsp : s; })?
     {
-        return g.createFragment(n, g.createText(s));
+        return g.createFragment(em, g.createText(s));
     }
 
 
@@ -1122,8 +1184,9 @@ skip_all_space  "spaces"    = (sp / nl / comment)*              { return undefin
 trailing_space              = sp* (nl / comment) skip_all_space EOF
 
 // a space token that is output, and the blanks that are skipped after it; but nothing at a paragraph break,
-// before \\ and \unskip, which remove the space before them, and at the end of the paragraph or document.
-// In vertical mode, TeX ignores spaces, so there is no output.
+// before \\ and \unskip, which remove the space before them, at the end of a cell of a table (before &), and at
+// the end of the paragraph or document.
+// In vertical mode, TeX ignores spaces, and so does a cell of a table at its beginning: there is no output.
 space           "spaces"    = !trailing_space
                               space_token
                               skip_space
@@ -1131,12 +1194,13 @@ space           "spaces"    = !trailing_space
                                   par_token
                                 / linebreak_core
                                 / unskip_macro_core
+                                / alignment_tab
                                 / end_doc
                                 / escape (is_vmode / is_vmode_env)
                               )
                               {
                                 lastSpace = range().end;
-                                return g.inVmode() ? undefined : g.brsp;
+                                return (g.inVmode() || g.atCellStart()) ? undefined : g.brsp;
                               }
 
 // a backslash at the end of a line is a control space as well (\^^M); the next line starts in state N
@@ -1169,9 +1233,10 @@ linebreak_core              = escape
 
 // macros that remove the space(s) before them (\put and \unskip), also across the beginning or end of a group
 // (\\ and \newline are handled by linebreak above)
+// the end of a table unskips, too: no space at the end of its last cell
 unskip_macro                = _ unskip_macro_core
 unskip_macro_core           = ((begin_group / end_group) skipped*)*   // walk through any spaces and braces
-                              escape ("put" / "unskip") !char
+                              escape (("put" / "unskip" / "tabularnewline") !char / end &{ return g.inCell(); })
 
 
 /* syntax tokens - LaTeX */

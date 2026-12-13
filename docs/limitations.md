@@ -30,6 +30,17 @@ There are some limitations that could theoretically be fixed with (a lot) more e
   Your own CSS rules for `p` or `span` have to include them.
 - Horizontal glue, like `\hfill` in a paragraph of text, or stretch and shrink in lengths, is not possible, unless
   I switch to use something like `tex-linebreak2`.
+- A `tabular` is part of a paragraph, where HTML doesn't allow a `<table>`, so it is a CSS grid of `<span>` elements.
+  This has some consequences:
+  - A cell of `\multicolumn` that has vertical rules of its own is not aligned at the baseline of the other cells of its
+    row, its text is at the top of the row. That only shows if another cell of the row is higher than a line of text,
+    like a fraction, or text in a larger font.
+  - Lists and other environments that end the paragraph can be used in a `p` column, but then the HTML cannot be
+    saved and loaded again: a browser doesn't accept them inside of a paragraph when it parses HTML. The same is true
+    for a `\parbox`.
+  - The `array` package is not available: no `m` and `b` columns, and no `>{...}`, `<{...}`, or `!{...}`.
+  - The width of a `p` column and of a `tabular*` has to be given with a unit: lengths like `\textwidth` cannot be used
+    there yet (nor anywhere else).
 
 
 The following features in <latex/> just cannot be translated to HTML, not even when using JavaScript:

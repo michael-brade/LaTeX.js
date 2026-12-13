@@ -9,6 +9,7 @@ import { Attributes } from "./attributes.ts"
 import { Primitives } from "./primitives.ts"
 import { References } from "./references.ts"
 import { Environments } from "./environments.ts"
+import { Tables, type Table } from "./tables.ts"
 import { Floats } from "./floats.ts"
 import { DocumentInfo } from "./document-info.ts"
 
@@ -38,6 +39,7 @@ export { Elements, isListElementKind, isElementKind, type ElementKind } from "./
 export abstract class Generator<TNode = unknown> extends
     DocumentInfo(
     Floats(
+    Tables(
     Environments(
     References(
     Primitives(
@@ -49,7 +51,7 @@ export abstract class Generator<TNode = unknown> extends
     Groups(
     MacroManagement(
         Core
-    ))))))))))))
+    )))))))))))))
 {
     constructor(options: Options)
     {
@@ -67,6 +69,13 @@ export abstract class Generator<TNode = unknown> extends
 
         if (this.options.CustomMacros)
             this._manager.setCustomMacros(this.options.CustomMacros)
+    }
+
+
+    // the cells of a table hold the nodes of this generator
+    override endTable(): Table<TNode>
+    {
+        return super.endTable() as Table<TNode>
     }
 
 
@@ -124,6 +133,9 @@ export abstract class Generator<TNode = unknown> extends
 
     // create a container that typesets its content in the given number of columns
     abstract createMulticols(cols: number): TNode
+
+    // create a table from its rows and cells, see Tables
+    abstract createTable(table: Table<TNode>): TNode
 
     abstract createDocument(fs: unknown): void
 

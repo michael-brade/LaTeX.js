@@ -13,9 +13,10 @@ import { Core } from "./core.ts"
  *  - "env":      \begin{env}, ended by \end{env}
  *  - "arg":      the {} of a macro argument, ended by the parser at the end of the argument
  *  - "opt":      the [] of an optional macro argument, likewise
+ *  - "cell":     a cell of a table, ended by &, \\, or the end of the table
  *  - "internal": a group that a macro written in JavaScript needs while it works
  */
-export type GroupKind = "root" | "document" | "brace" | "semi" | "env" | "arg" | "opt" | "internal"
+export type GroupKind = "root" | "document" | "brace" | "semi" | "env" | "arg" | "opt" | "cell" | "internal"
 
 
 /**
@@ -41,6 +42,10 @@ function begunBy(group: StackItem): string
         case "brace":       return "{"
         case "semi":        return "\\begingroup"
         case "env":         return `\\begin{${(group as { env?: string }).env}}`
+        case "cell": {
+            const env = (group as { env?: string }).env
+            return env ? `\\begin{${env}}` : "a table"
+        }
         case "arg":         return "the { of an argument"
         case "opt":         return "the [ of an optional argument"
         default:            return "a macro"
@@ -56,6 +61,7 @@ function endedBy(kind: GroupKind): string
         case "env":         return "\\end"
         case "arg":         return "the } of an argument"
         case "opt":         return "the ] of an optional argument"
+        case "cell":        return "the end of a cell of a table"
         default:            return "the end of a macro"
     }
 }

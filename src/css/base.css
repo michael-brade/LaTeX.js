@@ -26,6 +26,11 @@
     --listparindent: 0px;
     --itemindent: 0px;
 
+    /* tables - a table sets those that differ in its style */
+    --tabcolsep: 6pt;
+    --arrayrulewidth: 0.4pt;
+    --doublerulesep: 2pt;
+
     /* multicols */
     --columnwidth: ;
     --columnseprulecolor: black;
@@ -869,6 +874,161 @@ dt {
 
 dd {
     margin-left: var(--labelsep);
+}
+
+
+
+/* tables (tabular)
+ *
+ * A table is a grid: its children are the rows and the horizontal rules, which take over its tracks. There is
+ * a track for each column, and for each vertical rule and @-expression, see HtmlGenerator.createTable().
+ */
+
+.tabular {
+    --arraystretch: 1;              /* set by the table; here, so that a table in a cell doesn't inherit them */
+    --rowsep: 0px;
+
+    display: inline-grid;
+    vertical-align: middle;
+    text-indent: 0;
+    white-space: nowrap;
+}
+
+/* [t], [b]: align the first or the last row with the line */
+.tabular.top {
+    vertical-align: baseline;
+}
+
+.tabular.bottom {
+    vertical-align: text-bottom;
+}
+
+@supports (baseline-source: last) {
+    .tabular.bottom {
+        vertical-align: baseline;
+        baseline-source: last;
+    }
+}
+
+.tabular > * {
+    grid-column: 1 / -1;
+}
+
+.tabular > .row,
+.tabular > .cline {
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+}
+
+/* cells
+ *
+ * LaTeX puts a strut in every row, 0.7 of the line above the baseline and 0.3 below: that is the line already,
+ * only \arraystretch and the space of \\[space] have to be added. These are margins of the cells because the
+ * vertical rules have to cross them.
+ */
+.tabular :is(.l, .c, .r, .p) {
+    padding: 0 var(--tabcolsep);
+    margin-top: calc((var(--arraystretch) - 1) * 0.7em * var(--line-height));
+    margin-bottom: calc((var(--arraystretch) - 1) * 0.3em * var(--line-height) + var(--rowsep));
+}
+
+/* an empty cell still has the height of a line */
+.tabular :is(.l, .c, .r, .p)::before {
+    content: "";
+    display: inline-block;
+}
+
+.tabular .l {
+    text-align: left;
+}
+
+.tabular .c {
+    text-align: center;
+}
+
+.tabular .r {
+    text-align: right;
+}
+
+.tabular .p {
+    text-align: justify;
+    white-space: normal;
+}
+
+.tabular .centering {
+    text-align: center;
+}
+
+.tabular .raggedright {
+    text-align: left;
+}
+
+.tabular .raggedleft {
+    text-align: right;
+}
+
+/* an @-expression replaces the space between the columns, and the spaces in it count */
+.tabular .colsep {
+    white-space: pre;
+}
+
+.tabular .nolsep {
+    padding-left: 0;
+}
+
+.tabular .norsep {
+    padding-right: 0;
+}
+
+/* a cell of \multicolumn with separators of its own: it stretches for its rules, so its text is at the top
+ * of the row, not at the baseline of the other cells */
+.tabular .multicolumn {
+    display: flex;
+    align-self: stretch;
+}
+
+.tabular .multicolumn > :is(.l, .c, .r, .p) {
+    flex: 1;
+}
+
+/* rules */
+
+/* \vline in text: as high as the strut of a row */
+.vline {
+    display: inline-block;
+    height: calc(1em * var(--line-height) * var(--arraystretch, 1));
+    vertical-align: calc(-0.3em * var(--line-height) * var(--arraystretch, 1));
+    border-left: var(--arrayrulewidth) solid;
+}
+
+/* the rules of the columns have the height of the row */
+.row > .vline,
+.multicolumn > .vline {
+    height: auto;
+    align-self: stretch;
+}
+
+.vline + .vline {
+    margin-left: var(--doublerulesep);
+}
+
+.tabular > .hline {
+    border-top: var(--arrayrulewidth) solid;
+}
+
+.tabular > .hline + .hline {
+    margin-top: var(--doublerulesep);
+}
+
+/* \cline takes no space: the rule is at the top of the row below it */
+.tabular > .cline {
+    height: 0;
+}
+
+.tabular > .cline > * {
+    grid-row: 1;
+    border-top: var(--arrayrulewidth) solid;
 }
 
 
