@@ -164,6 +164,11 @@ scripts:
     # integration tests
     test-int: vitest run --project integration;
 
+    # accept all new screenshots
+    accept-screenshots: >-
+        cd test/screenshots/ &&
+        for f in *.new.png; do [ -e "$f" ] && mv -f "$f" "${f%.new.png}.png"; done;
+
 dependencies:
     ### CLI dependencies
 

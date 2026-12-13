@@ -57,7 +57,8 @@
     "docs": "npm run build && npm run doclinks && { [ -d website ] || { git worktree prune && git worktree add website gh-pages; }; } && mv website/.git .website.git && ( vitepress build docs; status=$?; mv .website.git website/.git; exit $status ) && cd website && git add . && { git diff --cached --quiet || git commit -m 'regenerated website'; } ;",
     "test": "vitest run --project unit;",
     "testc": "vitest run --coverage --project unit;",
-    "test-int": "vitest run --project integration;"
+    "test-int": "vitest run --project integration;",
+    "accept-screenshots": "cd test/screenshots/ && for f in *.new.png; do [ -e \"$f\" ] && mv -f \"$f\" \"${f%.new.png}.png\"; done;"
   },
   "dependencies": {
     "commander": "8.x",
