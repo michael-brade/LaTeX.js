@@ -5,7 +5,9 @@ title: Developing LaTeX.js
 # Developing <latex/>.js
 
 This page is about working on <latex/>.js itself: setting up the repository, building and testing it, the website,
-and the conventions of the code. To add macros, document classes or packages, see [Extending](extending.md).
+and the conventions of the code. How the parser, the generator and the macros work together, and how the macros that
+are defined in the document are expanded, is explained in [Architecture](architecture.md). To add macros, document
+classes or packages, see [Extending](extending.md).
 
 <latex/>.js is written in TypeScript. The parser is generated from a PEG grammar by [peggy](https://peggyjs.org/),
 the library and the CLI are built with [Vite](https://vite.dev/), the tests run with [Vitest](https://vitest.dev/),

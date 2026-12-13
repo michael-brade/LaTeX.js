@@ -39,7 +39,8 @@ export default defineConfig({
             { text: 'API', link: '/api' },
             { text: 'Extending', link: '/extending' },
             { text: 'Limitations', link: '/limitations' },
-            { text: 'Development', link: '/development' }
+            { text: 'Development', link: '/development' },
+            { text: 'Architecture', link: '/architecture' }
         ]
     },
 

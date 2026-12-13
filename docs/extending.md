@@ -5,20 +5,21 @@ title: Extending LaTeX.js
 # Extending <latex/>.js
 
 <latex/>.js can be extended with custom macros, and with document classes and packages written in JavaScript. To work
-on <latex/>.js itself, see [Development](development.md).
+on <latex/>.js itself, see [Development](development.md) and then [Architecture](architecture.md).
 
-## Architecture
+## Overview
 
 The generated PEG parser parses the <latex/> code. While doing so, it calls appropriate generator functions.
 The generator then uses the Macros classes (under `src/latex/`) to execute the macros that the parser encounters.
 
-Both, the parser and the macros create the resulting HTML DOM tree by calling the HtmlGenerator functions.
+Both, the parser and the macros create the resulting HTML DOM tree by calling the
+[`HtmlGenerator`](api.md#class-htmlgenerator) functions.
 
 The generator also holds the stack, the lengths, counters, fonts, references, etc. It provides some of
 TeX's primitives and basic functionality, the API, so to speak, that the implementation of the macros uses, see
-[Generator](api.md#class-generator).
+[`Generator`](api.md#class-generator).
 
-The macros are methods of classes: `src/latex/latex.ltx.ts` (like `latex.ltx` in <latex/>), the document classes and
+The macros are methods of classes: `src/latex/latex.ltx.ts` (like `latex.ltx` in <latex/>), the document classes, and
 the packages. They are loaded in that order, and a later definition of a macro replaces an earlier one. Custom macros
 override all of them; only macros that are redefined while the document is translated (e.g. `\thesection` by
 `\appendix`) take precedence over custom macros.
