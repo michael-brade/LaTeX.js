@@ -64,6 +64,8 @@ export class MacroManager
     // when parsing: stack of argument declarations to handle macros as macro arguments
     #curArgs = new Stack<ParsedArgs>();
 
+    #version = 0;
+
 
     constructor()
     {
@@ -75,9 +77,19 @@ export class MacroManager
         this.#generator = generator
     }
 
+    /**
+     * A number that changes whenever a definition changes: what the parser found out about the macros until then
+     * may still be true as long as it is the same.
+     */
+    get version(): number
+    {
+        return this.#version
+    }
+
     // forget all packages and definitions
     reset(): void
     {
+        ++this.#version
         this.#format.clear()
         this.#custom.clear()
         this.#document.clear()
@@ -140,6 +152,8 @@ export class MacroManager
     // a subclass' method overrides its parent's
     #instantiate(layer: Map<string, MacroDef>, PkgClass: MacroPackageClass, options: PackageOpts | undefined, name: string): boolean
     {
+        ++this.#version
+
         let instance: object
         try {
             instance = new PkgClass(this.#generator, options)
@@ -221,6 +235,7 @@ export class MacroManager
     // define a macro in the document (\newcommand etc.): it overrides the packages and the custom macros
     define(name: string, fn: MacroFn, meta: MacroMeta = { mode: "H" }): void
     {
+        ++this.#version
         this.#document.set(name, { fn, meta })
     }
 
@@ -229,6 +244,7 @@ export class MacroManager
     // macros and the document override it
     defineDefault(name: string, fn: MacroFn, meta: MacroMeta = { mode: "H" }): void
     {
+        ++this.#version
         this.#format.set(name, { fn, meta })
     }
 
@@ -242,6 +258,8 @@ export class MacroManager
     // def is what documentDefinition() returned then
     restore(name: string, def: MacroDef | undefined): void
     {
+        ++this.#version
+
         if (def)
             this.#document.set(name, def)
         else

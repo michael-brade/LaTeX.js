@@ -32,6 +32,41 @@
     // a control word (\name) at the end of a string; an even number of backslashes before it are linebreaks (\\)
     const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/;
 
+    // \name, and the name of an environment after \begin or \end
+    const MACRO = /\\([a-zA-Z]+)(?:[ \t]*\{([a-zA-Z]+)\})?/y;
+
+    // the position where expandable() found nothing to expand, while the input and the definitions are the same: it is
+    // asked there again and again (e.g. every escape expands first)
+    let nothingAt = -1, nothingExpansions = 0, nothingVersion = 0;
+
+    // Is there anything to expand at the position of the parser (see the rule expand)? This is only a quick check
+    // for a macro that is defined in the document, \begin or \end of an environment that is, and \end{document}.
+    function expandable()
+    {
+        const pos = peg$currPos;
+
+        if (input.charCodeAt(pos) !== 92)               // "\\"
+            return false;
+
+        if (pos === nothingAt && nothingExpansions === expansions.length && nothingVersion === m.version)
+            return false;
+
+        MACRO.lastIndex = pos;
+        const [, name, env] = MACRO.exec(input) ?? [];
+
+        const found = name === "begin" || name === "end"
+            ? env === undefined || env === "document" || m.isExpansion(env)     // (without env, the parser looks closer)
+            : name !== undefined && m.isExpansion(name);
+
+        if (!found) {
+            nothingAt = pos;
+            nothingExpansions = expansions.length;
+            nothingVersion = m.version;
+        }
+
+        return found;
+    }
+
     // Replace the part [start, end) of the input, which is at the position of the parser or after it, by the expansion
     // `text` of the macro `name`. Errors in the expansion are reported at the position `at`. Returns true.
     function replace(start, end, text, name, at)
@@ -435,7 +470,7 @@ text_item "text" =
 
 characters =
     p:(
-        expand
+        (&"\\" expand)?                         // (expand without a call where it can't: this is tried at every char)
         @(
             ligature
           / primitive
@@ -446,26 +481,24 @@ characters =
 
 
 // this rule must always return a string
+// (its callers expand first: characters, math_primitive, and arg_token after arg_expand)
 primitive "primitive" =
-    expand
-    @(
-          char
-        / space                                 { return g.sp; }
-        / hyphen
-        / digit
-        / punctuation
-        / quotes
-        / left_br
-                            // a right bracket is only text where it cannot end an optional argument
-        / @right_br         & { return g.allowsRightBracket() }
-        / nbsp
-        / ctrl_space
-        / diacritic
-        / ctrl_sym
-        / symbol
-        / charsym
-        / utf8_char
-    )
+      char
+    / space                                 { return g.sp; }
+    / hyphen
+    / digit
+    / punctuation
+    / quotes
+    / left_br
+                        // a right bracket is only text where it cannot end an optional argument
+    / @right_br         & { return g.allowsRightBracket() }
+    / nbsp
+    / ctrl_space
+    / diacritic
+    / ctrl_sym
+    / symbol
+    / charsym
+    / utf8_char
 
 
 
@@ -580,32 +613,35 @@ unknown_macro =
 //  - what is read without expansion uses raw_escape, not escape: raw arguments, macro names (cs_arg), the comment
 //    environment, unskip_macro (which looks past braces that are not executed yet) - and expansions are not expanded
 //    in the alternatives that come before one that parses them like that;
-//  - a choice between text and macros begins with expand (paragraph, text_item, characters, primitive, the lookahead
-//    of space): otherwise the alternatives that come before the one that expands would not see the expansion.
+//  - a choice between text and macros begins with expand (paragraph, text_item, characters, math_primitive, the
+//    lookahead of space): otherwise the alternatives that come before the one that expands would not see the expansion.
 expand =
     (&(
-        // \end{document}: the code of \AtEndDocument comes before it
-        &(raw_escape end _ begin_group "document" end_group) &{ return g.useHook("enddocument"); }
-      /
-        raw_escape p:pos
+        &{ return expandable(); }       // a quick check first: this is tried before every token
         (
-            // like LaTeX: \begin{name} is \begingroup\name, \end{name} is \endname\endgroup, with a check of the name
-            begin begin_group id:identifier end_group
-            &{
-                return m.isExpansion(id)
-                    && replace(p - 1, offset(), "\\envbegin{" + id + "}\\" + id, "\\begin{" + id + "}", p);
-            }
-          / end begin_group id:identifier end_group
-            &{
-                return m.isExpansion(id)
-                    && replace(p - 1, offset(), (m.isExpansion("end" + id) ? "\\end" + id : "") + "\\envend{" + id + "}",
-                               "\\end{" + id + "}", p);
-            }
-            // a macro, with its arguments: an error in its expansion is reported after its name, like one of a macro
-            // written in JavaScript (see macro_call)
-          / id:identifier &{ if (!m.isExpansion(id)) return false; m.beginArgs(id); return true; }
-            macro_args
-            &{ return replace(p - 1, offset(), g.expansion(id, m.endArgs().parsed), "\\" + id, p + id.length); }
+            // \end{document}: the code of \AtEndDocument comes before it
+            &(raw_escape end _ begin_group "document" end_group) &{ return g.useHook("enddocument"); }
+          /
+            raw_escape p:pos
+            (
+                // like LaTeX: \begin{name} is \begingroup\name, \end{name} is \endname\endgroup, with a check of the name
+                begin begin_group id:identifier end_group
+                &{
+                    return m.isExpansion(id)
+                        && replace(p - 1, offset(), "\\envbegin{" + id + "}\\" + id, "\\begin{" + id + "}", p);
+                }
+              / end begin_group id:identifier end_group
+                &{
+                    return m.isExpansion(id)
+                        && replace(p - 1, offset(), (m.isExpansion("end" + id) ? "\\end" + id : "") + "\\envend{" + id + "}",
+                                   "\\end{" + id + "}", p);
+                }
+                // a macro, with its arguments: an error in its expansion is reported after its name, like one of a
+                // macro written in JavaScript (see macro_call)
+              / id:identifier &{ if (!m.isExpansion(id)) return false; m.beginArgs(id); return true; }
+                macro_args
+                &{ return replace(p - 1, offset(), g.expansion(id, m.endArgs().parsed), "\\" + id, p + id.length); }
+            )
         )
     ))*
 
@@ -614,6 +650,7 @@ expand =
 // takes its arguments (see arg_token).
 arg_expand =
     (&(
+        &{ return expandable(); }
         raw_escape p:pos id:identifier &{ if (!m.isExpansion(id)) return false; m.beginArgs(id); return true; }
         macro_args
         &{ m.endArgs(); return replace(p - 1, offset(), "{" + input.slice(p - 1, offset()) + "}", "\\" + id, p + id.length); }
@@ -1342,15 +1379,18 @@ display_math =
 
 
 math_primitive =
-    primitive
-    / alignment_tab
-    / superscript
-    / subscript
-    / escape identifier
-    / escape [;:>!|*]                   // math spacing, \| and \* (KaTeX knows them)
-    / begin_group _ end_group
-    / begin_group math_primitive+ end_group
-    / sp / nl / linebreak / comment
+    expand
+    (
+        primitive
+      / alignment_tab
+      / superscript
+      / subscript
+      / escape identifier
+      / escape [;:>!|*]                 // math spacing, \| and \* (KaTeX knows them)
+      / begin_group _ end_group
+      / begin_group math_primitive+ end_group
+      / sp / nl / linebreak / comment
+    )
 
 
 // shortcut
@@ -1371,7 +1411,7 @@ endinput                    = "endinput" !char _   .*
 
 /* syntax tokens - TeX's first catcodes that generate no output */
 
-escape                      = expand raw_escape                                             // catcode 0
+escape                      = (&"\\" expand)? "\\"                { return undefined; }       // catcode 0 (see expand)
 raw_escape                  = "\\"                              { return undefined; }       // (without expansion)
 begin_group                 = "{"                               { return undefined; }       // catcode 1
 end_group                   = "}"                               { return undefined; }       // catcode 2
@@ -1430,7 +1470,7 @@ trailing_space              = sp* (nl / comment) skip_all_space EOF
 space           "spaces"    = !trailing_space
                               space_token
                               skip_space
-                              expand
+                              (&"\\" expand)?
                               !(
                                   par_token
                                 / linebreak_core
@@ -1438,8 +1478,7 @@ space           "spaces"    = !trailing_space
                                 / alignment_tab
                                 / end_doc
                                   // (an environment defined in the document: what its code begins with)
-                                / (raw_escape "envbegin" begin_group identifier end_group expand)*
-                                  escape (is_vmode / is_vmode_env)
+                                / escape ("envbegin" begin_group identifier end_group escape)* (is_vmode / is_vmode_env)
                               )
                               {
                                 lastSpace = range().end;
