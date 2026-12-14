@@ -1,29 +1,107 @@
-import fs from 'node:fs';
-import http from 'node:http';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import serveHandler from 'serve-handler';
-import puppeteer, { Browser, ConsoleMessage, Page } from 'puppeteer';
-import { diff } from '@blazediff/core-native';
+import fs from 'node:fs'
+import http from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import type { TestProject } from 'vitest/node'
+import serveHandler from 'serve-handler'
+import puppeteer, { Browser, ConsoleMessage, Page } from 'puppeteer'
+import { diff } from '@blazediff/core-native'
 
 
-export let chrome: Browser;
-export let firefox: Browser;
+// The browsers for the screenshots, Chrome and Firefox. Each test file runs in a worker of its own, and Firefox allows
+// only one WebDriver BiDi session, so the workers can't share the browsers by connecting to them. Instead, this is a
+// globalSetup (see vitest.config.ts): in Vitest's main process, it launches the browsers when the first test needs
+// them, and takes the screenshots for the tests, which send it their HTML (see screenshots.ts).
+
+let chrome: Browser;
+let firefox: Browser;
 
 let cPage: Page,
     fPage: Page;
 
 let server: http.Server;
+let port: number;
 
-// map for html pages to serve (allows for parallel tests)
+// map for html pages to serve
 const htmlRegistry = new Map<string, string>();
 
 // DEBUG=chrome npm test
 const DEBUG = process.env.DEBUG as 'chrome' | 'firefox' | undefined;
 
 
-export async function launchBrowsers(): Promise<void> {
-    chrome = await puppeteer.launch({
+// the globalSetup: start the server that the tests send their requests to, and that serves the pages to the browsers;
+// the browsers are launched by the first request
+export default async function setup(project: TestProject): Promise<() => Promise<void>>
+{
+    server = http.createServer(handle);
+
+    await new Promise<void>((resolve, reject) => {
+        server.once("error", reject);
+        server.listen({ host: "localhost", port: 0, exclusive: true }, () => {
+            resolve();
+        });
+    });
+
+    port = (server.address() as AddressInfo).port;
+    project.provide('browsers', `http://localhost:${port}`);
+
+    return closeBrowsers;
+}
+
+
+async function handle(request: http.IncomingMessage, response: http.ServerResponse): Promise<void>
+{
+    const url = new URL(request.url || '', `http://${request.headers.host}`);
+
+    // from the tests (screenshots.ts): launch the browsers, or take a screenshot
+    if (request.method === 'POST') {
+        try {
+            let body = "";
+            for await (const chunk of request)
+                body += chunk;
+
+            if (url.pathname === '/launch')
+                await launchBrowsers();
+            else if (url.pathname === '/screenshot')
+                await takeScreenshot(body, url.searchParams.get('filename')!);
+            else
+                throw new Error(`unknown request ${url.pathname}`);
+
+            response.writeHead(200);
+            response.end();
+        } catch (e: any) {
+            response.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+            response.end(e?.message ?? String(e));
+        }
+        return;
+    }
+
+    // from the browsers: the page to take a screenshot of, and the CSS and fonts of the dist directory
+    const testId = url.searchParams.get('testId');
+
+    // if a test-ID was given and the registry has it, serve it
+    if (testId && htmlRegistry.has(testId)) {
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        response.end(htmlRegistry.get(testId));
+        return;
+    }
+
+    // redirect from /dist to /
+    await serveHandler(request, response, {
+        public: process.cwd() + "/dist",
+        redirects: [
+            { source: "/dist/:file", destination: "/:file", type: 301 },
+            { source: "/dist/:dir/:file", destination: "/:dir/:file", type: 301 }
+        ]
+    });
+}
+
+
+// launch Chrome; also for the tests that need a Chrome of their own
+export function launchChrome(): Promise<Browser>
+{
+    return puppeteer.launch({
         browser: 'chrome',
         headless: DEBUG != 'chrome',
         devtools: DEBUG === 'chrome',
@@ -32,6 +110,20 @@ export async function launchBrowsers(): Promise<void> {
         // container can't allow the unprivileged user namespaces it needs); GitHub Actions always sets CI
         args: process.env.CI ? ['--no-sandbox'] : [],
     });
+}
+
+
+let launched: Promise<void> | undefined;
+
+// launch the browsers, only once
+function launchBrowsers(): Promise<void>
+{
+    return launched ??= launch();
+}
+
+async function launch(): Promise<void>
+{
+    chrome = await launchChrome();
 
     firefox = await puppeteer.launch({
         browser: 'firefox',
@@ -53,12 +145,14 @@ export async function launchBrowsers(): Promise<void> {
         deviceScaleFactor: 2
     });
 
-    const logErrors = (browserName: string) => (msg: ConsoleMessage) => {
+    // this runs in the main process, so the message has to tell which page and URL it is about
+    const logErrors = (browserName: string, page: Page) => (msg: ConsoleMessage) => {
         if (msg.type() === 'error')
-            console.error(`Error in ${browserName}: `, msg.text());
+            console.error(`Error in ${browserName}: `, msg.text(), msg.location().url ?? '',
+                          `(page ${new URL(page.url()).searchParams.get('testId') ?? page.url()})`);
     };
-    cPage.on('console', logErrors('chrome'));
-    fPage.on('console', logErrors('firefox'));
+    cPage.on('console', logErrors('chrome', cPage));
+    fPage.on('console', logErrors('firefox', fPage));
 
 
     const handleDisconnect = (browserName: string) => async () => {
@@ -74,49 +168,28 @@ export async function launchBrowsers(): Promise<void> {
 
     chrome.on("disconnected", handleDisconnect('chrome'));
     firefox.on("disconnected", handleDisconnect('firefox'));
-
-    // start the webserver in the dist directory so that CSS and fonts are found
-    // redirect from /dist to /
-    server = http.createServer(async (request: http.IncomingMessage, response) => {
-        const url = new URL(request.url || '', `http://${request.headers.host}`);
-        const testId = url.searchParams.get('testId');
-
-        // if a test-ID was given and the registry has it, serve it
-        if (testId && htmlRegistry.has(testId)) {
-            response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-            response.end(htmlRegistry.get(testId));
-            return;
-        }
-
-        await serveHandler(request, response, {
-            public: process.cwd() + "/dist",
-            redirects: [
-                { source: "/dist/:file", destination: "/:file", type: 301 },
-                { source: "/dist/:dir/:file", destination: "/:dir/:file", type: 301 }
-            ]
-        });
-    });
-
-    await new Promise<void>((resolve, reject) => {
-        server.once("error", reject);
-        server.listen({ host: "localhost", port: 0, exclusive: true }, () => {
-            resolve();
-        });
-    });
 }
 
-export async function closeBrowsers(): Promise<void> {
-    // only close if we are not debugging
-    if (DEBUG !== 'chrome')   await chrome.close();
-    if (DEBUG !== 'firefox')  await firefox.close();
-    if (!DEBUG)               server.close();
+// the globalSetup's teardown
+async function closeBrowsers(): Promise<void>
+{
+    if (launched) {
+        await launched.catch(() => {});     // the tests have reported the error already
+
+        // only close if we are not debugging
+        if (DEBUG !== 'chrome')   await chrome?.close();
+        if (DEBUG !== 'firefox')  await firefox?.close();
+    }
+    if (!DEBUG)
+        server.close();
 }
 
 let oxipngMissing = false;
 
 // write a screenshot and compress it losslessly with oxipng (if installed); the screenshots are compared by
 // their decoded pixels, so an optimized file still compares identical to the browser's output
-async function writePng(file: string, png: Uint8Array): Promise<void> {
+async function writePng(file: string, png: Uint8Array): Promise<void>
+{
     fs.writeFileSync(file, png);
 
     if (oxipngMissing)
@@ -135,7 +208,8 @@ async function writePng(file: string, png: Uint8Array): Promise<void> {
 
 // compare a new screenshot (PNG bytes) with the stored filename.png; if they differ, keep the new one as
 // filename.new.png and the difference as filename.diff.png
-async function compareScreenshots(filename: string, screenshot: Uint8Array): Promise<void> {
+async function compareScreenshots(filename: string, screenshot: Uint8Array): Promise<void>
+{
     const stored = filename + '.png';
     const newFile = filename + '.new.png';
     const diffFile = filename + '.diff.png';
@@ -172,13 +246,24 @@ async function compareScreenshots(filename: string, screenshot: Uint8Array): Pro
     throw new Error(`comparing screenshots failed: ${result.message}`);
 }
 
-// render html and take screenshot
-export async function takeScreenshot(html: string, filename: string): Promise<void>
-{
-    htmlRegistry.set(filename, html);
 
-    const address = server.address();
-    const port = typeof address === 'string' ? address : address?.port;
+// the screenshots of the tests are taken one after the other, since each browser has one page: another open page
+// would stop the fonts of the page from loading
+let queue: Promise<void> = Promise.resolve();
+
+function takeScreenshot(html: string, filename: string): Promise<void>
+{
+    const screenshot = queue.then(() => screenshotOf(html, filename));
+    queue = screenshot.catch(() => {});
+    return screenshot;
+}
+
+// render html and take screenshot
+async function screenshotOf(html: string, filename: string): Promise<void>
+{
+    await launchBrowsers();
+
+    htmlRegistry.set(filename, html);
 
     const screenshotPage = async (page: Page) => {
         await page.goto(`http://localhost:${port}/?testId=${encodeURIComponent(filename)}`, { waitUntil: 'load' });
@@ -224,4 +309,4 @@ export async function takeScreenshot(html: string, filename: string): Promise<vo
     const errors = results.flatMap(r => r.status === 'rejected' ? [r.reason.message] : []);
     if (errors.length)
         throw new Error(errors.join('\n'));
-};
+}

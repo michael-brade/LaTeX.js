@@ -1,4 +1,6 @@
-import { defineConfig, defineProject } from 'vitest/config';
+import { defineConfig, defineProject } from 'vitest/config'
+
+import fixtures from './test/lib/vite-plugin-fixtures.ts'
 
 // Separate from vite.config.ts on purpose: the tests use the built library (dist/, bin/), so they
 // need none of the library build plugins (peggy, babel, dts, checker).
@@ -7,12 +9,16 @@ import { defineConfig, defineProject } from 'vitest/config';
 // need network access and take minutes. Plain "vitest run" runs both.
 
 const unit = defineProject({
+    plugins: [fixtures()],
+
     test: {
         name: 'unit',
-        include: ['test/**/*.test.ts'],
+        // the files with fixtures are test files, see test/lib/vite-plugin-fixtures.ts
+        include: ['test/**/*.test.ts', 'test/fixtures/**/*.tex', 'test/failures/**/*.tex'],
         exclude: ['**/node_modules/**', 'test/integration/**', 'test/integration.test.ts'],
 
         setupFiles: ['test/lib/dom.ts'],
+        globalSetup: ['test/lib/browsers.ts'],      // the browsers for the screenshots
 
         testTimeout: 10000,
         hookTimeout: 30000      // launching chrome and firefox

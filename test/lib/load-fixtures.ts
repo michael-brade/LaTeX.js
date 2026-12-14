@@ -1,12 +1,12 @@
-import fs from 'node:fs';
-
 /** a position in a file, both 1-based */
-export interface Position {
+export interface Position
+{
     line: number;
     column: number;
 }
 
-export interface Fixture {
+export interface Fixture
+{
     id: number;
     attrs: Set<string>;
     header: string;
@@ -16,25 +16,36 @@ export interface Fixture {
     file: string;
     /**
      * the position in the file of the fixture's header, or, given an offset in source, of that offset
-     * (lines end with \r\n, \n or \r, like in editors)
+     * (lines end with \r\n, \n, or \r, like in editors)
      */
     position(sourceOffset?: number): Position;
 }
 
-export interface Fixtures {
+export interface Fixtures
+{
     file: string;
     fixtures: Fixture[];
 }
 
 
 // the position of offset in input
-function positionIn(input: string, offset: number): Position {
+function positionIn(input: string, offset: number): Position
+{
     const lines = input.slice(0, offset).split(/\r\n|\n|\r/);
-    return { line: lines.length, column: lines[lines.length - 1].length + 1 };
+    return {
+        line: lines.length,
+        column: lines[lines.length - 1].length + 1
+    };
 }
 
 
-function parse(input: string, separator: string, file: string): Fixture[]
+/**
+ * Parse the fixtures in input.
+ * @param input        the content of a file with fixtures
+ * @param separator    fixture separator
+ * @param file         the file input was read from
+ */
+export function parse(input: string, separator: string, file: string): Fixture[]
 {
     // escape separator
     separator = separator.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&");
@@ -92,7 +103,9 @@ function parse(input: string, separator: string, file: string): Fixture[]
             source: sourceSection,
             result: resultSection,
             file,
-            position: (offset?: number) => positionIn(input, offset === undefined ? headerOffset : sourceOffset + offset)
+            position: (offset?: number) => positionIn(input, offset === undefined
+                                                                ? headerOffset
+                                                                : sourceOffset + offset)
         };
 
         result.push(fixture);
@@ -100,30 +113,4 @@ function parse(input: string, separator: string, file: string): Fixture[]
 
 
     return result;
-};
-
-/**
- * Read a file with fixtures.
- * @param path         the path to the file with fixtures
- * @param separator    fixture separator (default is '.')
- * @return a ParseResult object
- */
-export const load = (path: string, separator: string = '.'): Fixtures => {
-    const stat = fs.statSync(path);
-
-    if (stat.isFile()) {
-        const input = fs.readFileSync(path, 'utf8');
-        const result: Fixture[] = parse(input, separator, path);
-
-        return {
-            file: path,
-            fixtures: result
-        };
-    }
-
-    // silently ignore other entries (symlinks, directories, and so on)
-    return {
-        file: path,
-        fixtures: []
-    };
 };

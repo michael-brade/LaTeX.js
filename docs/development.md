@@ -62,7 +62,7 @@ The tests and the website use the built library from `dist/` and `bin/`, so buil
 | `src/util/` | small shared modules (`Stack`, the mixin `Constructor` type) |
 | `src/css/`, `public/fonts/`, `public/js/` | stylesheets, fonts and scripts the generated HTML needs; the build copies them to `dist/css/`, `dist/fonts/` and `dist/js/` |
 | `lib/` | build tooling only (Vite and peggy plugins, the KaTeX and size option CSS generators, the vue-tsc wrapper), never imported by `src/` |
-| `test/` | the vitest tests (`*.test.ts`, configured in `vitest.config.ts`, which is separate from `vite.config.ts`), with their own `tsconfig.json`; `test/lib/` holds helpers (the puppeteer browsers for the screenshots, the svgdom DOM setup) |
+| `test/` | the vitest tests (`*.test.ts`, configured in `vitest.config.ts`, which is separate from `vite.config.ts`), with their own `tsconfig.json`; `test/lib/` holds helpers (the plugin and the tests for the fixtures, the puppeteer browsers for the screenshots, the svgdom DOM setup) |
 | `test/fixtures/` | <latex/> sources and their expected HTML, see [Fixtures](#fixtures) |
 | `test/failures/` | <latex/> sources that have to fail, and their expected errors, see [Failure Fixtures](#failure-fixtures) |
 | `test/screenshots/` | the stored screenshots of the fixtures and of the web component |
@@ -78,11 +78,14 @@ The generator and the macros use TC39 decorators; Babel transpiles them in the V
 ## Tests
 
 `npm test` runs all tests except the [integration tests](#integration-tests). To run only some of them, pass files
-or a filter, e.g. `npx vitest run test/cli.test.ts`; the Vitest extension for VS Code runs and debugs single tests.
-`DEBUG=chrome npm test` (or `DEBUG=firefox`) shows that browser with its devtools instead of running it headless.
+or a filter, e.g. `npx vitest run test/cli.test.ts`, or a file and a line, e.g.
+`npx vitest run test/fixtures/text.tex:42` for the fixture whose header is in line 42; the Vitest extension for VS Code
+runs and debugs single tests. `DEBUG=chrome npm test` (or `DEBUG=firefox`) shows that browser with its devtools instead
+of running it headless.
 
-- `test/fixtures.test.ts` translates the [fixtures](#fixtures) and compares the HTML, and the
-  [failure fixtures](#failure-fixtures) and compares the errors,
+- each file of [fixtures](#fixtures) in `test/fixtures/` and of [failure fixtures](#failure-fixtures) in
+  `test/failures/` is a test file: `test/lib/vite-plugin-fixtures.ts` turns it into a test for each fixture, which
+  `test/lib/fixture-tests.ts` runs: it translates the fixture and compares the HTML, or the error,
 - `test/cli.test.ts` runs `bin/latex.js`,
 - `test/api.test.ts` runs the examples in `test/api/`: the Node examples with `node`, the browser example in Chrome,
   and it takes [screenshots](#screenshots) of the web component examples.
@@ -104,11 +107,16 @@ first line\\second line\newline third line\par and then a new paragraph as well
 .
 ```
 
-A line with attributes may come before the title: `!` skips the fixture, `+` runs only the fixtures that have it, and
-`#` also takes screenshots of it. The fixtures are translated without hyphenation; line breaks in the HTML are ignored.
-When a fixture fails, its actual HTML is written to `test/html/`, and the stack of the error starts with the position of
-the fixture, like `❯ test/fixtures/text.tex:42:1`, which terminals and editors make a link: the line of its header,
-or, for a `SyntaxError` of <latex/>.js, where the error is in the source.
+A line with attributes may come before the title: `!` skips the fixture, `+` runs only the fixtures of its file that
+have it, and `#` also takes screenshots of it. The fixtures are translated without hyphenation; line breaks in the HTML
+are ignored. When a fixture fails, its actual HTML is written to `test/html/`, and the stack of the error starts with
+the position of the fixture, like `❯ test/fixtures/text.tex:42:1`, which terminals and editors make a link: the line of
+its header, or, for a `SyntaxError` of <latex/>.js, where the error is in the source.
+
+Each test is in the line of its fixture's header, also for Vitest's static analysis: the VS Code extension shows all
+fixtures before they run, and goes to the header of the one you click. The extension runs a single test by its name,
+and Vitest's static analysis takes it from the source without unescaping it, so a test name can't contain a
+backslash: in the names of the tests, `\` is the lookalike `⧵` (U+29F5), e.g. `⧵par at the beginning of a paragraph`.
 
 Whitespace in the fixtures is part of the test: `.editorconfig` and `.gitattributes` keep their indentation, trailing
 spaces and line endings as they are. `whitespace.tex` mixes Unix, Windows and old Mac line endings, which editors
@@ -149,6 +157,12 @@ with the screenshots in `test/screenshots/` (`.ch.png` for Chrome, `.ff.png` for
 is no stored screenshot yet, the new one is stored. If they differ, the new screenshot is written next to the stored
 one as `.new.png`, and the difference as `.diff.png` (pixels that got darker are green, lighter ones red). If the change
 is intended, replace the `.png` with the `.new.png`; don't commit the `.new.png` and `.diff.png` files.
+
+Each test file runs in a worker of its own, but there is only one Chrome and one Firefox: `test/lib/browsers.ts` is a
+`globalSetup`, which launches them in Vitest's main process when the first test needs them, and takes the screenshots
+one after the other for the tests, which send it their HTML (`test/lib/screenshots.ts`). A browser per test file would
+start more processes than a container may have, and Firefox allows only one WebDriver BiDi session, so the workers
+can't connect to a shared Firefox.
 
 ### Coverage
 

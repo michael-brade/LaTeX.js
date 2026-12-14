@@ -4,7 +4,9 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { EOL } from 'node:os';
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
-import { chrome, takeScreenshot, launchBrowsers, closeBrowsers } from './lib/browsers.ts';
+import type { Browser } from 'puppeteer';
+import { launchChrome } from './lib/browsers.ts';
+import { takeScreenshot, launchBrowsers } from './lib/screenshots.ts';
 
 
 const dirname = import.meta.dirname;
@@ -19,8 +21,14 @@ const runNode = async (file: string) =>
 
 describe('LaTeX.js API test', () => {
 
+    // the browser API tests open pages in a Chrome of their own: an open page would stop the fonts of the screenshots
+    // from loading
+    let chrome: Browser;
+
+    beforeAll(async () => { chrome = await launchChrome(); });
+    afterAll(() => chrome.close());
+
     beforeAll(launchBrowsers);
-    afterAll(closeBrowsers);
 
     test('node legacy module API', async () => {
         await expect(runNode('api/node.cjs')).resolves.toBe(html);
