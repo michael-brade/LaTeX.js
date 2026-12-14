@@ -54,6 +54,7 @@ The tests and the website use the built library from `dist/` and `bin/`, so buil
 |---|---|
 | `src/index.ts` | library entry (`parse`, `HtmlGenerator`, `SyntaxError`, …) |
 | `src/parser/latex-parser.pegjs` | the peggy grammar, compiled by `lib/vite-plugin-peggy.ts`; its types are hand-written in `latex-parser.pegjs.d.ts` next to it (keep the two in sync) |
+| `src/parser/input.ts` | the input of the parser: the source, into which the macros that are defined in the document are expanded |
 | `src/generator/` | the generic generator `generator.ts`, composed of the mixins in this folder, and the `HtmlGenerator` in `html/` |
 | `src/macro-manager.ts`, `src/macros.ts` | macro management: loading the classes of macros, macro types and argument types, the `@Macro` and `@Args` decorators |
 | `src/latex/` | the macros: `latex.ltx.ts` with its lengths in `lengths.ts`, `symbols.ts`, the document classes in `documentclasses/` and the packages in `packages/` |

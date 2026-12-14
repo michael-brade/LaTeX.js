@@ -1,6 +1,7 @@
 {{
     import { Length, Vector } from '../types.ts';
     import { Elements } from '../generator/generator.ts';
+    import { Input } from './input.ts';
 }}
 
 // per-parse init
@@ -9,103 +10,31 @@
     let m = g.macroManager;
 
 
-    //// expansion
+    //// input
 
     // A macro that is defined in the document (\newcommand etc.) is expanded like in TeX: where the parser comes to it,
     // it replaces it in the input by its expansion, and parses that as if it had been there all along (see the rule
-    // expand). The input is a parameter of this function (peg$parse), so it can be changed: replace() does that, and
-    // keeps the state of the parser in line with it.
+    // expand). The input is a parameter of this function (peg$parse), so it can be an Input (src/parser/input.ts)
+    // instead of the source string: that has the methods of a string that the parser uses, replaces parts of itself,
+    // knows TeX's input states, and where in the source an error in it is. The expansion of a macro for a macro written
+    // in JavaScript (the start rule fragment) continues a line, so it starts in state M.
+    input = new Input(input, m, options.startRule === "fragment" ? "M" : "N");
 
-    // the source as it was given: errors are reported at their position there, see inSource()
-    const source = input;
-
-    // the expansions so far, in order: the part [start, end) of the input was replaced by `length` characters, the
-    // expansion of `name` (e.g. "\\foo"); an error in them is reported at the position `at` of the input before, as
-    // one in the expansion of `name` if there is one (see sourcePosition())
-    const expansions = [];
-
-    // a recursive macro: the number of expansions in a row since the input after an expansion last got shorter
-    const MAX_NESTED = 100;
-    let nested = 0;
-    let restLength = Infinity;
-
-    // a control word (\name) at the end of a string; an even number of backslashes before it are linebreaks (\\)
-    const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/;
-
-    // \name, and the name of an environment after \begin or \end
-    const MACRO = /\\([a-zA-Z]+)(?:[ \t]*\{([a-zA-Z]+)\})?/y;
-
-    // the position where expandable() found nothing to expand, while the input and the definitions are the same: it is
-    // asked there again and again (e.g. every escape expands first)
-    let nothingAt = -1, nothingExpansions = 0, nothingVersion = 0;
-
-    // Is there anything to expand at the position of the parser (see the rule expand)? This is only a quick check
-    // for a macro that is defined in the document, \begin or \end of an environment that is, and \end{document}.
+    // Is there anything to expand at the position of the parser? (a quick check, see the rule expand)
     function expandable()
     {
-        const pos = peg$currPos;
-
-        if (input.charCodeAt(pos) !== 92)               // "\\"
-            return false;
-
-        if (pos === nothingAt && nothingExpansions === expansions.length && nothingVersion === m.version)
-            return false;
-
-        MACRO.lastIndex = pos;
-        const [, name, env] = MACRO.exec(input) ?? [];
-
-        const found = name === "begin" || name === "end"
-            ? env === undefined || env === "document" || m.isExpansion(env)     // (without env, the parser looks closer)
-            : name !== undefined && m.isExpansion(name);
-
-        if (!found) {
-            nothingAt = pos;
-            nothingExpansions = expansions.length;
-            nothingVersion = m.version;
-        }
-
-        return found;
+        return input.expandable(peg$currPos);
     }
 
-    // Replace the part [start, end) of the input, which is at the position of the parser or after it, by the expansion
-    // `text` of the macro `name`. Errors in the expansion are reported at the position `at`, as errors in the expansion of
-    // `name` if `named` (the \begin and \end of an environment are not: only what their code expands to). Returns true.
+    // Replace the part [start, end) of the input by the expansion `text` of the macro `name`, see Input.replace(); what
+    // the parser knows about the input after start is obsolete then. Returns true.
     function replace(start, end, text, name, at, named = true)
     {
-        const rest = input.length - end;
-
-        nested = rest < restLength ? 0 : nested + 1;
-        restLength = rest;
-
         // (at the macro, which is in the expansion before, unless this is code inserted where the parser is)
-        if (nested >= MAX_NESTED)
+        if (!input.replace(start, end, text, name, at, named))
             error(name + ": too many nested expansions (recursive macro?)",
                   start < end ? peg$computeLocation(start, end) : undefined);
 
-        // a control word at the end of the expansion must not take the letters after it into its name
-        if (/^[a-z]/i.test(input.charAt(end)) && ENDS_WITH_CONTROL_WORD.test(text))
-            text += " ";
-
-        // the start of the expansion is in state M, the input after it goes on in the state it was in after the macro
-        const state = texState(end);
-        const delta = text.length - (end - start);
-
-        let i = marks.length;
-        while (i > 0 && marks[i - 1][0] >= start)
-            --i;
-
-        const after = marks.splice(i).filter(([pos]) => pos >= end).map(([pos, s]) => [pos + delta, s])
-                                     .filter(([pos]) => pos !== start + text.length);
-
-        if (text.length > 0)
-            marks.push([start, "M"]);
-        marks.push([start + text.length, state], ...after);
-
-        expansions.push({ start, end, length: text.length, at, name: named ? name : undefined });
-        input = input.slice(0, start) + text + input.slice(end);
-
-        // what the parser knows about the input after start is obsolete
-        statePos = -1;
         peg$posDetailsCache.length = 1;
 
         if (peg$maxFailPos > start) {
@@ -114,6 +43,12 @@
         }
 
         return true;
+    }
+
+    // the state of TeX's input processor at a position: N, M or S, see Input.texState()
+    function texState(pos)
+    {
+        return input.texState(pos);
     }
 
     // code inserted at the current position, e.g. of \AtEndDocument once its hook is used, see Generator.addToHook()
@@ -127,72 +62,13 @@
 
     //// errors
 
-    // The position in the source of a position in the input, and the macros whose expansions it is in, innermost first.
-    //
-    // A position in an expansion is one at the macro: at the position `at` (after its name), but the macro itself may be
-    // in an expansion before, from its beginning (the end of its name may be the end of that expansion).
-    function sourcePosition(pos)
-    {
-        const names = [];
-        let after = 0;              // the position is this far after pos: the one of the macro is after its beginning
-
-        for (let i = expansions.length - 1; i >= 0; --i) {
-            const { start, end, length, at, name } = expansions[i];
-
-            if (pos >= start + length) {
-                pos += end - start - length;
-            } else if (pos >= start) {
-                after = at - start;
-                pos = start;
-                if (name !== undefined && !names.includes(name))
-                    names.push(name);
-            }
-        }
-
-        return [pos + after, names];
-    }
-
-    // line and column of a position in the source, counted like peggy does
-    function sourceLocation(pos)
-    {
-        let line = 1, column = 1;
-
-        for (let i = 0; i < pos; ++i) {
-            if (source.charCodeAt(i) === 10) {
-                ++line;
-                column = 1;
-            } else {
-                ++column;
-            }
-        }
-
-        return { offset: pos, line, column };
-    }
-
-    // a SyntaxError at a position in the input is one at the position in the source that it comes from
-    function inSource(e)
-    {
-        if (expansions.length === 0)
-            return e;
-
-        const [start, names] = sourcePosition(e.location.start.offset);
-        const [end] = sourcePosition(e.location.end.offset);
-
-        e.location = { ...e.location, start: sourceLocation(start), end: sourceLocation(Math.max(start, end)) };
-
-        for (const name of names)
-            e.message += ` (in the expansion of ${name})`;
-
-        return e;
-    }
-
     // all errors, those of the grammar and those of the generator, are reported in the source
     const peggyError = error;
     error = (message, location) => {
         try {
             peggyError(message, location);
         } catch (e) {
-            throw inSource(e);
+            throw input.inSource(e);
         }
     };
     g.setErrorFn(error);
@@ -202,7 +78,7 @@
     {
         const pos = peg$maxFailPos;
 
-        throw inSource(peg$buildStructuredError(
+        throw input.inSource(peg$buildStructuredError(
             peg$maxFailExpected,
             pos < input.length ? peg$getUnicode(pos) : null,
             peg$computeLocation(pos, pos < input.length ? pos + 1 : pos)
@@ -211,97 +87,6 @@
 
 
     //// spaces
-
-    // TeX's input processor (TeXbook, chapter 8) is in one of three states:
-    //  - N at the beginning of a line; here EOL produces \par (an empty line), spaces are ignored;
-    //    every new line starts in state N
-    //  - M in the middle of a line; here a space or EOL produces a space token, and the state becomes S
-    //  - S while it skips blanks; here spaces and EOLs are ignored
-    // In any state: A control word or control space is followed by state S, any other non-space character
-    // (or control symbol) by state M.
-    //
-    // The state at a position only depends on the line up to it, so it is computed from the input when needed,
-    // rather than kept along: that way, it is right no matter how often the parser backtracks.
-
-    // The expansion of a macro for a macro written in JavaScript (start rule fragment) continues a line, so it starts
-    // in state M.
-    const startState = options.startRule === "fragment" ? "M" : "N";
-
-    // Expansions (see replace()) are in the input, but TeX did not read them as characters: it read them, in state M,
-    // when the macro was defined, and after an expansion goes on reading the input in the state it was in after the
-    // macro. So the state at these positions is not the one the characters before give: [position, state], sorted.
-    const marks = [];
-
-    function markAt(pos)
-    {
-        let lo = 0, hi = marks.length;
-
-        while (lo < hi) {
-            const mid = (lo + hi) >> 1;
-            if (marks[mid][0] < pos)
-                lo = mid + 1;
-            else
-                hi = mid;
-        }
-
-        return lo < marks.length && marks[lo][0] === pos ? marks[lo][1] : undefined;
-    }
-
-    // the same position is asked for repeatedly by the alternatives of the rules, so remember the last answer
-    let statePos = -1;
-    let stateAt;
-
-    function texState(pos)
-    {
-        if (pos === statePos)
-            return stateAt;
-
-        let mark = markAt(pos);
-
-        // the next position in a run of blanks, which are asked for one after the other: a blank leaves state N as it
-        // is, and leads to state S otherwise (this keeps a long run of blanks from taking quadratic time)
-        if (pos === statePos + 1 && mark === undefined && (input[statePos] === " " || input[statePos] === "\t")) {
-            statePos = pos;
-            stateAt = stateAt === "N" ? "N" : "S";
-            return stateAt;
-        }
-
-        let i = pos;
-        while (mark === undefined && i > 0 && (input[i - 1] === " " || input[i - 1] === "\t"))
-            mark = markAt(--i);
-
-        const blanks = i < pos;
-        const c = input.charCodeAt(i - 1);                  // \n, \r, and the unicode line and paragraph separators
-
-        statePos = pos;
-        stateAt = mark !== undefined                ? (blanks && mark !== "N" ? "S" : mark)
-                : i === 0                           ? (blanks && startState === "M" ? "S" : startState)
-                : c === 10 || c === 13 ||
-                  c === 0x2028 || c === 0x2029      ? "N"
-                : blanks || endsWithControlWord(i)  ? "S"   // after a space, a control space, a control word
-                :                                     "M";
-        return stateAt;
-    }
-
-    // does a control word (\name) end at position i? With an even number of backslashes before the letters, these
-    // are linebreaks (\\) and the letters are text. Letters right after a mark are no name: the backslash would be
-    // before it, in another piece of input.
-    function endsWithControlWord(i)
-    {
-        let j = i;
-        while (j > 0 && /[a-z]/i.test(input[j - 1]) && markAt(j) === undefined)
-            --j;
-
-        if (j === i || markAt(j) !== undefined)
-            return false;
-
-        let k = j;
-        while (k > 0 && input[k - 1] === "\\" && markAt(k) === undefined)
-            --k;
-
-        return (j - k) % 2 === 1;
-    }
-
 
     // LaTeX's space hack (\@bsphack/\@esphack): macros like \label skip the spaces after them if a space comes before
     // them to prevent double spaces. This holds the position right after the last space that was output.
@@ -1547,7 +1332,9 @@ utf8_char   "utf8 char"     = !(sp / nl / raw_escape / begin_group / end_group /
 
 hyphen      "hyphen"        = "-"                               { return g.hyphen(); }
 
-ligature    "ligature"      = l:("ffi" / "ffl" / "ff" / "fi" / "fl" / "---" / "--"
+// (this is tried at every character of text: look at the first one before trying each ligature)
+ligature    "ligature"      = &[f\-`'!?<>]
+                              l:("ffi" / "ffl" / "ff" / "fi" / "fl" / "---" / "--"
                                 / "``" / "''" / "!´" / "?´" / "<<" / ">>")
                                                                 { return g.ligature(l); }
 

@@ -47,7 +47,7 @@ const PARSER_MACROS = new Set([
 ])
 
 // a control word (\name) at the end of a string; an even number of backslashes before it are line breaks (\\)
-const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/
+export const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/
 
 // Append LaTeX source to LaTeX source. This is a concatenation of source text, whereas TeX concatenates tokens: so
 // if a control word and a letter meet, a space keeps them apart (TeX's tokenizer skips spaces after a control word).

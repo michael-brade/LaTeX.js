@@ -109,12 +109,18 @@ would expand the next one (see the invariants below). At `\greet{world}`:
 `expand` repeats this as long as there is something to expand at the position, and then the parser goes on: it parses
 `Hello, \textbf{world}!` as if it were in the source.
 
-The input is a parameter of `peg$parse()`, the function that peggy generates, and `replace()` assigns the new input to
-it. The state of the parser that depends on the input has to follow, and `replace()` takes care of it: peggy's cache
-of line and column numbers (`peg$posDetailsCache`), the position where the parser failed farthest and what it expected
-there (`peg$maxFailPos`, `peg$maxFailExpected`: a syntax error is reported there, so a failure in the part that was
-replaced must not count), and the cache of `texState()` (see below). These are internals of peggy, which is why its
-version is pinned.
+The input is a parameter of `peg$parse()`, the function that peggy generates. The grammar's initializer replaces the
+source in it by an `Input` (`src/parser/input.ts`): an object with the methods of a string that the parser uses, which
+`replace()` changes. It keeps the text in pieces, so that a change doesn't copy the text after it (a long document
+that uses its macros thousands of times would take seconds), and it looks for a position in the piece it read last
+first. Its methods are bigger than those of a string, too big for V8 to inline all of them, so a rule that the parser
+tries at every character should not try many literals there: see `ligature`.
+
+The state of the parser that depends on the input has to follow a change. `Input.replace()` resets the cache of
+`texState()` (see below), and the grammar's `replace()`, which calls it, takes care of the state of peggy: its cache
+of line and column numbers (`peg$posDetailsCache`), and the position where the parser failed farthest and what it
+expected there (`peg$maxFailPos`, `peg$maxFailExpected`: a syntax error is reported there, so a failure in the part
+that was replaced must not count). These are internals of peggy, which is why its version is pinned.
 
 `\begin` and `\end` of an environment that is defined in the document are replaced, too, like in <latex/>, where
 `\begin{name}` is `\begingroup\name` and `\end{name}` is `\endname\endgroup`: `\begin{note}` becomes
@@ -140,7 +146,7 @@ after the replaced part last got shorter: at 100, it is an error, `\x: too many 
 
 <TeX/>'s input processor is in one of three states (the TeXbook, chapter 8): N at the beginning of a line, where an end
 of line is a paragraph break and spaces are ignored; M in the middle of a line, where a space is a space token; S
-after a space or a control word, where spaces are skipped. The grammar computes the state at a position from the input
+after a space or a control word, where spaces are skipped. `Input` computes the state at a position from the input
 before it (`texState()`), rather than keeping it along, so it is right however the parser backtracks.
 
 An expansion is in the input, but <TeX/> didn't read it as characters there: it read the body when the macro was
@@ -283,15 +289,14 @@ in the input like any others, and so is a table that it begins or ends:
   `\let`, or `\expandafter`. The macros written in JavaScript are executed, they have no expansion.
 - A `]` that a macro expands to ends an optional argument, see [above](#optional-arguments).
 - There can be at most 100 expansions in a row, each of which the one before expanded to.
-- Each expansion copies the input that follows it: the time grows with the length of the document times the number of
-  macro calls. A document of 300 KB with 8,000 calls of macros defined in it takes seconds.
 
 
 ## Where to Find It
 
 | Where | What |
 |---|---|
-| `src/parser/latex-parser.pegjs` | `expand`, `replace()` and the marks, `texState()`, the errors (`inSource()`), the start rule `fragment`, the raw arguments (`raw_arg`), `v_environment` and `list_items`, `cells` |
+| `src/parser/latex-parser.pegjs` | `expand`, `replace()`, the errors (`syntax_error`), the start rule `fragment`, the raw arguments (`raw_arg`), `v_environment` and `list_items`, `cells` |
+| `src/parser/input.ts` | `Input`: `expandable()`, `replace()` and the marks, `texState()`, the errors (`inSource()`); `EditableString`: the pieces |
 | `src/generator/expansion.ts` | `defineCommand()`, `defineEnvironment()`, `expansion()`, `_parse()`, the hooks, `allowsRightBracket()` |
 | `src/macro-manager.ts` | the layers of definitions, `documentDefinition()` and `restore()`, `isExpansion()` and `expansion()`, `version` |
 | `src/generator/macro-management.ts` | `macro()`: executes a macro |

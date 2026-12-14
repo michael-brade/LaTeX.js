@@ -129,9 +129,6 @@ and `\newcommand\strong{\textbf}` with `\strong{text}` is `\textbf{text}`. Most 
 
 - A macro may expand to another one at most 100 times in a row; more is taken for a recursive macro, and is an error.
 
-- Every expansion makes a new copy of the document, so a long document that uses its macros a lot takes long: one of
-  300 KB with 8,000 uses of macros defined in it takes seconds.
-
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,
   `\thesection`, `\labelitemi`), but not by those.
