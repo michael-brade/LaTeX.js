@@ -68,6 +68,13 @@ export function Paragraphs<TBase extends Constructor<LengthsAPI>>(Base: TBase)
         // the list, so it is not indented
         continue(): void
         {
+            // this never overwrites data in paragraph: the \end of a list is the end of a vertical mode environment,
+            // which is only parsed after enterVmode() (see the paragraph rule), so the paragraph hasn't started yet.
+            // It has no lengths then, and its classes are those of break() or of another continue()
+            // (\end{quote}\end{center}): leaveVmode() adds classes only when it starts the paragraph.
+            //
+            // Only an \end in an argument that ends an environment begun outside of it is parsed without enterVmode()
+            // (see paragraph_with_linebreak), but end() reports that as an error.
             this.paragraph = { classes: "continue" }
         }
     }
