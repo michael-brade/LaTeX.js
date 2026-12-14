@@ -183,7 +183,7 @@ async function screenshotTest(fixture: Fixture, name: string): Promise<void>
     // create null favicon to make the browser stop looking for one
     const favicon = document.createElement("link");
     favicon.rel = "icon";
-    favicon.href = ";base64,iVBORw0KGgo=";
+    favicon.href = "data:;base64,iVBORw0KGgo=";
 
     htmlDoc.head.appendChild(favicon);
 
