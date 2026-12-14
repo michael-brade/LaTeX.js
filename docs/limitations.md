@@ -10,6 +10,9 @@
   implemented in JavaScript.
 - Every macro in <latex/>.js has to return a document (fragment) node, so incomplete snippets of <latex/> are currently
   unsupported; for the macros and environments defined in the document, see [below](#parsing-tex).
+- The parser parses the items of a list as its content, so an `\item` has to be in the list itself, not in a group or
+  another environment in it: `\begin{itemize}{\small \item a}\end{itemize}` is an error (`lonely \item`). A macro
+  that expands to `\item` works.
 - This is a <latex/> implementation, so most of the plain<TeX/> macros are missing. Also, I don't create an intermediate
   AST, so <TeX/>'s conditional expressions would be really hard to implement.
 - `\the` shows a length in pt like <TeX/>, e.g. `15.0pt`, but a length in `em` or `ex` in that unit, e.g. `1.5em`:
@@ -111,42 +114,23 @@ I therefore take a slightly different approach:
 
 ### Macros and environments defined in the document
 
-A macro that was defined with `\newcommand` is expanded by substituting the source of its arguments for the parameters
-in its body, and then parsing the result on its own, with a nested run of the parser. <TeX/> instead puts the tokens of
-the expansion back in front of the remaining input. The same goes for the code at the beginning and at the end of an
-environment that was defined with `\newenvironment`.
+A macro that was defined with `\newcommand` is expanded like in <TeX/>: where the parser comes to it, it replaces the
+macro and its arguments by the body, with the source of the arguments in the place of the parameters, and goes on
+parsing there. The same goes for `\begin` and `\end` of an environment that was defined with `\newenvironment`, which
+are replaced by the code at its beginning and at its end. So groups, environments and macro calls don't have to be
+complete in a body: `\begin{quote}` or `\begingroup` in one macro can be ended in another one, or in the document,
+and `\newcommand\strong{\textbf}` with `\strong{text}` is `\textbf{text}`. Most documents won't notice a difference to
+<latex/>, but there are some:
 
-Groups and environments don't have to be complete in a body: `\begin{quote}`, `\begingroup`, or `\bgroup` in one
-macro can be ended by `\end{quote}`, `\endgroup`, or `\egroup` in another one, or in the document. Most documents
-won't notice a difference to <latex/>, but there are some:
-
-- A macro at the end of a body cannot take its arguments from the text that follows the expansion
-  (`\newcommand\strong{\textbf}` with `\strong{text}`), and braces have to be balanced in a body.
-
-- A macro is either horizontal or vertical material. If its body contains, outside of groups, a vertical-mode macro
-  (like `\section`), the beginning or end of a vertical-mode environment (like `\begin{quote}`), or a paragraph
-  break, the macro is a sequence of paragraphs: it ends the paragraph it is used in, and the text after it starts a
-  new one. Otherwise, the macro is part of the paragraph it is used in. An environment is a vertical-mode environment
-  if the code at its beginning or at its end is vertical material.
-
-- The content of a vertical-mode environment is parsed as paragraphs as long as the environment is not ended. If it
-  begins in a macro and ends somewhere else, the content is parsed as whatever the macro was used in; that makes
-  no difference in the document or in another environment, but in a macro argument, the content doesn't become
-  paragraphs.
+- A `]` that a macro expands to ends the optional argument that the macro is used in. <latex/> reads the optional
+  argument before it expands the macros in it, so there, the `]` is part of the argument.
 
 - Macros that the parser handles itself cannot be redefined, for instance `\begin`, `\end`, `\par`, or `\verb`.
 
-- The code of `\AtBeginDocument` and `\AtEndDocument` is parsed on its own at `\begin{document}` and `\end{document}`,
-  like the body of a macro, but always as vertical material: a paragraph that begins in it also ends in it. So contrary
-  to <latex/>, text or `\noindent` in `\AtBeginDocument` doesn't begin the first paragraph of the document, and text in
-  `\AtEndDocument` doesn't continue the last one. Code added to a hook that is used already, like `\AtBeginDocument` in
-  the document or `\AtEndDocument` in the code of `\AtEndDocument`, runs at once, like in <latex/>, as part of the
-  paragraph it is added in, if there is one: then an empty line or `\par` in it is a linebreak.
+- A macro may expand to another one at most 100 times in a row; more is taken for a recursive macro, and is an error.
 
-- Code that runs at once is parsed in the current mode, whatever it contains. In a paragraph, `Text
-  \AtBeginDocument{\section{X}} more.` puts the heading inside the paragraph, where a macro defined with
-  `\newcommand` and the same body would end the paragraph first. At the start of a paragraph,
-  `\AtBeginDocument{Now.} more.` gives two paragraphs, "Now." and "more.", where <latex/> gives one.
+- Every expansion makes a new copy of the document, so a long document that uses its macros a lot takes long: one of
+  300 KB with 8,000 uses of macros defined in it takes seconds.
 
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,
@@ -155,9 +139,9 @@ won't notice a difference to <latex/>, but there are some:
 
 ### Expansion and Execution
 
-Additionally, this parser does not implement <TeX/>'s distinction of expansion and
-execution. I am not yet sure if I need to implement it at all. Right now, there is only one phase that takes a macro
-and returns an HTML fragment.
+Additionally, this parser only implements <TeX/>'s distinction of expansion and execution for the macros that are
+defined in the document: the predefined macros are JavaScript, and each one is executed at once, with the arguments
+that follow it in the source, and returns an HTML fragment.
 
 Skipped spaces and macros that expand to a macro taking a parameter further down in the input provide a good
 illustration of why <TeX/> makes this distinction. Consider the commands
@@ -177,7 +161,8 @@ because the space after `\a` is skipped in the input processor. Later stages of 
 ```tex
 \a0
 ```
-However, <latex/> documents themselves usually don't rely on or need this feature—that is, until I'm convinced otherwise.
+A macro defined with `\newcommand` behaves like that: the space after `\a` is skipped, and the expansion is followed by
+the `0`. However, <latex/> documents themselves usually don't rely on or need this feature.
 
 This also means that you cannot use `\vs^^+ip` to have <latex/>.js interpret it as `\vskip`. Again, this is a feature
 that most people will probably never need.
@@ -185,10 +170,9 @@ that most people will probably never need.
 ### Spaces
 
 `\unskip`, `\ignorespaces`, and the space hack of macros like `\label` and `\index` (which leave only one space if
-there is a space on both sides of them) are done by the parser, which only sees the source, not the expansion of
-macros, so:
+there is a space on both sides of them) are done by the parser, which sees the source and the expansions of the macros
+defined in the document, but not what the predefined macros output, so:
 
-- `\unskip` and `\put` only remove a space that is written directly before them (braces and comments may come in
-  between), not one that a macro produced.
-- The space hack only applies after a space that is written directly before the macro, and a macro in the expansion of
-  another macro only skips the spaces in that expansion.
+- `\unskip` and `\put` only remove a space that comes directly before them (braces and comments may come in
+  between), not one that a predefined macro produced.
+- The space hack only applies after a space that comes directly before the macro.
