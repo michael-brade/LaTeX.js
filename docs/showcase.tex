@@ -428,6 +428,70 @@ Couldn’t put Humpty together again.
 \end{verse}
 
 
+\subsection{Tables}
+
+The \texttt{tabular} environment arranges text in rows and columns. Its argument has a letter for each column that
+tells how to align it: \texttt{l}eft, \texttt{r}ight, \texttt{c}entered, or \texttt{p\{}\emph{width}\texttt{\}} for
+paragraphs of the given width. In the table, \verb|&| separates the cells, \verb|\\| ends a row, and
+\verb|\multicolumn| makes a cell span several columns. A \verb+|+ in the argument draws a vertical rule,
+\verb|\hline| a horizontal one, and \verb|\cline{2-2}| one under the second column only:
+
+\begin{center}
+\begin{tabular}{|l||r|r|p{4cm}|}
+    \hline
+    \multicolumn{4}{|c|}{\textbf{The Inner Planets}} \\
+    \hline
+    Planet  & Moons & Diameter   & Remarks \\
+    \hline\hline
+    Mercury & 0     & 4\,879 km  & the smallest planet, and the one closest to the Sun \\
+    Venus   & 0     & 12\,104 km & the hottest planet \\
+    Earth   & 1     & 12\,742 km & our home \\
+    Mars    & 2     & 6\,779 km  & the red planet \\
+    \cline{2-2}
+            & 3     & \multicolumn{2}{l|}{moons in total} \\
+    \hline
+\end{tabular}
+\end{center}
+
+An \verb|@{|\emph{text}\verb|}| between two columns replaces the space between them with \emph{text} in every row,
+for instance to align numbers at their decimal point, and \verb|\\[|\emph{length}\verb|]| adds space after a row:
+
+\begin{center}
+\begin{tabular}{l@{\quad}r@{.}l}
+    \multicolumn{3}{c}{\textbf{Some Constants}} \\[4pt]
+    $\pi$       & 3     & 14159 \\
+    $e$         & 2     & 71828 \\
+    $\sqrt{2}$  & 1     & 41421 \\
+    $\pi^2$     & 9     & 8696 \\
+    $e^\pi$     & 23    & 1407 \\
+\end{tabular}
+\end{center}
+
+A table is a box, just like a \verb|\parbox|: it is part of the line, and it is centered on it, unless the optional
+argument \verb|[t]| or \verb|[b]| aligns its top or bottom row with the text around it:
+
+\begin{center}
+Some text
+\begin{tabular}{|c|} \hline centered \\ table \\ \hline \end{tabular}
+some text
+\begin{tabular}[t]{|c|} \hline top \\ row \\ \hline \end{tabular}
+some text
+\begin{tabular}[b]{|c|} \hline bottom \\ row \\ \hline \end{tabular}
+some text.
+\end{center}
+
+The \texttt{tabular*} environment makes a table of the given width, and \verb|@{\extracolsep{\fill}}| distributes
+the space that is left between the columns:
+
+\begin{center}
+\begin{tabular*}{8cm}{@{\extracolsep{\fill}}|l|c|r|}
+    \hline
+    left & center & right \\
+    \hline
+\end{tabular*}
+\end{center}
+
+
 \subsection{Picture}
 
 \frame{\setlength{\unitlength}{20.4mm}
@@ -616,6 +680,20 @@ below, we can reference item~\ref{key-1} and \ref{key-2}.
 \end{enumerate}
 
 
+\section{Footnotes}
+
+Footnotes\footnote{This is a footnote.} are numbered automatically. HTML has no pages, so they are not at the bottom
+of a page but at the end of the document; the mark in the text links to the footnote, and the mark in front of the
+footnote links back. A footnote can also have a number of its own\footnote[42]{This footnote has the number 42, the
+next one has the number it would have had anyway.}, or a label\footnote{This footnote has a
+label.\label{fn:label}}, so that it can be referenced: that was footnote~\ref{fn:label}.
+
+\verb|\footnotemark| puts only the mark of a footnote into the text\footnotemark, and \verb|\footnotetext| adds its
+text later, for instance after the box or the table that has the mark.
+\footnotetext{The text of this footnote was given after the mark.}%
+In the title, \verb|\thanks| makes a footnote that is marked with a symbol instead of a number.
+
+
 \section{Mathematical Formulae}
 
 Math is typeset using KaTeX. Inline math:
@@ -720,6 +798,112 @@ This whole paragraph is emphasized, for instance.
     \large \textit{the} \normalsize more \textsc{readable} and
     \textsl{\textsf{beautiful} it bec\large o\Large m\LARGE e\huge s}.
 \end{center}
+
+
+\section{Lengths}
+
+Many sizes in \LaTeX\ are lengths that can be changed, for instance \verb|\parindent|, the indentation of the first
+line of a paragraph, \verb|\parskip|, the space between paragraphs, or \verb|\fboxsep| and \verb|\fboxrule|, the
+space around the text of an \verb|\fbox| and the width of its frame. \verb|\setlength{\parindent}{2em}| sets a
+length, \verb|\addtolength{\parindent}{1em}| adds to it, and \verb|\the\parindent| shows it: here, the indentation
+is \the\parindent, and the frame of a box is \the\fboxrule\ wide. \verb|\newlength{\mylength}| creates a length
+of your own.
+
+A length keeps its value until the end of the group or environment it was set in:
+
+{\setlength{\parindent}{4em}
+\setlength{\parskip}{1ex}
+This paragraph is indented by 4em, and there is more space before it.
+
+So is this one. \setlength{\fboxsep}{6pt}\setlength{\fboxrule}{2pt}\fbox{This box has more space and a wider
+frame,}} but after the group, \fbox{this one} has the default ones again.
+
+The space at the sides of a column of a table is \verb|\tabcolsep|. The height of the rows of a table is stretched by
+\verb|\arraystretch|, which is not a length, but a macro that has the factor; so it is changed with
+\verb|\renewcommand|, see below:
+
+\begin{center}
+\begin{tabular}{|l|l|}
+    \hline
+    default & spacing \\
+    \hline
+\end{tabular}
+\qquad
+{\setlength{\tabcolsep}{12pt}\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|l|l|}
+    \hline
+    more & spacing \\
+    \hline
+\end{tabular}}
+\end{center}
+
+
+\section{Macros and Environments}
+
+Macros and environments of your own give a name to something that is used often, and change how it looks in the
+whole document at one place.
+
+\medbreak
+
+\noindent\fbox{\verb|\newcommand{|\emph{name}\verb|}[|\emph{num}\verb|][|\emph{default}%
+\verb|]{|\emph{definition}\verb|}|}
+
+\smallbreak
+
+\noindent
+defines the macro \emph{name} with \emph{num} arguments, which are \verb|#1|, \verb|#2|, \dots{} in the
+\emph{definition}. If a \emph{default} is given, the first argument is optional, and the \emph{default} is used when
+it is left out.
+
+\newcommand{\ljs}{\LaTeX.js}
+\newcommand{\greet}[2][Hello]{#1, \textbf{#2}!}
+
+\begin{itemize}
+    \item \verb|\newcommand{\ljs}{\LaTeX.js}|\\
+          \verb|\ljs{} is fun| gives: \ljs{} is fun.
+    \item \verb|\newcommand{\greet}[2][Hello]{#1, \textbf{#2}!}|\\
+          \verb|\greet{World}| gives: \greet{World}\\
+          \verb|\greet[Good night]{Moon}| gives: \greet[Good night]{Moon}
+\end{itemize}
+
+\verb|\renewcommand| redefines a macro, also one that \LaTeX\ defines, and \verb|\providecommand| defines a macro
+only if it doesn't exist yet. This list, for instance, redefines the label of its items:
+%
+\begin{itemize}
+    \renewcommand{\labelitemi}{$\star$}
+    \item \verb|\renewcommand{\labelitemi}{$\star$}|
+    \item so all of its items have a star
+\end{itemize}
+%
+Like a length, a macro is only defined until the end of the group or environment it was defined in.
+
+\bigbreak
+
+\noindent\fbox{\verb|\newenvironment{|\emph{name}\verb|}[|\emph{num}\verb|][|\emph{default}%
+\verb|]{|\emph{begin}\verb|}{|\emph{end}\verb|}|}
+
+\smallbreak
+
+\noindent
+defines the environment \emph{name}: \verb|\begin{|\emph{name}\verb|}| is replaced by \emph{begin}, which can use
+the arguments, and \verb|\end{|\emph{name}\verb|}| by \emph{end}. For instance,
+
+\begin{center}
+\verb|\newenvironment{note}[1][Note]{\begin{quote}\textbf{#1}\par\itshape}{\end{quote}}|
+\end{center}
+
+\newenvironment{note}[1][Note]{\begin{quote}\textbf{#1}\par\itshape}{\end{quote}}
+
+\noindent
+defines a \texttt{note} environment: a \texttt{quote} with a title in bold, and its text in italics.
+
+\begin{note}
+This is a note.
+\end{note}
+
+\begin{note}[Remark]
+And this is a note with the title ``Remark''.
+\end{note}
 
 
 \appendix
