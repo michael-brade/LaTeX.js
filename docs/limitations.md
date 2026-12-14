@@ -12,6 +12,10 @@
   unsupported; for the macros and environments defined in the document, see [below](#parsing-tex).
 - This is a <latex/> implementation, so most of the plain<TeX/> macros are missing. Also, I don't create an intermediate
   AST, so <TeX/>'s conditional expressions would be really hard to implement.
+- `\the` shows a length in pt like <TeX/>, e.g. `15.0pt`, but a length in `em` or `ex` in that unit, e.g. `1.5em`:
+  <latex/>.js keeps such a length relative to the font of the element that uses it, whereas <TeX/> converts it to pt when
+  it is set. A length that was given in another unit than pt may differ from <TeX/> in the last decimal, e.g. `1in` is
+  `72.27pt` instead of `72.26999pt`, and lengths have no stretch and shrink (see [below](#due-to-html-and-css)).
 - Macros that have no effect on the HTML are accepted and ignored, e.g. `\NeedsTeXFormat`, `\DocumentMetadata`,
   `\makeindex`, `\pagenumbering`, and `\pagestyle`. `\PassOptionsToPackage` and `\PassOptionsToClass` are ignored as
   well: a package only gets the options of its `\usepackage` and those of the documentclass.

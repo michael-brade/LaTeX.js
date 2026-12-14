@@ -1,21 +1,3 @@
-function getVariable(el, propertyName)
-{
-    return String(getComputedStyle(el).getPropertyValue('--' + propertyName)).trim();
-}
-
-function processTheElements()
-{
-    var thes = document.querySelectorAll('.the');
-    for (var i = 0; i < thes.length; i++) {
-        var v = getVariable(thes[i], thes[i].getAttribute('display-var'));
-        // only mutate if it actually changed
-        if (thes[i].textContent != v) {
-            thes[i].textContent = v;
-        }
-    }
-}
-
-
 function _vertical(el, tb)
 {
     var doc, docEl, rect, win;
@@ -140,7 +122,6 @@ function completed()
     window.removeEventListener("load", completed);
 
     var observer = new MutationObserver(function() {
-        processTheElements();
         positionMarginpars();
     });
 
@@ -149,7 +130,6 @@ function completed()
     // add resize event listener
     optimizedResize.add(positionMarginpars);
 
-    processTheElements();
     positionMarginpars();
 }
 

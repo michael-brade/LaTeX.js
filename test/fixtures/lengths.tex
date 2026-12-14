@@ -242,3 +242,16 @@ These two columns have a separation of 60pt and a rule of 1pt between them. Thes
 </div>
 </div>
 .
+
+
+\the shows a length in pt like TeX, a length in em or ex in its unit, and the value where it is used
+.
+\newlength{\mylength}
+\the\mylength, \the\parindent, \the\fboxrule.
+\setlength{\mylength}{1pt}\addtolength{\mylength}{1sp}\the\mylength, {\setlength{\mylength}{-1.5pt}\the\mylength},
+\the\mylength, \setlength{\mylength}{1.5em}\the\mylength.
+.
+<div class="body">
+<p>0.0pt, 15.0pt, 0.4pt. 1.00002pt, -1.5pt, 1.00002pt, 1.5em.</p>
+</div>
+.

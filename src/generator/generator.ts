@@ -147,5 +147,4 @@ export abstract class Generator<TNode = unknown> extends
     abstract createHSpace(length: Length): TNode
 
     abstract parseMath(math: string, display: boolean): TNode
-    abstract theLength(id: string): TNode
 }

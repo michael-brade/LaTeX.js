@@ -16,6 +16,34 @@ const unitsSp = new Map<string, number>([
 ])
 
 
+/**
+ * A number of sp written in pt the way TeX does it: with the fewest decimals, but at least one, that
+ * TeX reads back as the same number of sp, e.g. 15.0pt, 0.4pt, or 1.00002pt for 65537sp.
+*
+ * @see: print_scaled, §103 TeX82, https://ftp.fau.de/ctan/info/knuth-pdf/tex/tex.pdf
+ */
+function printScaled(sp: number): string
+{
+    const unity = 65536;
+
+    let s = Math.round(Math.abs(sp));
+    let result = (sp < 0 && s ? "-" : "") + Math.floor(s / unity) + ".";
+
+    s = 10 * (s % unity) + 5;
+    let delta = 10;
+
+    do {
+        if (delta > unity)
+            s += 32768 - 50000;            // round the last digit
+        result += Math.floor(s / unity);
+        s = 10 * (s % unity);
+        delta *= 10;
+    } while (s > delta);
+
+    return result;
+}
+
+
 // This class manages lengths. A length is immutable.
 // Internally, maximum precision is used by storing absolute lengths in sp.
 export class Length
@@ -53,6 +81,18 @@ export class Length
             return this.#g.round(this.#value / unitsSp.get("px")!) + "px";
 
         return this.#g.round(this.#value) + this.#unit;
+    }
+
+    /**
+     * The length as \the shows it: in pt, like TeX, e.g. 15.0pt. A relative length is shown in its own unit, e.g.
+     * 2.0em, because unlike TeX, LaTeX.js doesn't convert it to pt when it is set.
+     */
+    get print(): string
+    {
+        if (this.#unit === "sp")
+            return printScaled(this.#value) + "pt";
+
+        return printScaled(this.#value * 65536) + this.#unit;
     }
 
     // value in px (throw error if relative), rounded to global precision

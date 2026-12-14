@@ -1632,20 +1632,26 @@ export class LaTeX
     // TeX: registers, logging
     ////////////////////////////
 
-    // \the\value{counter}: the value in arabic numerals; \the\<length>: the length
+    // \the\value{counter}: the value in arabic numerals;
+    // \the\<length>: the length in pt
     @Macro("H") @Args("reg")
     the(r: Register)
     {
         if ("counter" in r)
             return [ String(this.g.counter(r.counter)) ];
 
-        this.g.length(r.length);            // error if there is no such length
-        return [ this.g.theLength(r.length) ];
+        return [ this.g.length(r.length).print ];
     }
 
     // \showthe\value{counter}, \showthe\<length>: write the value to the console
     @Macro("HV") @Args("reg")
-    showthe(r: Register)                    { console.log("counter" in r ? this.g.counter(r.counter) : this.g.length(r.length).value); }
+    showthe(r: Register)
+    {
+        console.log("counter" in r
+            ? this.g.counter(r.counter)
+            : this.g.length(r.length).print
+        );
+    }
 
     // \message{text}: write the text to the console
     @Macro("HV") @Args("g")

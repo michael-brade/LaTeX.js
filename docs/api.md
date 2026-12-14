@@ -165,7 +165,8 @@ methods:
 - `counter(name)`, `setCounter(name, value)`, `stepCounter(name)`
 - `arabic(n)`, `roman(n)`, `Roman(n)`, `alph(n)`, `Alph(n)`: a number formatted like `\arabic` etc.
 - `newLength(name)`, `length(name)`, `setLength(name, length)`: lengths are `Length` objects, like the parsed arguments of
-  type `l`; like in <latex/>, a length that is set in a group only lasts until the end of the group
+  type `l`; like in <latex/>, a length that is set in a group only lasts until the end of the group. A `Length` has the
+  value for CSS in `value` (e.g. `"19.925px"` or `"1.5em"`), and the text that `\the` shows in `print` (e.g. `"15.0pt"`)
 - `useLengths(node, names)`: the node uses the current values of the given lengths, like `\fbox` uses `\fboxsep` and
   `\fboxrule`. Their defaults are in the stylesheets, so only the lengths that were set in the document are added to the
   node (in HTML as CSS variables).

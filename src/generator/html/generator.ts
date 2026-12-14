@@ -615,13 +615,6 @@ export class HtmlGenerator extends Generator<Node>
         return size ? this.create(Elements.inline, f, size) : f;
     }
 
-    override theLength(id: string): HTMLElement
-    {
-        let l = this.create(Elements.inline, undefined, "the");
-        l.setAttribute("display-var", id);
-        return l
-    }
-
     //// references
 
     override createAnchor(id: string): HTMLElement
