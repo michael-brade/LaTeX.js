@@ -3,14 +3,17 @@ import { type Constructor } from "../util/mixin.ts"
 import type { GroupKind, GroupsAPI } from "./groups.ts"
 import type { MacroManagementAPI } from "./macro-management.ts"
 import type { MacroDef } from "../macro-manager.ts"
-import type { MacroArgs, MacroFn, MacroMeta, RawBody } from "../macros.ts"
+import type { ExpansionFn, MacroArgs, MacroFn, MacroMeta } from "../macros.ts"
 
 
-/** the start rules of the parser for the expansion of a macro: horizontal or vertical material */
-export type FragmentRule = "fragment_h" | "fragment_v"
+/**
+ * parses the expansion of a macro that is defined in the document with the generator the function was created for,
+ * as horizontal material; returns the output
+ */
+export type ParseFn = (source: string) => unknown
 
-/** parses a piece of LaTeX source with the generator the function was created for; returns the output */
-export type ParseFragmentFn = (source: string, startRule: FragmentRule) => unknown
+/** inserts LaTeX source into the input of the parser, where it is now; `name` is the macro it comes from */
+export type InsertFn = (source: string, name: string) => void
 
 /** which of \newcommand, \renewcommand, \providecommand */
 export type DefinitionKind = "new" | "renew" | "provide"
@@ -29,21 +32,29 @@ declare module "./groups.ts" {
 
 
 // the macro that adds to the hook, for error messages
-const hookName = (hook: DocumentHook) => hook === "begindocument" ? "AtBeginDocument" : "AtEndDocument"
+const hookName = (hook: DocumentHook) => hook === "begindocument" ? "\\AtBeginDocument" : "\\AtEndDocument"
 
-// TeX's limit is much higher, but each level of expansion is a nested parse, which needs stack
-const MAX_EXPANSION_DEPTH = 100
+// TeX's limit is much higher, but each nested parse needs stack
+const MAX_PARSE_DEPTH = 100
 
 // environments that are handled by the parser
 const PARSER_ENVIRONMENTS = new Set([ "document", "comment" ])
 
-// macros that are handled by the parser and are not in the macro table
+// macros that are handled by the parser and are not in the macro table, and the ones the parser replaces \begin and
+// \end of environments that are defined in the document by
 const PARSER_MACROS = new Set([
-    "begin", "end", "par", "newline", "verb", "symbol", "char", "value", "real", "endinput"
+    "begin", "end", "par", "newline", "verb", "symbol", "char", "value", "real", "endinput", "envbegin", "envend"
 ])
 
 // a control word (\name) at the end of a string; an even number of backslashes before it are line breaks (\\)
 const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/
+
+// Append LaTeX source to LaTeX source. This is a concatenation of source text, whereas TeX concatenates tokens: so
+// if a control word and a letter meet, a space keeps them apart (TeX's tokenizer skips spaces after a control word).
+function join(source: string, piece: string): string
+{
+    return /^[a-zA-Z]/.test(piece) && ENDS_WITH_CONTROL_WORD.test(source) ? source + " " + piece : source + piece
+}
 
 // Split a macro body at its parameters: the result alternates between source text (string) and parameter
 // numbers (number, starting at 1); ## is a single #. Returns the illegal parameter if there is one.
@@ -77,24 +88,10 @@ function splitBody(body: string, nargs: number): (string | number)[] | string
     return parts
 }
 
-
-// Put the arguments in the place of the parameters. This is a substitution of source text, whereas TeX
-// substitutes tokens: so if a control word and a letter meet where an argument was inserted, a space keeps
-// them apart (TeX's tokenizer skips spaces after a control word).
+// put the arguments in the place of the parameters
 function substitute(parts: (string | number)[], args: string[]): string
 {
-    let source = ""
-
-    for (const part of parts) {
-        const piece = typeof part === "number" ? args[part - 1] : part
-
-        if (/^[a-zA-Z]/.test(piece) && ENDS_WITH_CONTROL_WORD.test(source))
-            source += " "
-
-        source += piece
-    }
-
-    return source
+    return parts.reduce<string>((source, part) => join(source, typeof part === "number" ? args[part - 1] : part), "")
 }
 
 
@@ -116,26 +113,23 @@ function argValues(nargs: number, optional: string | undefined, given: (string |
 export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementAPI>>(Base: TBase)
 {
     /**
-     * This mixin is part of the generator and handles the macros that are defined in the document
-     * (\newcommand etc.): their body is LaTeX source, and they are expanded by parsing the body, with
-     * the arguments in the place of the parameters, with a nested run of the parser that shares this
-     * generator and all its state.
+     * This mixin is part of the generator and handles the macros that are defined in the document (\newcommand etc.):
+     * their body is LaTeX source. Like in TeX, the parser replaces such a macro by its expansion, the body with the
+     * arguments in the place of the parameters, in its input, see expansion().
      *
-     * Limits, compared to TeX: the expansion is parsed on its own, so
-     *  - a macro at its end cannot take its arguments from the text after the expansion; but groups and
-     *    environments may begin in one expansion and end in another one, or in the document;
-     *  - a macro is either horizontal or vertical material, see _bodyMode().
+     * A macro written in JavaScript may use one of them, like \section uses \thesection: then its expansion is parsed
+     * on its own, see macro().
      */
     abstract class ExpansionMixin extends Base
     {
-        // set by the parser: parses a fragment with this generator
-        _parseFragment: ParseFragmentFn | undefined
+        // set by the parser: parses the expansion of a macro with this generator
+        _parseFn: ParseFn | undefined
 
-        // the expansions currently being parsed, innermost last: the number of groups when each one began
-        _expansions: number[] = []
+        // set by the parser: inserts source into its input
+        _insertFn: InsertFn | undefined
 
-        // the macros whose mode is currently being determined, to end the recursion of recursive macros
-        _classifying = new Set<string>()
+        // the nested parses that are running (see _parse()), innermost last: the number of groups when each began
+        _parses: number[] = []
 
         // the code of the hooks, in the order it was added; undefined once the hook is used
         _hooks: Record<DocumentHook, string[] | undefined> = { begindocument: [], enddocument: [] }
@@ -144,22 +138,25 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
         override reset(): void
         {
             super.reset()
-            this._expansions = []
-            this._classifying.clear()
+            this._parses = []
             this._hooks = { begindocument: [], enddocument: [] }
         }
 
-        public setParseFn(fn: ParseFragmentFn): void
+        public setParseFn(fn: ParseFn): void
         {
-            this._parseFragment = fn
+            this._parseFn = fn
         }
 
+        public setInsertFn(fn: InsertFn): void
+        {
+            this._insertFn = fn
+        }
 
-        // Is a right bracket just text here? Not in an optional argument, where it ends the argument; but
-        // the optional argument that a macro is expanded in is none of the expansion's business.
+        // Is a right bracket just text here? Not in an optional argument, where it ends the argument; but the optional
+        // argument that a nested parse runs in is none of its business.
         allowsRightBracket(): boolean
         {
-            return this.rightBracketIsText(this._expansions.at(-1))
+            return this.rightBracketIsText(this._parses.at(-1))
         }
 
 
@@ -194,11 +191,10 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
          * @param name the name of the macro, without the backslash
          * @param nargs the number of arguments
          * @param optional the default of the first argument, which makes it an optional argument
-         * @param body the body as the parser returns it (argument type "rb"): its source, with the parameters #1 to #9,
-         *             and what decides its mode, see _bodyMode()
+         * @param body the body, without comments, with the parameters #1 to #9
          */
         defineCommand(kind: DefinitionKind, name: string, nargs: number = 0, optional: string | undefined,
-                      body: RawBody): void
+                      body: string): void
         {
             if (PARSER_MACROS.has(name))
                 this.error(`\\${name} cannot be redefined`)
@@ -217,21 +213,11 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             if (!Number.isInteger(nargs) || nargs < 0 || nargs > 9)
                 this.error(`\\${name}: the number of arguments has to be between 0 and 9`)
 
-            const parts = splitBody(body[0], nargs)
+            const parts = splitBody(body, nargs)
             if (typeof parts === "string")
                 this.error(`illegal parameter ${parts} in the definition of \\${name}`)
 
-            const args = argTypes(nargs, optional)
-            const bodyMode = () => this._bodyMode(name, body)
-
-            const fn = (...given: (string | undefined)[]) => {
-                const result = this.expand(name, substitute(parts, argValues(nargs, optional, given)), bodyMode())
-
-                return result == undefined ? [] : [ result ]
-            }
-
-            // the mode depends on the macros used in the body, which may be (re)defined later
-            this.newcommand(name, fn as MacroFn, { get mode() { return bodyMode() }, args, expansion: true })
+            this._define(name, nargs, optional, parts)
         }
 
 
@@ -244,12 +230,11 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
          * @param name the name of the environment
          * @param nargs the number of arguments
          * @param optional the default of the first argument, which makes it an optional argument
-         * @param begin the code at the beginning, with the parameters #1 to #9 (argument type "rb", like the
-         *              body of defineCommand())
-         * @param end the code at the end, without parameters (argument type "rb")
+         * @param begin the code at the beginning, with the parameters #1 to #9
+         * @param end the code at the end, without parameters
          */
         defineEnvironment(kind: "new" | "renew", name: string, nargs: number = 0, optional: string | undefined,
-                          begin: RawBody, end: RawBody): void
+                          begin: string, end: string): void
         {
             if (PARSER_ENVIRONMENTS.has(name))
                 this.error(`environment ${name} cannot be redefined`)
@@ -265,138 +250,81 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             if (!Number.isInteger(nargs) || nargs < 0 || nargs > 9)
                 this.error(`environment ${name}: the number of arguments has to be between 0 and 9`)
 
-            const beginParts = splitBody(begin[0], nargs)
+            const beginParts = splitBody(begin, nargs)
             if (typeof beginParts === "string")
                 this.error(`illegal parameter ${beginParts} in the definition of the environment ${name}`)
 
-            const endParts = splitBody(end[0], 0)
+            const endParts = splitBody(end, 0)
             if (typeof endParts === "string")
                 this.error(`illegal parameter ${endParts} at the end of the environment ${name}: it has no arguments`)
 
-            const args = argTypes(nargs, optional)
-
-            // an environment has one mode: it is a vertical mode environment if any of its code is vertical
-            const mode = (): "H" | "V" =>
-                this._bodyMode(name, begin) === "V" || this._bodyMode("end" + name, end) === "V" ? "V" : "H"
-
-            const beginFn = (...given: (string | undefined)[]) => {
-                const result = this.expand(name, substitute(beginParts, argValues(nargs, optional, given)), mode())
-
-                return result == undefined ? [] : [ result ]
-            }
-
-            const endFn = () => {
-                const result = this.expand("end" + name, substitute(endParts, []), mode())
-
-                return result == undefined ? [] : [ result ]
-            }
-
-            this.newcommand(name, beginFn as MacroFn, { get mode() { return mode() }, args, expansion: true })
-            this.newcommand("end" + name, endFn as MacroFn, { get mode() { return mode() }, expansion: true })
+            this._define(name, nargs, optional, beginParts)
+            this._define("end" + name, 0, undefined, endParts)
         }
 
-
-        /**
-         * The mode of a macro with the given body. TeX changes modes while it executes a macro; here, the
-         * body is either
-         *  - vertical material ("V"), a sequence of paragraphs: if it contains, outside of groups, a paragraph
-         *    break (the parser determined that already, see RawBody), a vertical mode macro, or the beginning or
-         *    end of a vertical mode environment;
-         *  - or horizontal material ("H"), part of the paragraph it is used in, otherwise.
-         *
-         * The parser found the macros of the body, but whether they are vertical mode macros is only known now,
-         * when the body is used: they may have been (re)defined since.
-         */
-        _bodyMode(name: string, [, mode, macros]: RawBody): "H" | "V"
+        // define the macro `name` with the body `parts` (see splitBody()): its expansion, and the function for the
+        // macros written in JavaScript that use it (see macro())
+        _define(name: string, nargs: number, optional: string | undefined, parts: (string | number)[]): void
         {
-            if (mode === "V")
-                return "V"
+            const expansion: ExpansionFn = (...given) => substitute(parts, argValues(nargs, optional, given))
 
-            // a macro that uses itself
-            if (this._classifying.has(name))
-                return "H"
-
-            this._classifying.add(name)
-            try {
-                return macros.some(macro => this._manager.isVmode(macro)) ? "V" : "H"
-            } finally {
-                this._classifying.delete(name)
-            }
-        }
-
-
-        //// hooks
-
-        /**
-         * \AtBeginDocument, \AtEndDocument: add LaTeX source to the hook, to be parsed when it is used. Like in
-         * <latex/>, code added to a hook that is used already runs at once, in the mode it is used in.
-         *
-         * @param mode the current mode: parse the code as horizontal ("H") or vertical ("V") material if it runs at once
-         * @returns the output if the code ran at once as horizontal material
-         */
-        addToHook(hook: DocumentHook, code: string, mode: "H" | "V"): unknown[]
-        {
-            const hooked = this._hooks[hook]
-            if (hooked) {
-                hooked.push(code)
-                return []
+            const fn = (...given: (string | undefined)[]) => {
+                const output = this._parse(name, expansion(...given))
+                return output == undefined ? [] : [ output ]
             }
 
-            const result = this.expand(hookName(hook), code, mode)
-            return result == undefined ? [] : [ result ]
-        }
-
-        /**
-         * Use the hook: parse its code in the order it was added, as vertical material, like the body of a macro
-         * (see expand()). The parser does this at \begin{document} and \end{document}.
-         */
-        useHook(hook: DocumentHook): void
-        {
-            const code = this._hooks[hook] ?? []
-
-            // from now on, code added to the hook runs at once
-            this._hooks[hook] = undefined
-
-            for (const c of code)
-                this.expand(hookName(hook), c, "V")
+            this.newcommand(name, fn as MacroFn, { mode: "H", args: argTypes(nargs, optional), expansion })
         }
 
 
         //// expansion
 
         /**
-         * Expand a macro: parse the source of its expansion, which changes the state of this generator like
-         * the same source in the place of the macro would.
+         * The expansion of a macro that is defined in the document: LaTeX source, for the parser to put in the place
+         * of the macro.
+         *
+         * @param name the name of the macro
+         * @param args its arguments as the parser returns them: source text, undefined for an optional argument that
+         *     was not given
+         */
+        expansion(name: string, args: (string | undefined)[]): string
+        {
+            const expansion = this._manager.expansion(name)
+            if (!expansion)
+                this.error(`\\${name} is not defined in the document`)
+
+            return expansion(...args)
+        }
+
+        /**
+         * Parse the expansion of a macro on its own, as horizontal material: for a macro written in JavaScript that
+         * uses a macro defined in the document. This changes the state of the generator like the expansion in the
+         * place of the macro would; errors in it are reported at the macro.
          *
          * @param name the name of the macro, for error messages
-         * @param source the source to parse
-         * @param mode parse horizontal ("H") or vertical ("V") material
-         * @returns the output of horizontal material: a node, or undefined if there is none; vertical
-         *      material is added to the output of the generator (see emit()), because it may begin an
-         *      environment without ending it, or the other way round
+         * @returns the output: a node, or undefined if there is none
          */
-        expand(name: string, source: string, mode: "H" | "V"): unknown
+        _parse(name: string, source: string): unknown
         {
-            if (!this._parseFragment)
+            if (!this._parseFn)
                 this.error(`\\${name} cannot be expanded: the parser is not set`)
 
-            if (this._expansions.length >= MAX_EXPANSION_DEPTH)
+            if (this._parses.length >= MAX_PARSE_DEPTH)
                 this.error(`\\${name}: too many nested expansions (recursive macro?)`)
 
             // An end of line at the end of the source is just a space, like the one that follows it in a file - at the
             // end of the input, the parser would take it for the end of the paragraph; a single blank stays a space
             // there (see trailing_space in the grammar).
-            if (mode === "H")
-                source = source.replace(/[ \t\r\n]+$/, " ")
+            source = source.replace(/[ \t\r\n]+$/, " ")
 
-            // the nested parse sets its own error function
-            const errorFn = this._errorFn
+            // the nested parse sets its own functions
+            const { _errorFn, _parseFn, _insertFn } = this
 
-            this._expansions.push(this._stack.size)
+            this._parses.push(this._stack.size)
 
             let failed: string | undefined
             try {
-                return this._parseFragment(source, mode === "V" ? "fragment_v" : "fragment_h")
+                return this._parseFn(source)
             } catch (e) {
                 // a syntax error of the nested parse: its location is a location in the expansion
                 if (!(e instanceof Error && e.name === "SyntaxError" && "location" in e))
@@ -406,12 +334,52 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
                 const where = ` (in the expansion of \\${name})`
                 failed = e.message.includes(where) ? e.message : e.message + where
             } finally {
-                this._expansions.pop()
-                this._errorFn = errorFn
+                this._parses.pop()
+                Object.assign(this, { _errorFn, _parseFn, _insertFn })
             }
 
             // report it as an error of the macro in the source
             this.error(failed)
+        }
+
+
+        //// hooks
+
+        /**
+         * \AtBeginDocument, \AtEndDocument: add LaTeX source to the hook. Like in <latex/>, code added to a hook that
+         * is used already runs at once: the parser goes on with it.
+         */
+        addToHook(hook: DocumentHook, code: string): void
+        {
+            const hooked = this._hooks[hook]
+            if (hooked) {
+                hooked.push(code)
+                return
+            }
+
+            if (!this._insertFn)
+                this.error(`${hookName(hook)} cannot be used: the parser is not set`)
+
+            this._insertFn(code, hookName(hook))
+        }
+
+        /**
+         * Use the hook: the parser goes on with its code. It does this at \begin{document} and \end{document}.
+         *
+         * @returns whether there was code
+         */
+        useHook(hook: DocumentHook): boolean
+        {
+            const code = this._hooks[hook]?.reduce(join, "")
+
+            // from now on, code added to the hook runs at once
+            this._hooks[hook] = undefined
+
+            if (!code)
+                return false
+
+            this.addToHook(hook, code)
+            return true
         }
     }
 

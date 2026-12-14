@@ -320,3 +320,5 @@ file, then run `./package.yaml.sh` (it pipes the YAML through `npx js-yaml` into
 
 - 4-space indentation (see `.editorconfig`). Match the style of the code around your change.
 - When you change the behavior or the API, update the documentation in `docs/` and the `README.md`.
+- In the grammar, what is read without expansion uses `raw_escape` instead of `escape`, and a choice between text and
+  macros begins with `expand`, see the invariants in [Architecture](architecture.md#expansion).

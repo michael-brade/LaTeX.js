@@ -4,7 +4,7 @@ import { Elements } from "../generator/generator.ts"
 import type { ColumnSpec } from "../generator/tables.ts"
 
 import { Args, Macro } from "../macros.ts"
-import type { MacroArgs, MacroMode, RawBody, Register } from "../macros.ts"
+import type { MacroArgs, MacroMode, Register } from "../macros.ts"
 import type { PackageOpts } from "../options.ts"
 import { Length, Vector } from "../types.ts"
 
@@ -116,20 +116,20 @@ export class LaTeX
     //
     // the star only forbids paragraph breaks in the arguments, it is ignored
 
-    @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
-    newcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: RawBody)
+    @Macro("HV") @Args("s", "cs", "n?", "r?", "r")
+    newcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: string)
     {
         this.g.defineCommand("new", name, nargs, optional, body);
     }
 
-    @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
-    renewcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: RawBody)
+    @Macro("HV") @Args("s", "cs", "n?", "r?", "r")
+    renewcommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: string)
     {
         this.g.defineCommand("renew", name, nargs, optional, body);
     }
 
-    @Macro("HV") @Args("s", "cs", "n?", "r?", "rb")
-    providecommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: RawBody)
+    @Macro("HV") @Args("s", "cs", "n?", "r?", "r")
+    providecommand(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined, body: string)
     {
         this.g.defineCommand("provide", name, nargs, optional, body);
     }
@@ -137,19 +137,24 @@ export class LaTeX
 
     // definitions of environments in the document: \newenvironment*{name}[args][default]{begin}{end}
 
-    @Macro("HV") @Args("s", "i", "n?", "r?", "rb", "rb")
+    @Macro("HV") @Args("s", "i", "n?", "r?", "r", "r")
     newenvironment(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined,
-                   begin: RawBody, end: RawBody)
+                   begin: string, end: string)
     {
         this.g.defineEnvironment("new", name, nargs, optional, begin, end);
     }
 
-    @Macro("HV") @Args("s", "i", "n?", "r?", "rb", "rb")
+    @Macro("HV") @Args("s", "i", "n?", "r?", "r", "r")
     renewenvironment(_star: boolean, name: string, nargs: number | undefined, optional: string | undefined,
-                     begin: RawBody, end: RawBody)
+                     begin: string, end: string)
     {
         this.g.defineEnvironment("renew", name, nargs, optional, begin, end);
     }
+
+    // The parser replaces \begin{name} of such an environment by \envbegin{name}\name, and \end{name} by
+    // \endname\envend{name}: like LaTeX's \begingroup and \endgroup, but with the name, for the error messages.
+    @Macro("HV") @Args("i") envbegin(name: string)  { this.g.envbegin(name); }
+    @Macro("HV") @Args("i") envend(name: string)    { this.g.envend(name); }
 
 
     TeX()
@@ -1735,10 +1740,16 @@ export class LaTeX
     // code to parse at \begin{document} and \end{document}
     // (once the hook is used, the code runs at once)
     @Macro("HV") @Args("r")
-    AtBeginDocument(code: string)           { return this.g.addToHook("begindocument", code, this.g.inVmode() ? "V" : "H"); }
+    AtBeginDocument(code: string)
+    {
+        this.g.addToHook("begindocument", code);
+    }
 
     @Macro("HV") @Args("r")
-    AtEndDocument(code: string)             { return this.g.addToHook("enddocument", code, this.g.inVmode() ? "V" : "H"); }
+    AtEndDocument(code: string)
+    {
+        this.g.addToHook("enddocument", code);
+    }
 
 
     @Macro("P")

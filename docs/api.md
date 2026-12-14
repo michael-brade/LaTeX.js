@@ -38,7 +38,9 @@ argument. Its properties:
 
 - `message` <[string]>: e.g. `unknown macro: \foo`
 - `location` <[Object]>: where the error happened: `start` and `end`, each with `line`, `column` (both 1-based) and
-  `offset` (0-based), and `source`, the `grammarSource` given to `parse()`
+  `offset` (0-based), and `source`, the `grammarSource` given to `parse()`. An error in the expansion of a macro or
+  environment defined in the document is located where the source uses the macro or environment, and the message
+  names the macros, e.g. `unknown macro: \foo (in the expansion of \x)`
 - `expected` and `found`: what the parser expected and what it found instead; `null` if a macro reported the error
 
 `error.format([{ source, text }])` returns a message that shows the line of the error; `source` has to match the

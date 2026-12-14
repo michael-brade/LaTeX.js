@@ -7,12 +7,210 @@
 {
     let g = options.generator;
     let m = g.macroManager;
+
+
+    //// expansion
+
+    // A macro that is defined in the document (\newcommand etc.) is expanded like in TeX: where the parser comes to it,
+    // it replaces it in the input by its expansion, and parses that as if it had been there all along (see the rule
+    // expand). The input is a parameter of this function (peg$parse), so it can be changed: replace() does that, and
+    // keeps the state of the parser in line with it.
+
+    // the source as it was given: errors are reported at their position there, see inSource()
+    const source = input;
+
+    // the expansions so far, in order: the part [start, end) of the input was replaced by `length` characters, the
+    // expansion of `name` (e.g. "\\foo"); an error in them is reported at the position `at` of the input before, as
+    // one in the expansion of `name` if there is one (see sourcePosition())
+    const expansions = [];
+
+    // a recursive macro: the number of expansions in a row since the input after an expansion last got shorter
+    const MAX_NESTED = 100;
+    let nested = 0;
+    let restLength = Infinity;
+
+    // a control word (\name) at the end of a string; an even number of backslashes before it are linebreaks (\\)
+    const ENDS_WITH_CONTROL_WORD = /(?:^|[^\\])(?:\\\\)*\\[a-zA-Z]+$/;
+
+    // \name, and the name of an environment after \begin or \end
+    const MACRO = /\\([a-zA-Z]+)(?:[ \t]*\{([a-zA-Z]+)\})?/y;
+
+    // the position where expandable() found nothing to expand, while the input and the definitions are the same: it is
+    // asked there again and again (e.g. every escape expands first)
+    let nothingAt = -1, nothingExpansions = 0, nothingVersion = 0;
+
+    // Is there anything to expand at the position of the parser (see the rule expand)? This is only a quick check
+    // for a macro that is defined in the document, \begin or \end of an environment that is, and \end{document}.
+    function expandable()
+    {
+        const pos = peg$currPos;
+
+        if (input.charCodeAt(pos) !== 92)               // "\\"
+            return false;
+
+        if (pos === nothingAt && nothingExpansions === expansions.length && nothingVersion === m.version)
+            return false;
+
+        MACRO.lastIndex = pos;
+        const [, name, env] = MACRO.exec(input) ?? [];
+
+        const found = name === "begin" || name === "end"
+            ? env === undefined || env === "document" || m.isExpansion(env)     // (without env, the parser looks closer)
+            : name !== undefined && m.isExpansion(name);
+
+        if (!found) {
+            nothingAt = pos;
+            nothingExpansions = expansions.length;
+            nothingVersion = m.version;
+        }
+
+        return found;
+    }
+
+    // Replace the part [start, end) of the input, which is at the position of the parser or after it, by the expansion
+    // `text` of the macro `name`. Errors in the expansion are reported at the position `at`, as errors in the expansion of
+    // `name` if `named` (the \begin and \end of an environment are not: only what their code expands to). Returns true.
+    function replace(start, end, text, name, at, named = true)
+    {
+        const rest = input.length - end;
+
+        nested = rest < restLength ? 0 : nested + 1;
+        restLength = rest;
+
+        // (at the macro, which is in the expansion before, unless this is code inserted where the parser is)
+        if (nested >= MAX_NESTED)
+            error(name + ": too many nested expansions (recursive macro?)",
+                  start < end ? peg$computeLocation(start, end) : undefined);
+
+        // a control word at the end of the expansion must not take the letters after it into its name
+        if (/^[a-z]/i.test(input.charAt(end)) && ENDS_WITH_CONTROL_WORD.test(text))
+            text += " ";
+
+        // the start of the expansion is in state M, the input after it goes on in the state it was in after the macro
+        const state = texState(end);
+        const delta = text.length - (end - start);
+
+        let i = marks.length;
+        while (i > 0 && marks[i - 1][0] >= start)
+            --i;
+
+        const after = marks.splice(i).filter(([pos]) => pos >= end).map(([pos, s]) => [pos + delta, s])
+                                     .filter(([pos]) => pos !== start + text.length);
+
+        if (text.length > 0)
+            marks.push([start, "M"]);
+        marks.push([start + text.length, state], ...after);
+
+        expansions.push({ start, end, length: text.length, at, name: named ? name : undefined });
+        input = input.slice(0, start) + text + input.slice(end);
+
+        // what the parser knows about the input after start is obsolete
+        statePos = -1;
+        peg$posDetailsCache.length = 1;
+
+        if (peg$maxFailPos > start) {
+            peg$maxFailPos = start;
+            peg$maxFailExpected = [];
+        }
+
+        return true;
+    }
+
+    // code inserted at the current position, e.g. of \AtEndDocument once its hook is used, see Generator.addToHook()
+    g.setInsertFn((text, name) => replace(peg$currPos, peg$currPos, text, name, peg$currPos));
+
+    // A macro written in JavaScript that uses a macro defined in the document (e.g. \section uses \thesection) gets
+    // the output of its expansion: a nested parse of it with the same generator (peg$parse is this very function), see
+    // the start rule fragment and Generator.macro().
+    g.setParseFn(text => peg$parse(text, { ...options, generator: g, startRule: "fragment" }));
+
+
+    //// errors
+
+    // The position in the source of a position in the input, and the macros whose expansions it is in, innermost first.
+    //
+    // A position in an expansion is one at the macro: at the position `at` (after its name), but the macro itself may be
+    // in an expansion before, from its beginning (the end of its name may be the end of that expansion).
+    function sourcePosition(pos)
+    {
+        const names = [];
+        let after = 0;              // the position is this far after pos: the one of the macro is after its beginning
+
+        for (let i = expansions.length - 1; i >= 0; --i) {
+            const { start, end, length, at, name } = expansions[i];
+
+            if (pos >= start + length) {
+                pos += end - start - length;
+            } else if (pos >= start) {
+                after = at - start;
+                pos = start;
+                if (name !== undefined && !names.includes(name))
+                    names.push(name);
+            }
+        }
+
+        return [pos + after, names];
+    }
+
+    // line and column of a position in the source, counted like peggy does
+    function sourceLocation(pos)
+    {
+        let line = 1, column = 1;
+
+        for (let i = 0; i < pos; ++i) {
+            if (source.charCodeAt(i) === 10) {
+                ++line;
+                column = 1;
+            } else {
+                ++column;
+            }
+        }
+
+        return { offset: pos, line, column };
+    }
+
+    // a SyntaxError at a position in the input is one at the position in the source that it comes from
+    function inSource(e)
+    {
+        if (expansions.length === 0)
+            return e;
+
+        const [start, names] = sourcePosition(e.location.start.offset);
+        const [end] = sourcePosition(e.location.end.offset);
+
+        e.location = { ...e.location, start: sourceLocation(start), end: sourceLocation(Math.max(start, end)) };
+
+        for (const name of names)
+            e.message += ` (in the expansion of ${name})`;
+
+        return e;
+    }
+
+    // all errors, those of the grammar and those of the generator, are reported in the source
+    const peggyError = error;
+    error = (message, location) => {
+        try {
+            peggyError(message, location);
+        } catch (e) {
+            throw inSource(e);
+        }
+    };
     g.setErrorFn(error);
 
-    // to expand macros that are defined in the document, the generator parses their body with a nested run
-    // of this parser (peg$parse is this very function): see the fragment rules
-    g.setParseFn((source, startRule) => peg$parse(source, { ...options, generator: g, startRule }));
+    // the parser failed: the error peggy would throw, but in the source (see the rule syntax_error)
+    function syntaxError()
+    {
+        const pos = peg$maxFailPos;
 
+        throw inSource(peg$buildStructuredError(
+            peg$maxFailExpected,
+            pos < input.length ? peg$getUnicode(pos) : null,
+            peg$computeLocation(pos, pos < input.length ? pos + 1 : pos)
+        ));
+    }
+
+
+    //// spaces
 
     // TeX's input processor (TeXbook, chapter 8) is in one of three states:
     //  - N at the beginning of a line; here EOL produces \par (an empty line), spaces are ignored;
@@ -25,8 +223,29 @@
     // The state at a position only depends on the line up to it, so it is computed from the input when needed,
     // rather than kept along: that way, it is right no matter how often the parser backtracks.
 
-    // The expansion of a macro (start rules fragment_*) continues a line, so it starts in state M.
-    const startState = options.startRule?.startsWith("fragment_") ? "M" : "N";
+    // The expansion of a macro for a macro written in JavaScript (start rule fragment) continues a line, so it starts
+    // in state M.
+    const startState = options.startRule === "fragment" ? "M" : "N";
+
+    // Expansions (see replace()) are in the input, but TeX did not read them as characters: it read them, in state M,
+    // when the macro was defined, and after an expansion goes on reading the input in the state it was in after the
+    // macro. So the state at these positions is not the one the characters before give: [position, state], sorted.
+    const marks = [];
+
+    function markAt(pos)
+    {
+        let lo = 0, hi = marks.length;
+
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (marks[mid][0] < pos)
+                lo = mid + 1;
+            else
+                hi = mid;
+        }
+
+        return lo < marks.length && marks[lo][0] === pos ? marks[lo][1] : undefined;
+    }
 
     // the same position is asked for repeatedly by the alternatives of the rules, so remember the last answer
     let statePos = -1;
@@ -37,23 +256,26 @@
         if (pos === statePos)
             return stateAt;
 
+        let mark = markAt(pos);
+
         // the next position in a run of blanks, which are asked for one after the other: a blank leaves state N as it
         // is, and leads to state S otherwise (this keeps a long run of blanks from taking quadratic time)
-        if (pos === statePos + 1 && (input[statePos] === " " || input[statePos] === "\t")) {
+        if (pos === statePos + 1 && mark === undefined && (input[statePos] === " " || input[statePos] === "\t")) {
             statePos = pos;
             stateAt = stateAt === "N" ? "N" : "S";
             return stateAt;
         }
 
         let i = pos;
-        while (i > 0 && (input[i - 1] === " " || input[i - 1] === "\t"))
-            --i;
+        while (mark === undefined && i > 0 && (input[i - 1] === " " || input[i - 1] === "\t"))
+            mark = markAt(--i);
 
         const blanks = i < pos;
         const c = input.charCodeAt(i - 1);                  // \n, \r, and the unicode line and paragraph separators
 
         statePos = pos;
-        stateAt = i === 0                           ? (blanks && startState === "M" ? "S" : startState)
+        stateAt = mark !== undefined                ? (blanks && mark !== "N" ? "S" : mark)
+                : i === 0                           ? (blanks && startState === "M" ? "S" : startState)
                 : c === 10 || c === 13 ||
                   c === 0x2028 || c === 0x2029      ? "N"
                 : blanks || endsWithControlWord(i)  ? "S"   // after a space, a control space, a control word
@@ -62,18 +284,22 @@
     }
 
     // does a control word (\name) end at position i? With an even number of backslashes before the letters, these
-    // are linebreaks (\\) and the letters are text.
+    // are linebreaks (\\) and the letters are text. Letters right after a mark are no name: the backslash would be
+    // before it, in another piece of input.
     function endsWithControlWord(i)
     {
         let j = i;
-        while (j > 0 && /[a-z]/i.test(input[j - 1]))
+        while (j > 0 && /[a-z]/i.test(input[j - 1]) && markAt(j) === undefined)
             --j;
 
+        if (j === i || markAt(j) !== undefined)
+            return false;
+
         let k = j;
-        while (k > 0 && input[k - 1] === "\\")
+        while (k > 0 && input[k - 1] === "\\" && markAt(k) === undefined)
             --k;
 
-        return j < i && (j - k) % 2 === 1;
+        return (j - k) % 2 === 1;
     }
 
 
@@ -111,6 +337,8 @@ latex =
     document
     EOF
     { return g; }
+    /
+    syntax_error
 
 
 // preamble starts with P macro, then only HV and P macros in preamble
@@ -123,65 +351,52 @@ begin_doc =
 end_doc =
     escape end _ begin_group "document" end_group
 
+// The parser failed. This is the error peggy would throw, but at the position in the source, for the position in the
+// input may be in an expansion: the last alternative of the start rules (it is the error at the position that the
+// parser came farthest to; they are the same when a start rule just fails).
+syntax_error =
+    &{ syntaxError(); }
+
 
 // parses everything between \begin{document} and \end{document}; returns the generator
 //
-// Output: what is parsed is either returned by its rule, like the text of a paragraph, or, where environments may
-// begin and end, it is added to the output of the generator with g.emit(): that is the content of the innermost
-// environment (or list item, or argument) that is not ended yet - which is nothing the grammar knows, because
-// a \begin and its \end do not have to be in the same piece of source (see v_environment).
+// The code of \AtBeginDocument is inserted at the beginning, the one of \AtEndDocument before \end{document} (see
+// expand) or at the end of the source.
 document =
-    & { g.enterGroup(false, "document"); g.useHook("begindocument"); return true; }   // \AtBeginDocument
+    &{ g.enterGroup(false, "document"); return true; }
     skip_all_space            // drop spaces at the beginning of the document
-    (p:paragraph { g.emit(p); })*
+    &{ g.useHook("begindocument"); return true; }
+    p:paragraph*
     skip_all_space            // drop spaces at the end of the document
-    !{ g.useHook("enddocument"); }                                                  // \AtEndDocument
+    (!(raw_escape end begin_group "document" end_group) stray_end)?    // an \end that ends no environment: error
+    e:(&EOF &{ return g.useHook("enddocument"); } e:paragraph* skip_all_space { return e; })?
     {
-        g.createDocument(g.endDocument());
+        g.exitGroup("document");
+        g.createDocument([p, e]);
         g.logUndefinedRefs();
         return g;
     }
 
 
-
-// The expansion of a macro that is defined in the document (\newcommand etc.), as horizontal or as vertical
-// material: these are start rules for the nested parse of Generator.expand().
-//
-// A macro body is not a group, so declarations in it stay in effect after it. It may also begin groups and
-// environments that it doesn't end, and the other way round.
-
-// what is parsed is returned: vertical material in it has to be complete; but in vertical mode, until the paragraph
-// starts, it is added to the output, e.g. the space of a \vspace at the beginning. The rest belongs to that paragraph:
-// an empty line in it is a linebreak (see paragraph_with_linebreak), and the paragraph goes on after it.
-// If a table starts the paragraph, its cells are levels of the output, and what follows is added to them: so the
-// output of the expansion is collected below them
-fragment_h =
-    levels:("" { return g.outputLevels; })
-    start:(
-        &{ return g.inVmode(); }
-        p:paragraph_with_linebreak              { if (g.inVmode()) g.emit(p); else return p; }
-    )*
-    par:("" { g.beginCapture(levels); return g.paragraph; })
-    (p:paragraph_with_linebreak { g.emit(p); })*
-    fragment_end
-    { g.paragraph = par; return g.createFragment(start, g.endCapture()); }
-
-// the paragraphs are added to the output
-fragment_v =
-    skip_all_space
-    (p:paragraph { g.emit(p); })*
-    skip_all_space
-    fragment_end
-    { return undefined; }
-
-fragment_end =
-    EOF / &{ error("illegal use of a macro or of a character"); }
+// The expansion of a macro that is defined in the document, for a macro written in JavaScript that uses it (e.g.
+// \section uses \thesection): this is the start rule of a nested parse of it, see Generator.macro(). It is horizontal
+// material, part of whatever the macro makes, and leaves the paragraph as it is.
+fragment =
+    p:("" { return g.paragraph; }) !{ g.leaveVmode(); }
+    c:paragraph_with_linebreak*
+    stray_end?
+    (EOF / &{ error("illegal use of a macro or of a character"); })
+    {
+        g.paragraph = p;
+        return g.createFragment(c);
+    }
 
 
 // Like in TeX, a paragraph starts at its first horizontal material, i.e. its first output or \noindent. Until then it
 // is in vertical mode, where spaces are ignored and lengths can be set that it uses.
 paragraph =
     !{ g.enterVmode(); }
+    expand
     @(
         break                                   { g.break(); return undefined; }
       / vmode_macro
@@ -199,16 +414,19 @@ paragraph =
 // so what follows is in vertical mode until the next paragraph starts: the space of a \vspace comes between the lines,
 // and another empty line after a declaration adds no linebreak
 paragraph_with_linebreak =
-    text
-    / p:("" { return g.paragraph; })            // vertical material may contain other paragraphs
-      v:vmode_macro                             { g.paragraph = p; return v; }
-    / break
-      {
-          if (!g.inVmode()) {
-              g.break();
-              return g.create(Elements.linebreak);
-          }
-      }
+    expand
+    @(
+        text
+      / p:("" { return g.paragraph; })          // vertical material may contain other paragraphs
+        v:vmode_macro                           { g.paragraph = p; return v; }
+      / break
+        {
+            if (!g.inVmode()) {
+                g.break();
+                return g.create(Elements.linebreak);
+            }
+        }
+    )
 
 
 // a line in restricted horizontal mode: there, \\ does nothing but remove the spaces around it, and \par (or an
@@ -220,47 +438,54 @@ line =
 
 
 text "text" =
-    // a table was begun, e.g. by a macro, and nothing is parsing its cells here yet
+    // a table was begun, and nothing is parsing its cells here yet
     &{ return g.cellsFollow(); } @cells
     / text_item
 
 text_item "text" =
-    // in vertical mode, spaces are ignored, and the first output starts the paragraph
-    // at the beginning of a table cell, spaces are ignored, too
-    &{ return g.inVmode() || g.atCellStart(); } @space
-    // in a cell of a table, \\ ends the row, it is no linebreak
-    / &{ return g.inCell(); } @row_end
-    /
-    t:(
-        characters
-      / linebreak
-      / hmode_macro
-      / math
-    )                                           { t != undefined && g.leaveVmode(); return t; }
+    expand
+    @(
+        // in vertical mode, spaces are ignored, and the first output starts the paragraph
+        // at the beginning of a table cell, spaces are ignored, too
+        &{ return g.inVmode() || g.atCellStart(); } @space
+        // in a cell of a table, \\ ends the row, it is no linebreak
+      / &{ return g.inCell(); } @row_end
+      /
+        t:(
+            characters
+          / linebreak
+          / hmode_macro
+          / math
+        )                                       { t != undefined && g.leaveVmode(); return t; }
 
-    // groups
-    / begin_group                             & { g.enterGroup(true, "brace"); return true; } // copy attributes
-      s:space?                                  { groupStart = range().end; return g.createText(s); }
-    / end_group                               & { return g.endBraceGroup(); }   // not the } of an argument
-      s:space?                                  { return g.createText(s); }
+        // groups
+      / begin_group                           & { g.enterGroup(true, "brace"); return true; } // copy attributes
+        s:space?                                { groupStart = range().end; return g.createText(s); }
+      / end_group                             & { return g.endBraceGroup(); }   // not the } of an argument
+        s:space?                                { return g.createText(s); }
 
-    // & ends a cell of a table, and it is an error anywhere else
-    / skip_all_space @(alignment_tab            { g.nextCell(); })
+        // & ends a cell of a table, and it is an error anywhere else
+      / skip_all_space @(alignment_tab          { g.nextCell(); })
+    )
 
 
 characters =
     p:(
-        ligature
-      / primitive
-      / skipped                                 { return undefined; }   // blanks that TeX skips, and comments
-      / &unskip_macro space_token               { return undefined; }   // \unskip removes the space before it
+        (&"\\" expand)?                         // (expand without a call where it can't: this is tried at every char)
+        @(
+            ligature
+          / primitive
+          / skipped                             { return undefined; }   // blanks that TeX skips, and comments
+          / &unskip_macro space_token           { return undefined; }   // \unskip removes the space before it
+        )
     )+                                          { return g.createText(p.join("")); }
 
 
 // this rule must always return a string
+// (its callers expand first: characters, math_primitive, and arg_token after arg_expand)
 primitive "primitive" =
       char
-    / space                                     { return g.sp; }
+    / space                                 { return g.sp; }
     / hyphen
     / digit
     / punctuation
@@ -318,6 +543,7 @@ vmode_macro =
     skip_space              // but not an empty line, see the break rule
     escape
     !par                    // a paragraph break, see the break rule
+    !(&{ return g.inList(); } "item" !char)     // an \item of the list begins its next item, see list_items
     @(
         name:identifier &{ return m.beginMacro(name, "HV", "V"); } !{ g.enterVmode(); } @macro_call
       / &is_vmode_env @v_environment
@@ -333,7 +559,8 @@ is_vmode =
 
 
 // \begin or \end of an environment of that mode; an \end that does not end an environment here is just the
-// end of what is being parsed (see g.endsEnvironment())
+// end of what is being parsed (see g.endsEnvironment()). The \end of a vertical mode environment ends the paragraphs
+// of its content (see v_environment).
 is_vmode_env =
     (begin / end &{ return g.endsEnvironment(); }) begin_group id:identifier
                                             &{ return m.isVmode(id); }
@@ -345,15 +572,18 @@ is_hmode_env =
 
 
 
-// the arguments of the macro begun with m.beginMacro(), then its expansion
+// the arguments of the macro begun with m.beginMacro(), then its execution
+//
+// TeX skips the blanks after a control word; but not after the end of an expansion where the input goes on in state M
+// (\newcommand\x[1]{\bfseries}: in "\x{a} b", the space is a space token): so it is skipped, not _
 macro_call =
-    _ macro_args
+    skipped* macro_args
     {
         var macro = m.endArgs();
         var result = g.createFragment(g.macro(macro.name, macro.parsed));
 
-        // a vertical mode macro ends the paragraph; one that is defined in the document did that in its expansion
-        if (macro.mode === "V" && !m.isExpansion(macro.name))
+        // a vertical mode macro ends the paragraph
+        if (macro.mode === "V")
             g.break();
 
         return result;
@@ -368,6 +598,68 @@ only_preamble =
 unknown_macro =
     id:identifier &{ return !m.hasMacro(id); }
     { error("unknown macro: \\" + id); }
+
+
+
+/*************/
+/* expansion */
+/*************/
+
+
+// A macro that is defined in the document is replaced in the input by its expansion where the parser comes to it, and
+// so are the \begin and \end of an environment that is defined in the document. This is zero-width, and repeated as
+// long as there is something to expand: what follows is parsed as if the expansion had been in the source.
+//
+// So that the parser expands only what TeX would expand next,
+//  - what is read without expansion uses raw_escape, not escape: raw arguments, macro names (cs_arg), the comment
+//    environment, unskip_macro (which looks past braces that are not executed yet) - and expansions are not expanded
+//    in the alternatives that come before one that parses them like that;
+//  - a choice between text and macros begins with expand (paragraph, text_item, characters, math_primitive, the
+//    lookahead of space): otherwise the alternatives that come before the one that expands would not see the expansion.
+expand =
+    (&(
+        &{ return expandable(); }       // a quick check first: this is tried before every token
+        (
+            // \end{document}: the code of \AtEndDocument comes before it
+            &(raw_escape end _ begin_group "document" end_group) &{ return g.useHook("enddocument"); }
+          /
+            raw_escape p:pos
+            (
+                // like LaTeX: \begin{name} is \begingroup\name, \end{name} is \endname\endgroup, with a check of the name
+                begin begin_group id:identifier end_group
+                &{
+                    return m.isExpansion(id)
+                        && replace(p - 1, offset(), "\\envbegin{" + id + "}\\" + id, "\\begin{" + id + "}", p, false);
+                }
+              / end begin_group id:identifier end_group
+                &{
+                    return m.isExpansion(id)
+                        && replace(p - 1, offset(), (m.isExpansion("end" + id) ? "\\end" + id : "") + "\\envend{" + id + "}",
+                                   "\\end{" + id + "}", p, false);
+                }
+                // a macro, with its arguments: an error in its expansion is reported after its name, like one of a
+                // macro written in JavaScript (see macro_call)
+              / id:identifier &{ if (!m.isExpansion(id)) return false; m.beginArgs(id); return true; }
+                macro_args
+                &{ return replace(p - 1, offset(), g.expansion(id, m.endArgs().parsed), "\\" + id, p + id.length); }
+            )
+        )
+    ))*
+
+// A macro that is defined in the document as an argument without braces, like a single token (\textbf\x): its
+// expansion is the argument, so it is put in braces - with its arguments, like a macro written in JavaScript there
+// takes its arguments (see arg_token).
+arg_expand =
+    (&(
+        &{ return expandable(); }
+        raw_escape p:pos id:identifier &{ if (!m.isExpansion(id)) return false; m.beginArgs(id); return true; }
+        macro_args
+        &{ m.endArgs(); return replace(p - 1, offset(), "{" + input.slice(p - 1, offset()) + "}", "\\" + id, p + id.length); }
+    ))?
+
+// the current position
+pos =
+    "" { return offset(); }
 
 
 
@@ -420,8 +712,7 @@ macro_args =
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
       / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
       / &{ return m.nextArg("reg") }  r:(register       / &{ m.argError("\\value or length expected") })        { m.addParsedArg(r); }
-      / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r[0]); }
-      / &{ return m.nextArg("rb") }   r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
+      / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
       / &{ return m.nextArg("r?") }   r: raw_optarg?                                                            { m.addParsedArg(r); }
       / &{ return m.nextArg("u") }    u:(url_group      / &{ m.argError("url group argument expected") })       { m.addParsedArg(u); }
 
@@ -466,46 +757,27 @@ ide_group       =   _ begin_group _
 
 // {\identifier}
 macro_group     =   _ begin_group _
-                        escape @identifier
+                        raw_escape @identifier
                     _ end_group
 
 // {\identifier} or \identifier: like TeX's undelimited arguments, a single token needs no braces
 cs_arg          =   macro_group
-                  / _ escape @identifier
+                  / _ raw_escape @identifier
 
 
 // raw arguments: their source is not parsed, it is the result, but without comments;
 // these are needed for the definitions of macros in the document and their arguments,
-// and for names like the ones of \label and \ref.
+// and for names like the ones of \label and \ref. Nothing is expanded in them, see expand.
 
 // source with balanced groups, without comments; braces that are escaped don't count
 raw_text        =   t:($[^{}\\%]+ / raw_token)*                 { return t.join(""); }
 
-// like raw_text, up to the first paragraph break: raw_par is tried at each token, so an end of line is a
-// token of its own; returns [source, macros]: the macros (and environments) used outside of groups, see raw_macro
-raw_htext       =   t:(!raw_par @($[^{}\\%\n\r\u2028\u2029]+ / $nl / raw_macro / raw_token))*
-                    {
-                        // the tokens are source text, except the ones of raw_macro; a dropped comment is null
-                        return [
-                            t.map(s => Array.isArray(s) ? s[0] : s ?? "").join(""),
-                            t.filter(s => Array.isArray(s)).map(s => s[1])
-                        ];
-                    }
-
-// a macro, or the beginning or end of an environment: [source, name], with the name of the environment;
-// in a macro body, they decide whether the body is vertical material, see Generator._bodyMode()
-raw_macro       =   escape (begin / end)
-                    begin_group
-                        name:identifier "*"?
-                    end_group                                   { return [text(), name]; }
-                  / escape name:identifier                      { return [text(), name]; }
-
 // like raw_text, up to a closing bracket outside of groups
 raw_opt_text    =   t:($[^{}\\%\]]+ / raw_token)*               { return t.join(""); }
 
-// a backslash and the character after it - but not an end of line: after a backslash (a control space), it still
-// ends the line, so that raw_par sees an empty line after it
-raw_token       =   $(escape (!nl .)?)
+// a backslash and the character after it, so that an escaped character is no comment and no group; but not an end of
+// line: after a backslash (a control space), it still ends the line
+raw_token       =   $(raw_escape (!nl .)?)
                   / raw_comment
                   / begin_group t:raw_text end_group            { return "{" + t + "}"; }
 
@@ -513,24 +785,11 @@ raw_token       =   $(escape (!nl .)?)
 // but before an empty line, an end of line remains, so that the paragraph break remains as well
 raw_comment     = line_comment @(&nl { return "\n"; })?
 
-
-// the beginning of a paragraph break: \par, or the end of a line, or of a comment that is followed by an empty line
-raw_par         =   $(escape par)
-                  / $(nl sp* &nl)
-                  / line_comment &nl                            { return "\n"; }
-
 // {source}, or a single token like TeX's undelimited arguments: a macro or a character
-// returns [source, mode, macros]
-//  - mode:   "V" if the source contains a paragraph break outside of groups, "H" otherwise
-//  - macros: the names of the macros and environments used outside of groups. With mode "H", they can still make
-//            the source vertical material, see Generator._bodyMode(); with mode "V", that is already decided, so
-//            the ones after the paragraph break are missing
-raw_arg         =   _ begin_group h:raw_htext v:(p:raw_par t:raw_text { return p + t; })? end_group
-                                                                { return [h[0] + (v ?? ""), v ? "V" : "H", h[1]]; }
-                  / _ r:$(escape par)                           { return [r, "V", []]; }
-                  / _ r:$(escape identifier)                    { return [r, "H", [r.slice(1)]]; }
-                  / _ r:$(escape .)                             { return [r, "H", []]; }
-                  / _ r:$[^ \t\r\n{}%#]                         { return [r, "H", []]; }
+raw_arg         =   _ begin_group @raw_text end_group
+                  / _ @$(raw_escape identifier)
+                  / _ @$(raw_escape .)
+                  / _ @$[^ \t\r\n{}%#]
 
 // [source]
 raw_optarg      =   _ begin_optgroup
@@ -581,7 +840,9 @@ csv_group       =   _ begin_group _
 length_unit     =   _ @("sp" / "pt" / "px" / "dd" / "mm" / "pc" / "cc" / "cm" / "in" / "ex" / "em") !char _
 
   // TODO: should be able to use variables and maths: 2\parskip etc.
-length          =   l:float u:length_unit (plus float length_unit)? (minus float length_unit)?
+// a macro that is defined in the document may expand to a length, see expand
+length          =   expand
+                    l:float u:length_unit (plus float length_unit)? (minus float length_unit)?
                     { return new Length(g, l, u); }
 
 // {length}
@@ -639,7 +900,7 @@ coord_optgroup  =   _ begin_optgroup
 
 
 
-url_pct_encoded =   escape? @$("%" hex hex)
+url_pct_encoded =   raw_escape? @$("%" hex hex)
 
 url_char        =   char / digit / [-._~:/?#[\]@!$&()*+,;=] / "'" / url_pct_encoded
                     / &{ error("illegal char in url given"); }
@@ -655,18 +916,16 @@ url_group       =   _ begin_group _
 // {<LaTeX code/text>}
 //
 // An argument is a group of its own kind: a } in its text can only end a group that began in the argument, and
-// everything that begins in the argument has to end there. Its content is added to the output while it is
-// parsed (see document), so the argument collects it.
-arg_group       =   _ begin_group
+// everything that begins in the argument has to end there.
+arg_group       =   _ arg_expand begin_group
                         s:space?
-                        & { groupStart = offset(); g.beginArgument("arg"); return true; }
-                        (p:paragraph_with_linebreak { g.emit(p); })*
+                        & { groupStart = offset(); g.enterGroup(false, "arg"); return true; }
+                        p:paragraph_with_linebreak*
+                        stray_end?
                     end_group
                     {
-                        var p = g.endArgument("arg");
-
-                        s != undefined && p.unshift(g.createText(s));
-                        return g.createFragment(p);
+                        g.exitGroup("arg");
+                        return g.createFragment(g.createText(s), p);
                     }
                   / arg_token
 
@@ -690,10 +949,8 @@ arg_token       =   _ !begin_group
 horizontal      =   l:line*
                     { return g.createFragment(l); }
 
-// restricted horizontal mode group: it can't contain vertical mode environments, which add their nodes to the output
-// with g.emit(); everything in it is returned by its rules. So unlike in arg_group, there is nothing to capture, and
-// g.enterGroup() is enough instead of g.beginArgument()
-arg_hgroup      =   _ begin_group
+// restricted horizontal mode group: it can't contain vertical mode environments
+arg_hgroup      =   _ arg_expand begin_group
                         s:space?
                         & { groupStart = offset(); g.enterGroup(false, "arg"); return true; }
                         h:horizontal
@@ -705,7 +962,7 @@ arg_hgroup      =   _ begin_group
                   / arg_token
 
 // restricted horizontal mode group without its leading spaces
-arg_hgroup_is   =   _ begin_group
+arg_hgroup_is   =   _ arg_expand begin_group
                         skip_space
                         & { groupStart = offset(); g.enterGroup(false, "arg"); return true; }
                         h:horizontal
@@ -718,13 +975,21 @@ arg_hgroup_is   =   _ begin_group
 
 
 // [<LaTeX code/text>]
-opt_group       =   _ begin_optgroup    & { g.beginArgument("opt"); return true; }
-                        (p:paragraph_with_linebreak { g.emit(p); })*
+opt_group       =   _ begin_optgroup    & { g.enterGroup(false, "opt"); return true; }
+                        p:paragraph_with_linebreak*
+                        stray_end?
                     (end_optgroup / &{ error("the ] of an optional argument is missing"); })
                     {
+                        g.exitGroup("opt");
+
                         // an empty group ([]) is [], not undefined: unlike a missing one, it is given (e.g. \item[])
-                        return g.createFragment(g.endArgument("opt")) ?? [];
+                        return g.createFragment(p) ?? [];
                     }
+
+
+// The \end of a vertical mode environment ends the paragraphs (see is_vmode_env), but here, it ends no environment
+// that began in this group or argument: Generator.end() reports the error.
+stray_end       =   skip_all_space &(raw_escape end) escape @(id:end_env { g.end(id); })
 
 
 
@@ -744,10 +1009,14 @@ real            =   escape "real" _
 
 
 
-num_value       =   "(" @num_expr ")"
-                  / integer
-                  / real
-                  / c:value                                 { return g.counter(c); }
+// a macro that is defined in the document may expand to a number, see expand
+num_value       =   expand
+                    @(
+                        "(" @num_expr ")"
+                      / integer
+                      / real
+                      / c:value                             { return g.counter(c); }
+                    )
 
 num_factor      =   s:("+"/"-") _ n:num_factor              { return s == "-" ? -n : n; }
                   / num_value
@@ -905,26 +1174,29 @@ column_spec =
     c:(_ @column)*
     { return c.flat(); }
 
+// (a macro that is defined in the document may expand to columns, see expand)
 column =
-      a:[lcr]                                   { return { type: "column", align: a }; }
-    / "p" w:length_group                        { return { type: "column", align: "p", width: w }; }
-    / "|"                                       { return { type: "rule" }; }
-    / "@" s:column_sep                          { return s; }
-    / "*" n:expr_group c:columns                { return Array.from({ length: n }, () => c).flat(); }
+    expand
+    @(
+        a:[lcr]                                 { return { type: "column", align: a }; }
+      / "p" w:length_group                      { return { type: "column", align: "p", width: w }; }
+      / "|"                                     { return { type: "rule" }; }
+      / "@" s:column_sep                        { return s; }
+      / "*" n:expr_group c:columns              { return Array.from({ length: n }, () => c).flat(); }
+    )
 
 // the {text} of an @-expression: an argument like arg_group, its output is repeated in every row of the table;
 // \extracolsep{length} at its beginning adds space between the columns that follow
 column_sep =
-    _ begin_group                             & { g.beginArgument("arg"); return true; }
+    _ begin_group                             & { g.enterGroup(false, "arg"); return true; }
         skip:extracolsep?
         s:space?
-        (p:paragraph_with_linebreak { g.emit(p); })*
+        p:paragraph_with_linebreak*
+        stray_end?
     end_group
     {
-        var p = g.endArgument("arg");
-
-        s != undefined && p.unshift(g.createText(s));
-        return { type: "sep", content: g.createFragment(p), skip: skip ?? undefined };
+        g.exitGroup("arg");
+        return { type: "sep", content: g.createFragment(g.createText(s), p), skip: skip ?? undefined };
     }
 
 extracolsep =
@@ -934,22 +1206,19 @@ extracolsep =
     { return l; }
 
 
-// The cells of a table: this is how the content of a table is parsed, from where it begins
-// (see h_environment and text) up to where it ends, or to the end of the source.
+// The cells of a table: this is how the content of a table is parsed, from where it begins (see text) up to where it
+// ends.
 //
-// A cell is not part of the paragraph that the table is in, so nothing is returned for it: like in an
-// environment, everything is added to the output that the generator collects for the current cell.
-// & and \\ (see text_item) tell the generator to go on to the next cell or row, in whatever source
-// they are parsed.
+// A cell is not part of the paragraph that the table is in: what is parsed is added to the current cell of the
+// innermost table (a table may begin in a cell). & and \\ (see text_item) tell the generator to go on to the next
+// cell or row.
 //
-// returns what follows the table in the piece of source that ended it
+// returns what ended the table: its output, and what follows it in the same rule (see h_environment)
 cells =
     t:("" { return g.beginCells(); })
-    after:(
-        (&{ return !t.ended; } c:cell_content   { if (t.ended) return c; g.emit(c); })+
-      / &{ g.endCells(t); return false; }
-    )
-    { g.endCells(t); return g.createFragment(after); }
+    after:(&{ return !t.ended; } c:cell_content { if (t.ended) return c; g.addToCell(c); })*
+    &{ g.endCells(t); return after.length > 0; }
+    { return g.createFragment(after); }
 
 // like in an argument (paragraph_with_linebreak), but a paragraph can only end in a column of paragraphs
 cell_content =
@@ -965,7 +1234,7 @@ cell_content =
 
 // \\[space] ends a row of a table
 row_end =
-    _ escape "\\" _ "*"? _
+    _ escape raw_escape _ "*"? _
     l:(begin_optgroup _ @length end_optgroup)?
     { g.endRow(l ?? undefined); return undefined; }
 
@@ -995,9 +1264,9 @@ verb            =   "verb" s:"*"? _ !char
 /* environments */
 /****************/
 
-// \begin{env} and \end{env} are parsed, and executed, independently of each other: the generator keeps track of
-// the environments that are not ended yet. So they don't have to be in the same piece of source: a macro that
-// is defined in the document may begin an environment that another one ends.
+// An environment is a group that executes the macro \<env> at its beginning and \end<env> at its end. One that is
+// defined in the document is expanded instead (see expand): to its code, and to \envbegin and \envend, which are
+// just its group.
 
 // returns the group of the environment
 begin_env "\\begin" =
@@ -1051,25 +1320,30 @@ h_environment =
     }
 
 
-// A vertical mode environment collects the paragraphs, the generator adds its output when it ends.
+// A vertical mode environment: its content is paragraphs, or the items of a list, up to its \end. If the \end is
+// missing, what follows (e.g. the } of an argument, or the end of the document) reports the environment that is
+// not ended, see Generator.exitGroup().
 //
-// The content is parsed here, as paragraphs, whatever the environment is in (e.g. an argument), as long as the
-// environment is not ended. If the source ends before, the content goes on in the source around it, and is
-// parsed as what that happens to be.
+// returns the output of the environment
 v_environment =
-    env:begin_env  !{ g.break(); }
-        macro_args                                          // parse macro args (which now become environment args)
-        ("" { g.beginEnvironment(m.endArgs().parsed, true); })  // then execute macro with args
-        (&{ return !env.ended; } p:paragraph { g.emit(p); })*
-    {
-        return undefined;
-    }
-    /
-    id:end_env
-    {
-        g.end(id);
-        return undefined;
-    }
+    begin_env  !{ g.break(); }
+    macro_args                                              // parse macro args (which now become environment args)
+    before:("" { return g.beginEnvironment(m.endArgs().parsed, true); })  // then execute macro with args
+    content:(&{ return g.inList(); } @list_items / paragraph*)
+    @(skip_all_space escape @(id:end_env { return g.end(id, before, content); }))?
+
+
+// The content of a list: vertical space, then the items. An item is an \item, which the paragraphs stop at in a list
+// (see vmode_macro), and the paragraphs after it.
+//
+// returns the items
+list_items =
+    (p:paragraph { g.beforeItems(p); })*
+    @(
+        skip_all_space escape &("item" !char) name:identifier &{ return m.beginMacro(name, "V"); } macro_call
+        content:paragraph*
+        { return g.endItem(content); }
+    )*
 
 
 
@@ -1078,12 +1352,12 @@ v_environment =
 // the comment environment is skipped like a comment (see the comment rule); it starts with the escape
 // rule rather than the literal "\\begin" so that failing it is cheap: it is tried at every whitespace
 comment_env "comment environment" =
-    escape "begin" _ "{comment}"
+    raw_escape "begin" _ "{comment}"
         (!end_comment .)*
     end_comment _
     { return undefined; }
 
-end_comment = escape "end" _ "{comment}"
+end_comment = raw_escape "end" _ "{comment}"
 
 
 
@@ -1106,15 +1380,18 @@ display_math =
 
 
 math_primitive =
-    primitive
-    / alignment_tab
-    / superscript
-    / subscript
-    / escape identifier
-    / escape [;:>!|*]                   // math spacing, \| and \* (KaTeX knows them)
-    / begin_group _ end_group
-    / begin_group math_primitive+ end_group
-    / sp / nl / linebreak / comment
+    expand
+    (
+        primitive
+      / alignment_tab
+      / superscript
+      / subscript
+      / escape identifier
+      / escape [;:>!|*]                 // math spacing, \| and \* (KaTeX knows them)
+      / begin_group _ end_group
+      / begin_group math_primitive+ end_group
+      / sp / nl / linebreak / comment
+    )
 
 
 // shortcut
@@ -1135,7 +1412,8 @@ endinput                    = "endinput" !char _   .*
 
 /* syntax tokens - TeX's first catcodes that generate no output */
 
-escape                      = "\\"                              { return undefined; }       // catcode 0
+escape                      = (&"\\" expand)? "\\"                { return undefined; }       // catcode 0 (see expand)
+raw_escape                  = "\\"                              { return undefined; }       // (without expansion)
 begin_group                 = "{"                               { return undefined; }       // catcode 1
 end_group                   = "}"                               { return undefined; }       // catcode 2
 math_shift      "math"      = "$"                               { return undefined; }       // catcode 3
@@ -1146,7 +1424,7 @@ superscript                 = "^"                               { return undefin
 subscript                   = "_"                               { return undefined; }       // catcode 8
 ignore                      = "\0"                              { return undefined; }       // catcode 9
 
-EOF             "EOF"       = !. / escape endinput
+EOF             "EOF"       = !. / raw_escape endinput
 
 
 
@@ -1182,8 +1460,8 @@ skip_space      "spaces"    = (sp
 skip_all_space  "spaces"    = (sp / nl / comment)*              { return undefined; }
 
 // blanks, ends of line and comments up to the end of the input, where they end the paragraph and are no space;
-// but only with an end of line or a comment: a blank right before the end is a space, since Generator.expand()
-// turns the trailing blanks and end of line of an expansion in horizontal mode into one blank
+// but only with an end of line or a comment: a blank right before the end is a space, since Generator.macro()
+// turns the trailing blanks and end of line of an expansion for the start rule fragment into one blank
 trailing_space              = sp* (nl / comment) skip_all_space EOF
 
 // a space token that is output, and the blanks that are skipped after it; but nothing at a paragraph break,
@@ -1193,13 +1471,15 @@ trailing_space              = sp* (nl / comment) skip_all_space EOF
 space           "spaces"    = !trailing_space
                               space_token
                               skip_space
+                              (&"\\" expand)?
                               !(
                                   par_token
                                 / linebreak_core
                                 / unskip_macro_core
                                 / alignment_tab
                                 / end_doc
-                                / escape (is_vmode / is_vmode_env)
+                                  // (an environment defined in the document: what its code begins with)
+                                / escape ("envbegin" begin_group identifier end_group escape)* (is_vmode / is_vmode_env)
                               )
                               {
                                 lastSpace = range().end;
@@ -1222,7 +1502,7 @@ break     "paragraph break" = &[ \t\n\r\u2028\u2029%\\]
 linebreak       "linebreak" = _ @linebreak_core
 linebreak_core              = escape
                               l:(
-                                  escape _ '*'? _
+                                  raw_escape _ '*'? _
                                   @(begin_optgroup _
                                         @length
                                     end_optgroup _)?
@@ -1236,10 +1516,11 @@ linebreak_core              = escape
 
 // macros that remove the space(s) before them (\put and \unskip), also across the beginning or end of a group
 // (\\ and \newline are handled by linebreak above)
-// the end of a table unskips, too: no space at the end of its last cell
+// the end of a table unskips, too: no space at the end of its last cell (\endtabular: e.g. in the code of an environment)
 unskip_macro                = _ unskip_macro_core
 unskip_macro_core           = ((begin_group / end_group) skipped*)*   // walk through any spaces and braces
-                              escape (("put" / "unskip" / "tabularnewline") !char / end &{ return g.inCell(); })
+                              raw_escape (("put" / "unskip" / "tabularnewline") !char
+                                         / (end / "endtabular" !char) &{ return g.inCell(); })
 
 
 /* syntax tokens - LaTeX */
@@ -1260,7 +1541,7 @@ quotes      "quotes"        = q:[`']                            { return g.textq
 left_br     "left bracket"  = b:"["                             { return g.character(b); }  // catcode 12
 right_br    "right bracket" = b:"]"                             { return g.character(b); }  // catcode 12
 
-utf8_char   "utf8 char"     = !(sp / nl / escape / begin_group / end_group / math_shift / alignment_tab / macro_parameter /
+utf8_char   "utf8 char"     = !(sp / nl / raw_escape / begin_group / end_group / math_shift / alignment_tab / macro_parameter /
                                 superscript / subscript / ignore / comment / begin_optgroup / end_optgroup /* primitive */)
                                u:.                              { return g.character(u); }  // catcode 12 (other)
 
@@ -1274,7 +1555,7 @@ ctrl_sym    "control symbol"= escape c:[$%#&{}_\-,/@]           { return g.contr
 
 
 // returns a unicode char/string
-symbol      "symbol macro"  = escape name:identifier &{ return g.hasSymbol(name); } _
+symbol      "symbol macro"  = escape name:identifier &{ return g.hasSymbol(name); } skipped*     // see macro_call
                             {
                                 return g.symbol(name);
                             }

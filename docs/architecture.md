@@ -19,8 +19,8 @@ Three parts translate a document:
   i.e. nodes (DOM nodes of the `HtmlGenerator`).
 - The **generator** (`src/generator/`) holds the state of the document and creates the output. The state is the
   groups and what is local to them (attributes, lengths, macro definitions), the current paragraph, the counters, the
-  output that is not complete yet, the tables that are not ended yet, and more. `Generator` is composed of mixins,
-  one for each part of the state; `HtmlGenerator` adds what depends on HTML.
+  lists and tables that are not ended yet, and more. `Generator` is composed of mixins, one for each part of the
+  state; `HtmlGenerator` adds what depends on HTML.
 - The **macros** are the methods of classes: `latex.ltx.ts`, the document classes, the packages, and the custom
   macros of the options. The `MacroManager` (`src/macro-manager.ts`) knows them, with their mode and their argument
   types.
@@ -36,15 +36,15 @@ peggy's result cache has to stay off, since it would replay results without thei
 
 ## Macros Defined in the Document
 
-A macro that is defined in the document with `\newcommand` or `\newenvironment` has <latex/> source as its body.
-The body isn't translated when the macro is defined, but every time the macro is used: the arguments are put in the
-place of the parameters, and the result, the *expansion*, is parsed. The parser that parses it is the same one, in
-a nested run with the same generator. So the expansion changes the state of the generator just like the same
-source in the place of the macro would, and it can leave things unfinished: a group, an environment or a table may
-begin in one expansion and end in another one, or in the document.
+A macro that is defined in the document with `\newcommand` or `\newenvironment` has <latex/> source as its body. Like
+<TeX/>, the parser *expands* it where it comes to it: it replaces the macro and its arguments in its input by the body,
+with the arguments in the place of the parameters, and goes on parsing there, as if this *expansion* had been in the
+source all along. So the expansion changes the state of the generator just like the same source in the place of the
+macro would. It can leave things unfinished, like a group, an environment or a table, for what follows it to finish,
+even a macro call: with `\newcommand{\strong}{\textbf}`, `\strong{text}` is `\textbf{text}`.
 
-The code is in `src/generator/expansion.ts`, the `Expansion` mixin of the generator, and in the grammar. The
-following sections use this example:
+The code is in the grammar and in `src/generator/expansion.ts`, the `Expansion` mixin of the generator. The following
+sections use this example:
 
 ```latex
 \newcommand{\greet}[2][Hello]{#1, \textbf{#2}!}
@@ -55,16 +55,12 @@ following sections use this example:
 ### Definition
 
 `\newcommand`, `\renewcommand` and `\providecommand` are macros of `latex.ltx.ts` with the argument types
-`s cs n? r? rb`: the star, the name, the number of arguments, the default of the optional first argument, and the
+`s cs n? r? r`: the star, the name, the number of arguments, the default of the optional first argument, and the
 body. The last two are *raw* arguments: the parser doesn't parse them as <latex/>, it returns their source.
 
 - `r`: the source of a group (or of a single token, like an undelimited argument in <TeX/>), without its comments.
   Braces have to be balanced; escaped ones don't count.
 - `r?`: the same for an optional argument, up to the `]` that is outside of groups.
-- `rb`: like `r`, but it returns `[source, mode, macros]` (the type `RawBody`). The mode is `"V"` if the source
-  contains a paragraph break (an empty line or `\par`) outside of groups. The macros are the names of the macros,
-  and of the environments of `\begin` and `\end`, that are used outside of groups; they decide the mode later, see
-  [below](#the-mode-of-an-expansion).
 
 The macro calls `generator.defineCommand(kind, name, nargs, default, body)`, which
 
@@ -72,8 +68,10 @@ The macro calls `generator.defineCommand(kind, name, nargs, default, body)`, whi
   and `\renewcommand` of one that doesn't exist, are errors; `\providecommand` of one that exists does nothing. The
   macros that the parser handles itself, like `\begin`, `\par` or `\verb`, cannot be redefined;
 - splits the body at its parameters `#1` to `#9` (`splitBody()`); `##` is a `#`, any other `#` is an error;
-- defines the macro, with a function in the place of a method, and its metadata: its mode, the argument type `r`
-  for each argument, or `r?` for the first one if it has a default, and `expansion: true`.
+- defines the macro (`_define()`) with its metadata: the mode H, the argument type `r` for each argument, or `r?` for
+  the first one if it has a default, and `expansion`, a function that returns the expansion for the arguments. The
+  function of the macro, in the place of a method, is only for macros written in JavaScript that use it, see
+  [below](#macros-written-in-javascript-that-use-them).
 
 `\newenvironment` and `\renewenvironment` do the same with `defineEnvironment()`. They define two macros, like
 <latex/>: `\name`, with the arguments and the code at the beginning of the environment, and `\endname` with the
@@ -90,144 +88,130 @@ ends, `exitGroup()` puts that back with `MacroManager.restore()`:
 ```
 
 
-### The Mode of an Expansion
+### Expansion
 
-<TeX/> switches between vertical and horizontal mode while it executes a macro. <latex/>.js parses an expansion
-with one start rule, so it decides the mode of the whole expansion before it parses it. A body is vertical material
-(`"V"`), a sequence of paragraphs, if outside of groups
+The rule `expand` of the grammar expands. It is zero-width, and the parser tries it before every token where <TeX/>
+would expand the next one (see the invariants below). At `\greet{world}`:
 
-- it contains a paragraph break,
-- or it uses a macro of mode V, or begins or ends an environment of mode V, like `\section` or `itemize`.
+1. `expandable()` checks quickly whether there is anything to expand: a backslash, and the name of a macro whose
+   metadata has an `expansion` (`MacroManager.isExpansion()`). It remembers the position where it found nothing,
+   as long as the input and the definitions (`MacroManager.version`) are the same, since the parser asks at the same
+   position again and again.
+2. `macro_args` parses the arguments with the argument types of the macro, as raw arguments: there is no optional
+   argument (`undefined`), and the source of the other one is `world`.
+3. `g.expansion("greet", [undefined, "world"])` takes the default for the optional argument, and puts the arguments
+   in the place of the parameters (`substitute()`): `Hello, \textbf{world}!`. This is a substitution of source text,
+   whereas <TeX/> substitutes tokens. So where an argument that begins with a letter follows a control word, a space
+   keeps them apart: `\LaTeX#1` with the argument `a` becomes `\LaTeX a`, not `\LaTeXa`.
+4. `replace()` replaces `\greet{world}` in the input by the expansion; for the same reason, it adds a space if the
+   expansion ends with a control word and a letter follows it.
 
-Otherwise, it is horizontal material (`"H"`): part of the paragraph that the macro is used in. A paragraph break
-inside a group of a horizontal body is a linebreak.
+`expand` repeats this as long as there is something to expand at the position, and then the parser goes on: it parses
+`Hello, \textbf{world}!` as if it were in the source.
 
-The paragraph break is found by the parser, when the macro is defined. Which macros are of mode V is decided by
-`_bodyMode()` when the macro is used, since the macros in the body may be defined, or redefined, after it:
+The input is a parameter of `peg$parse()`, the function that peggy generates, and `replace()` assigns the new input to
+it. The state of the parser that depends on the input has to follow, and `replace()` takes care of it: peggy's cache
+of line and column numbers (`peg$posDetailsCache`), the position where the parser failed farthest and what it expected
+there (`peg$maxFailPos`, `peg$maxFailExpected`: a syntax error is reported there, so a failure in the part that was
+replaced must not count), and the cache of `texState()` (see below). These are internals of peggy, which is why its
+version is pinned.
 
-```latex
-\newcommand{\x}{\y}
-\newcommand{\y}{text}   a \x b      % \x is horizontal: "a textb"
-\renewcommand{\y}{\par} c \x d      % now it is vertical: \x ends the paragraph, "d" begins a new one
-```
+`\begin` and `\end` of an environment that is defined in the document are replaced, too, like in <latex/>, where
+`\begin{name}` is `\begingroup\name` and `\end{name}` is `\endname\endgroup`: `\begin{note}` becomes
+`\envbegin{note}\note`, and `\end{note}` becomes `\endnote\envend{note}`. The macros `\envbegin` and `\envend` (in
+`latex.ltx.ts`) begin and end a group of the kind `env` with the name of the environment, so that a mismatched `\end`
+is an error like at an environment written in JavaScript.
 
-The mode of the macro in its metadata is a getter that calls `_bodyMode()`, so `beginMacro()` always gets the
-current one. A macro that uses itself is horizontal in its own body (`_classifying` ends the recursion). The two
-macros of an environment have one mode: vertical if the code at its beginning or at its end is.
+**Invariants.** The grammar has to expand only what <TeX/> would expand next, and expand it before it looks at it:
 
-The mode decides where the parser accepts the macro. The rule `hmode_macro` accepts macros of mode H, which are
-text; the rule `vmode_macro` accepts macros of mode V, and ends the paragraph before them.
+- What is read without expansion uses `raw_escape`, not `escape` (which expands first): the raw arguments, macro
+  names (`cs_arg`), the comment environment, `unskip_macro` (which looks past braces that are not executed yet). An
+  expansion isn't expanded in the alternatives that come before one that parses it like that.
+- A choice between text and macros begins with `expand` (`paragraph`, `text_item`, `characters`, `math_primitive`,
+  the lookahead of `space`): otherwise, the alternatives that come before the one that expands would not see the
+  expansion. Where this is tried at every character, the grammar looks for a backslash first, which doesn't need a
+  call: `(&"\\" expand)?`.
 
-
-### Use
-
-At `\greet{world}`, the parser does what it does for any macro:
-
-1. `hmode_macro` reads the name, and `m.beginMacro("greet", "H")` finds a macro of mode H with the argument types
-   `r?` and `r`.
-2. `macro_args` parses them as raw arguments: there is no optional argument (`undefined`), and the source of the
-   other one is `world`.
-3. The action of `macro_call` calls `g.macro("greet", [undefined, "world"])`. For an expansion, `macro()` doesn't
-   add the current attributes (the font, …) to the output: the nested parse created it with them already.
-
-The function of the macro then
-
-4. takes the default for the optional argument, and puts the arguments in the place of the parameters (`substitute()`):
-   `Hello, \textbf{world}!`. This is a substitution of source text, whereas <TeX/> substitutes tokens. So where an
-   argument that begins with a letter follows a control word, a space keeps them apart: `\LaTeX#1` with the
-   argument `a` becomes `\LaTeX a`, not `\LaTeXa`;
-5. calls `g.expand("greet", source, mode)` with the mode of the macro.
+**Recursion.** A recursive macro would be expanded forever. `replace()` counts the expansions in a row since the input
+after the replaced part last got shorter: at 100, it is an error, `\x: too many nested expansions (recursive macro?)`.
 
 
-### `expand()`
+### <TeX/>'s Input States
 
-`expand(name, source, mode)` parses the source with a nested run of the parser. The grammar's initializer gives the
-generator a function for that (`setParseFn()`), which calls `peg$parse` with the same options and the same
-generator, but with another start rule: `fragment_h` for horizontal material, `fragment_v` for vertical material.
+<TeX/>'s input processor is in one of three states (the TeXbook, chapter 8): N at the beginning of a line, where an end
+of line is a paragraph break and spaces are ignored; M in the middle of a line, where a space is a space token; S
+after a space or a control word, where spaces are skipped. The grammar computes the state at a position from the input
+before it (`texState()`), rather than keeping it along, so it is right however the parser backtracks.
 
-Before it parses, `expand()`
+An expansion is in the input, but <TeX/> didn't read it as characters there: it read the body when the macro was
+defined, and after the expansion, it goes on in the state it was in after the macro. So `replace()` *marks* both ends
+of an expansion: the state at its beginning is M, the state after it is the one after the macro and its arguments.
+`texState()` and `endsWithControlWord()` don't look back across a mark. With `\newcommand{\x}{X}`, `\x y` is "Xy", like
+in <TeX/>, which skips the space after the control word `\x`: without the mark, the state after the `X` would be M, and
+the space would be a space token.
 
-- stops at 100 nested expansions, since each one is a nested call of the parser, which needs stack. This ends a
-  recursive macro: `\newcommand{\x}{\x}` is an error when `\x` is used;
-- in horizontal mode, turns the blanks and the end of line at the end of the source into a single space. At the end
-  of the input, the parser would take an end of line for the end of the paragraph (see the rule `trailing_space`),
-  but in the source the macro is used in, there is more text after it;
-- pushes the number of groups (the size of the group stack) onto `_expansions`, which has an entry for each
-  expansion that is being parsed, the innermost one last. Its length is the *depth* of the expansion.
 
-The nested parse has its own state of the grammar's initializer:
+### Errors
 
-- <TeX/>'s input state (N, M, S, see the TeXbook, chapter 8), which the grammar computes from the input. An expansion
-  continues a line, so it begins in state M, whereas a file begins in state N: a space at the beginning of an
-  expansion is a space;
-- the positions it needs for the space hack (`\label` and others skip the spaces after them if a space comes before
-  them), and for the beginning of a group.
-
-It also sets the error function of the generator to its own `error()`; `expand()` puts the one of the outer parse
-back afterwards.
-
-**Errors.** An error in the expansion is a `SyntaxError` with a location in the source of the expansion, which is
-not part of the document. `expand()` catches it and reports it again with the generator's `error()`, so as an error
-of the outer parse: at the macro, right after its name, which is where the action of `macro_call` begins. The
-message gets `(in the expansion of \name)`, once for each macro, so nested expansions show their chain:
+An error in an expansion is at a position in the input, which is not the source. `inSource()` maps it to the source:
+for the errors of the generator and of the grammar (`error()`), and for peggy's own, which the rule `syntax_error`
+throws like peggy would. `replace()` logs each expansion (`expansions`), and `sourcePosition()` walks the log backwards:
+a position after an expansion moves by the difference in length, a position in an expansion is one at the macro,
+right after its name, and the message gets `(in the expansion of \name)`, once for each macro, so nested expansions
+show their chain:
 
 ```
 unknown macro: \foo (in the expansion of \x) (in the expansion of \y)
 ```
 
-Other exceptions are bugs, and `expand()` doesn't catch them.
+The macro itself may be in an expansion before: where its backslash is decides that, since its name may end where
+that expansion ends. The `\begin` and `\end` of an environment are not named in the message, only the macros that
+their code is in.
 
 
-### The Start Rules
+### Macros Written in JavaScript That Use Them
 
-`fragment_v` parses paragraphs, adds them to the output with `emit()`, and returns nothing.
+Some macros written in JavaScript use macros that may be defined in the document: `\section` uses `\thesection`,
+`\footnote` uses `\thefootnote`, `tabular` uses `\arraystretch`. They call `g.macro("thesection")`, which calls the
+function that `_define()` gave the macro. That function has to return output, not source, so it parses the expansion
+on its own (`_parse()`), with a nested run of the parser with the same generator and the start rule `fragment`; the
+grammar's initializer gives the generator a function for that (`setParseFn()`). The nested parse
 
-`fragment_h` returns the output of the expansion to `macro_call`, which returns it to wherever the macro is: in the
-text of a paragraph, of an argument, of a cell. If the macro is used in vertical mode, before its paragraph has
-begun, then
-
-- the vertical material at the beginning of the expansion, like the space of a `\vspace`, comes before the
-  paragraph: it is emitted;
-- the first output begins the paragraph, and is returned (`start`);
-- the rest is collected and returned as well.
-
-The output of the expansion is collected, rather than returned by the rules, because the expansion may begin an
-environment that it doesn't end: then the content of that environment, from where it begins, is not output of the
-expansion, but of the environment. So the rules emit what they parse, which adds it to the innermost *level* of
-output that is not complete (see [Environments](#environments)), and the expansion begins a level of its own, a
-*capture*, with `beginCapture()`. At its end, `endCapture()` returns what the capture collected; everything that
-began above it has to be ended by then. Finally, `fragment_h` puts `g.paragraph` back: in horizontal material, a
-paragraph break inside a group is a linebreak, which doesn't end the paragraph that the macro is in.
-
-Both rules end with `fragment_end`: the parser has to parse all of the source. Where it can't, e.g. at a `#`, or a
-`^` outside of math, the error is "illegal use of a macro or of a character".
+- is horizontal material: part of whatever the macro makes, so it leaves the paragraph as it is;
+- begins in state M, and its source ends with a single space instead of the blanks and end of line there were: at the
+  end of the input, the parser would take an end of line for the end of the paragraph (see the rule
+  `trailing_space`);
+- reports its errors at the macro, `(in the expansion of \name)`, and stops at 100 nested parses, since each one
+  needs stack;
+- pushes the number of groups onto `_parses`: a `]` in it is text even in an optional argument
+  (`allowsRightBracket()`), and the cells of a table that began outside of it don't go on in it (`OpenTable.depth`).
 
 
-## State Across Expansions
+### Hooks
 
-The nested parse uses the same generator, so everything that is state of the generator goes on after the expansion
-has ended, like in <TeX/>:
-
-- Declarations, like `\bfseries`: a body is not a group.
-- Groups: the group stack is shared, so `\begingroup` may be in one macro and `\endgroup` in another, and so may
-  `\bgroup` and `\egroup`. Braces have to be balanced in a body, like in <TeX/>. A macro argument is a group of its
-  own kind, though: what begins in an argument has to end there. With `\x` defined as `\begingroup`,
-  `\textbf{a\x b}` is an error at the `}`.
-- The current paragraph, `g.paragraph`: the arguments of a macro are parsed in horizontal mode, but that doesn't
-  begin the paragraph the macro is in, so `macro_args` puts it back; `fragment_h` does as well, see above.
-
-The rest of this section is about environments, optional arguments, and tables, which need more than shared state.
+`\AtBeginDocument{code}` and `\AtEndDocument{code}` take the code as a raw argument (`r`), and the generator keeps it
+(`addToHook()`). The rule `document` uses the code of `\AtBeginDocument` after `\begin{document}` and the blanks after
+it (`useHook()`): it inserts it into the input there, with the function that the grammar's initializer gave the
+generator (`setInsertFn()`). `expand` inserts the code of `\AtEndDocument` before `\end{document}`, or the rule
+`document` at the end of the input. Like in <latex/>, the code is part of the paragraph that is there, and code that is
+added to a hook after it was used runs at once: it is inserted after the macro.
 
 
-### Environments
+## Environments
 
-`\begin` and `\end` are parsed and executed independently of each other: what is between them is never known as a
-whole, since they may be in different pieces of source. Instead, the generator keeps the output that is not complete
-yet in levels (`_levels`, `src/generator/environments.ts`): the document, each vertical mode environment that has not
-ended, each item of a list, each cell of a table, and the captures of expansions and macro arguments. `emit()` adds
-nodes to the innermost level, and when an environment ends, its level becomes nodes of the level around it.
+`\begin{name}` executes the macro `\name` with its arguments, `\end{name}` the macro `\endname` if there is one. The
+environment is a group of the kind `env` (`src/generator/environments.ts`), which knows the name, for the error at a
+mismatched `\end`.
 
-So a macro may begin an environment that another macro ends:
+A horizontal mode environment, like `tabular` or `bfseries`, is part of the paragraph that it is in: the rule
+`h_environment` parses its `\begin` with the arguments, or its `\end`, and what is between them is text like any
+other.
+
+A vertical mode environment ends the paragraph. The rule `v_environment` parses the arguments, executes the macro,
+and parses the content as paragraphs up to the `\end`; then `end()` executes `\endname` and puts the output together:
+if the macro created a node that can have content (`isContainer()`), like the `<div>` of `center`, the content goes
+into the last one of them (`append()`); otherwise, it follows the nodes of the macro. Since the code of an environment
+that is defined in the document is in the input, an environment that it begins is parsed like any other:
 
 ```latex
 \newenvironment{note}{\begin{center}\itshape}{\end{center}}
@@ -237,36 +221,49 @@ So a macro may begin an environment that another macro ends:
 \end{note}
 ```
 
-`\begin{note}` executes `\note`, whose expansion begins `center`, a vertical mode environment. The rule
-`v_environment` parses paragraphs while the environment has not ended, but the source of the expansion ends first.
-So the content of `center` is parsed in the document, as the content of `note`, and emitted to the level of
-`center`. `\end{note}` executes `\endnote`, whose expansion ends `center`; then `note` itself ends. The parser only
-takes an `\end` for the end of an environment where it can end one (`endsEnvironment()`): not while the arguments of
-an environment are parsed, like those of `picture`, whose content is an argument.
+`\begin{note}` becomes `\envbegin{note}\begin{center}\itshape`, and `\end{note}` becomes `\end{center}\envend{note}`,
+so the content of `center` is "Text in the center.".
 
-Lists work the same way: `\item` ends the level of the previous item and begins a new one, so a macro may begin a
-list, and another one may end it.
+An `\end` that ends no environment where it is is an error (the rule `stray_end` in arguments, and the rule
+`document`); so is a missing one: what ends the group of the environment, like the `}` of an argument or the end of
+the document, reports it (`exitGroup()`). The parser takes an `\end` for the end of an environment only where it can
+end one (`endsEnvironment()`): not while the arguments of an environment are parsed, like those of `picture`, whose
+content is an argument.
+
+A list is a vertical mode environment whose macro calls `beginList(item, finish)`, which keeps the two functions in
+the group of the environment. Its content is items (the rule `list_items`): before the first `\item`, only vertical
+space (`beforeItems()`); then each `\item` begins an item (`item()`), whose content is paragraphs up to the next
+`\item` or the `\end`, and `endItem()` makes the node(s) of the item. An `\item` begins an item only in the group of
+the list itself: in a group in the list, it is a "lonely `\item`".
 
 
-### Optional Arguments
+## Optional Arguments
 
-A `]` ends an optional argument, but only one that it is in. In an expansion, it is text, even if the macro is used
-in an optional argument, like in <TeX/>, where the argument is read before the macro in it is expanded:
+A `]` ends an optional argument, unless it is in a group in it (`rightBracketIsText()`). That includes a `]` that a
+macro defined in the document expands to, which is a difference from <TeX/>: there, the argument is read before the
+macros in it are expanded.
 
 ```latex
 \newcommand{\rb}{]}
-\begin{itemize} \item[a\rb] b \end{itemize}     % the label is "a]"
+\begin{itemize} \item[a\rb] b \end{itemize}     % the label is "a", the item "] b"; in LaTeX, they are "a]" and "b"
 ```
 
-`allowsRightBracket()` asks `rightBracketIsText()` about the groups that began in the innermost expansion only: the
-entry of `_expansions` is the number of groups there were when it began.
 
+## Tables
 
-### Tables
+A table is part of a paragraph, but its content isn't: what follows `\begin{tabular}` goes into the cells of the table,
+`&` goes on to the next cell, and `\\` to the next row. A cell is a group (`src/generator/tables.ts`). The parser
+parses the cells with the rule `cells`, which adds what it parses to the current cell (`addToCell()`) until the table
+ends, and then returns the output of the table. The parser gets there from the rule `text`, where `cellsFollow()`
+tells whether the cells of a table follow:
 
-A table is the most involved case: it is part of a paragraph, but its content isn't. What follows `\begin{tabular}`
-goes into its cells, `&` and `\\` go on to the next cell and the next row, and each of them can be in a different
-expansion:
+- The cell of the innermost table has to be the innermost group: not, e.g., an argument in the cell.
+- The rule `cells` must not be parsing them already (`OpenTable.loop`).
+- The table has to have begun in this parse, not outside of a nested parse (`OpenTable.depth`): the output of a nested
+  parse is part of the cell, like text.
+
+Since the parser replaces a macro defined in the document by its expansion, the `&` and `\\` that it contains are
+in the input like any others, and so is a table that it begins or ends:
 
 ```latex
 \newenvironment{pairs}{\begin{tabular}{r@{ = }l}}{\end{tabular}}
@@ -278,65 +275,27 @@ expansion:
 \end{pairs}
 ```
 
-A cell is a group and a level of the output (`src/generator/tables.ts`). The parser parses the cells with the rule
-`cells`, which emits what it parses into the current cell until the table ends, and then returns what follows the
-table in that source. The parser gets there from the rule `text`, where `cellsFollow()` tells whether the cells of
-a table follow:
-
-- The cell of the innermost table has to be the innermost group: not, e.g., in an argument in the cell.
-- `OpenTable.source` is the depth of expansion of the source that the table is in, which is where it began. When an
-  expansion ends, the override of `expand()` in `Tables` lowers it to the depth of the source around it: if the
-  expansion began the table and didn't end it, the table goes on there. The cells of the table follow only in its
-  source.
-- `OpenTable.loop` is the depth at which the rule `cells` is parsing the cells already, so that it doesn't begin a
-  second time there.
-
-A macro that is expanded *in* a cell is deeper than the source of the table: its expansion is part of the cell, like
-text is. `fragment_h` captures its output in a level above the cell, and returns it to the rule `cells`, which emits
-it into the cell. If the expansion contains `&` or `\\` (like `\pair`), `_endCell()` first moves what the capture
-has collected so far into the cell: it is content of the cell that ends. Likewise, `atCellStart()` takes the levels
-above the cell into account to tell whether the cell is still empty.
-
-A macro that *begins* a table and doesn't end it, like `\pairs`, the macro of the environment `pairs`, has the
-cells of the table above its capture: the capture is always below them, even if the table begins the paragraph,
-before `fragment_h` begins the capture (it passes the number of levels from before to `beginCapture()`). The
-override of `endCapture()` in `Tables` then takes the capture from below the cells.
-
-
-## Hooks
-
-`\AtBeginDocument{code}` and `\AtEndDocument{code}` take the code as a raw argument (`r`), and the generator keeps it
-(`addToHook()`). The rule `document` calls `useHook()` at `\begin{document}` and at `\end{document}`, which expands
-each piece of code in the order it was added, as vertical material, with `\AtBeginDocument` or `\AtEndDocument` as
-the name in error messages. Code that is added to a hook after it was used runs at once, in the current mode, like
-in <latex/>.
-
 
 ## Differences from <TeX/>
 
 - Expansion substitutes source text, not tokens, and there are no category codes. Only `\newcommand`,
   `\renewcommand`, `\providecommand`, `\newenvironment` and `\renewenvironment` define macros: there is no `\def`,
-  `\let`, or `\expandafter`.
-- An expansion is parsed on its own, so the source of a macro call, or of an argument, has to be complete in it: a
-  macro at the end of a body cannot take its arguments from the text after the expansion. With
-  `\newcommand{\x}{\textbf}`, `\x{bold}` is an error: "macro \textbf: group argument expected (in the expansion of
-  \x)". What can go on after an expansion is the state: groups, environments, tables.
-- An expansion is either horizontal or vertical material as a whole. Vertical material is complete paragraphs: the
-  paragraph that the macro is used in ends before it, and text after the macro begins a new paragraph. In <TeX/>,
-  the first paragraph of the expansion would continue the paragraph before the macro, and the text after the macro
-  would continue the last paragraph of the expansion.
-- There can be at most 100 nested expansions.
+  `\let`, or `\expandafter`. The macros written in JavaScript are executed, they have no expansion.
+- A `]` that a macro expands to ends an optional argument, see [above](#optional-arguments).
+- There can be at most 100 expansions in a row, each of which the one before expanded to.
+- Each expansion copies the input that follows it: the time grows with the length of the document times the number of
+  macro calls. A document of 300 KB with 8,000 calls of macros defined in it takes seconds.
 
 
 ## Where to Find It
 
 | Where | What |
 |---|---|
-| `src/generator/expansion.ts` | `defineCommand()`, `defineEnvironment()`, `_bodyMode()`, `expand()`, the hooks, `allowsRightBracket()` |
-| `src/macro-manager.ts` | the layers of definitions, `documentDefinition()` and `restore()`, `isExpansion()`, the modes of the macros |
+| `src/parser/latex-parser.pegjs` | `expand`, `replace()` and the marks, `texState()`, the errors (`inSource()`), the start rule `fragment`, the raw arguments (`raw_arg`), `v_environment` and `list_items`, `cells` |
+| `src/generator/expansion.ts` | `defineCommand()`, `defineEnvironment()`, `expansion()`, `_parse()`, the hooks, `allowsRightBracket()` |
+| `src/macro-manager.ts` | the layers of definitions, `documentDefinition()` and `restore()`, `isExpansion()` and `expansion()`, `version` |
 | `src/generator/macro-management.ts` | `macro()`: executes a macro |
 | `src/generator/groups.ts` | the group stack, `rightBracketIsText()` |
-| `src/generator/environments.ts` | the levels of the output, `emit()`, `beginCapture()` and `endCapture()`, environments and lists |
-| `src/generator/tables.ts` | `cellsFollow()`, the overrides of `expand()` and `endCapture()`, `_endCell()` |
-| `src/parser/latex-parser.pegjs` | the start rules `fragment_h` and `fragment_v`, the raw arguments (`raw_arg`, `raw_htext`), `hmode_macro`, `vmode_macro`, `macro_call`, `v_environment`, `cells` |
-| `src/latex/latex.ltx.ts` | `\newcommand` and the others, `\AtBeginDocument`, `\AtEndDocument` |
+| `src/generator/environments.ts` | environments and lists: `end()`, `envbegin()` and `envend()`, `beginList()`, `item()` |
+| `src/generator/tables.ts` | the cells of tables: `addToCell()`, `cellsFollow()` |
+| `src/latex/latex.ltx.ts` | `\newcommand` and the others, `\envbegin` and `\envend`, `\AtBeginDocument`, `\AtEndDocument` |

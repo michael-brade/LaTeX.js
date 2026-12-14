@@ -36,9 +36,6 @@ export type MandatoryArgType =
     | "cs"   // A macro name, with or without {}: {\macro} or \macro
     | "reg"  // A register (see Register): a counter as \value{counter}, or a length \name
     | "r"    // Raw argument: the unparsed source of a {} group without comments, or of a single token
-    | "rb"   // Raw body (see RawBody): [source, mode, macros], the source like "r", its mode: "V" (vertical
-             // material) if it contains a paragraph break outside of groups, "H" otherwise, and the macros it uses
-             // outside of groups
     | "l"    // Length dimension expression wrapped in {}
     | "cl"   // Coordinate system layout or TeX length specification
     | "n"    // Numerical value expression evaluating to an integer
@@ -55,14 +52,10 @@ export type MandatoryArgType =
 export type Register = { counter: string } | { length: string }
 
 /**
- * the parsed argument of type "rb", the body of a macro defined in the document:
- *  - source: the source without comments
- *  - mode: "V" (vertical material) if it contains a paragraph break outside of groups, "H" otherwise
- *  - macros: the macros it uses outside of groups, before that paragraph break; for \begin{name} and \end{name},
- *    this is the name of the environment. Whether one of them is a vertical mode macro is only known when the body
- *    is used: macros can be redefined
+ * The expansion of a macro that is defined in the document (\newcommand etc.): LaTeX source, made from the arguments,
+ * which are source text as well ("r" and "r?"; undefined if an optional one is not given).
  */
-export type RawBody = [source: string, mode: "H" | "V", macros: string[]]
+export type ExpansionFn = (...args: (string | undefined)[]) => string
 
 
 export const OPT_ARGS = [
@@ -92,10 +85,10 @@ export interface MacroMeta
     args?: MacroArgs;
 
     /**
-     * The macro is defined in the document with LaTeX source as its body (\newcommand etc.): its output
-     * comes from the parser. Its mode is determined when the macro is used.
+     * The macro is defined in the document with LaTeX source as its body (\newcommand etc.): the parser replaces it
+     * by this expansion (so its mode doesn't matter), and its output comes from the parser.
      */
-    expansion?: boolean;
+    expansion?: ExpansionFn;
 }
 
 

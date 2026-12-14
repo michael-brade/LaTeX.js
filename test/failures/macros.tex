@@ -121,6 +121,52 @@ line 2 (column 8): unknown macro: \y (in the expansion of \x)
 .
 
 
+an error after expansions is reported at its position in the source
+.
+\newcommand\x{abc}
+\x{} and \x \y
+.
+line 2 (column 14): unknown macro: \y
+.
+
+
+an error in an expansion, after other expansions in it
+.
+\newcommand\x{a}
+\newcommand\z{\x\x\y}
+Text \z.
+.
+line 3 (column 8): unknown macro: \y (in the expansion of \z)
+.
+
+
+an error in the code of an environment defined in the document
+.
+\newenvironment{note}{}{\y}
+Text \begin{note}x\end{note}
+.
+line 2 (column 20): unknown macro: \y (in the expansion of \endnote)
+.
+
+
+\end of an environment defined in the document that was not begun
+.
+\newenvironment{note}{}{}
+Text \end{note} more.
+.
+line 2 (column 7): \begin{document} ended by \end{note}
+.
+
+
+an environment defined in the document whose code begins an environment that is not ended
+.
+\newenvironment{note}{\begin{center}}{\end{center}}
+\begin{note} x \end{quote}
+.
+line 2 (column 17): \begin{center} ended by \end{quote}
+.
+
+
 recursive macro
 .
 \newcommand\x{\x}
