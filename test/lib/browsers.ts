@@ -21,7 +21,7 @@ let cPage: Page,
     fPage: Page;
 
 let server: http.Server;
-let port: number;
+let origin: string;
 
 // map for html pages to serve
 const htmlRegistry = new Map<string, string>();
@@ -36,15 +36,17 @@ export default async function setup(project: TestProject): Promise<() => Promise
 {
     server = http.createServer(handle);
 
+    // 127.0.0.1, not localhost: listen() takes the first address of localhost, usually ::1, but fetch() in the workers
+    // only gets ::1 if the system has an IPv6 address other than ::1 (AI_ADDRCONFIG), which the CI container hasn't
     await new Promise<void>((resolve, reject) => {
         server.once("error", reject);
-        server.listen({ host: "localhost", port: 0, exclusive: true }, () => {
+        server.listen({ host: "127.0.0.1", port: 0, exclusive: true }, () => {
             resolve();
         });
     });
 
-    port = (server.address() as AddressInfo).port;
-    project.provide('browsers', `http://localhost:${port}`);
+    origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    project.provide('browsers', origin);
 
     return closeBrowsers;
 }
@@ -266,7 +268,7 @@ async function screenshotOf(html: string, filename: string): Promise<void>
     htmlRegistry.set(filename, html);
 
     const screenshotPage = async (page: Page) => {
-        await page.goto(`http://localhost:${port}/?testId=${encodeURIComponent(filename)}`, { waitUntil: 'load' });
+        await page.goto(`${origin}/?testId=${encodeURIComponent(filename)}`, { waitUntil: 'load' });
         await page.addStyleTag({ content: ".body { border: .4px solid; height: max-content; }" });
 
         // wait for fonts to be loaded
