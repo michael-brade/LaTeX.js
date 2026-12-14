@@ -1,7 +1,7 @@
 import { type Constructor } from "../util/mixin.ts"
 
 import type { Alignment, AttributesAPI } from "./attributes.ts"
-import type { EnvironmentsAPI, Level } from "./environments.ts"
+import { type EnvironmentsAPI, nodes } from "./environments.ts"
 import type { ExpansionAPI } from "./expansion.ts"
 import type { StackItem } from "./groups.ts"
 import type { Paragraph, ParagraphsAPI } from "./paragraphs.ts"
@@ -108,22 +108,18 @@ export interface OpenTable
     /** the environment of the table, for error messages; undefined if it was not begun by an environment */
     env?: string
 
-    /** the current row and cell; the cell is a group, and a level of the output */
+    /** the current row and cell; the cell is a group */
     row: Row
     cell: Cell
     group: StackItem
-    level: Level
 
     /** the paragraph that the table is in, as it was when the table began: the cells may change the current one */
     paragraph: Paragraph
 
-    /**
-     * the source that the table is in, as a depth of expansion: where it began, and once that source ends, the
-     * source around it (see cellsFollow())
-     */
-    source: number
-    /** the parser is parsing the cells of the table (rule cells) in the source at this depth of expansion */
-    loop?: number
+    /** the parse that the table began in: the number of nested parses that were running, see Expansion._parse() */
+    depth: number
+    /** the parser is parsing the cells of the table (rule cells) */
+    loop: boolean
 
     ended: boolean
 }
@@ -184,14 +180,13 @@ export function Tables<TBase extends Constructor<
     /**
      * This mixin is part of the generator and handles tables (tabular): their rows and cells.
      *
-     * Like the items of a list, the cells are not known as a whole: the table begins, & ends a cell and begins
-     * the next one, \\ ends a row, and the table ends - each of them possibly in a different macro. So a cell is
-     * a group (declarations in it are local to it) and a level of the output (see Environments): what the parser
-     * creates in a cell is added to it with emit(). When the table ends, it is a Table, for the concrete
-     * generator to create its output from.
+     * The table begins, & ends a cell and begins the next one, \\ ends a row, and the table ends: these are macros
+     * and characters like any other, so a cell is not known as a whole. A cell is a group (declarations in it are
+     * local to it), and what the parser creates in it is added to it with addToCell(). When the table ends, it is a
+     * Table, for the concrete generator to create its output from.
      *
-     * A table is not a vertical mode environment, though: it is part of a paragraph. So the parser has to
-     * parse its content in a way that adds it to the cells, see cellsFollow().
+     * A table is not a vertical mode environment, though: it is part of a paragraph. So the parser has to parse its
+     * content in a way that adds it to the cells, see cellsFollow().
      */
     abstract class TablesMixin extends Base
     {
@@ -233,7 +228,8 @@ export function Tables<TBase extends Constructor<
             this._tables.push({
                 table, env, row, ...this._openCell(table, row, env),
                 paragraph: this.paragraph,
-                source: this._expansions.length,
+                depth: this._parses.length,
+                loop: false,
                 ended: false
             })
         }
@@ -322,7 +318,7 @@ export function Tables<TBase extends Constructor<
             table.cell.multicolumn = true
 
             // the content has its attributes already
-            this.emit(content)
+            this.addToCell(content)
         }
 
 
@@ -334,10 +330,13 @@ export function Tables<TBase extends Constructor<
         // &: end the current cell of the innermost table, and begin the next one
         nextCell(): void
         {
-            if (this._tables.length === 0)
+            const table = this._tables.at(-1)
+
+            if (!table)
                 this.error("misplaced alignment tab character &: there is no table here")
 
-            this._beginCell(this._tables.at(-1)!, this._endCell("&"))
+            this._endCell("&")
+            this._beginCell(table)
         }
 
         /**
@@ -352,24 +351,35 @@ export function Tables<TBase extends Constructor<
             if (!table)
                 this.error("there is no table here to end the row of")
 
-            const at = this._endCell("\\\\")
+            this._endCell("\\\\")
 
             table.row.space = space
             table.table.rows.push(table.row)
 
-            this._beginRow(table, at)
+            this._beginRow(table)
+        }
+
+        // add output to the current cell of the innermost table
+        addToCell(content: unknown): void
+        {
+            const table = this._tables.at(-1)
+
+            if (!table)
+                this.error("there is no table here to add content to")
+
+            table.cell.content.push(...nodes(content))
         }
 
 
-        _beginRow(table: OpenTable, at?: number): void
+        _beginRow(table: OpenTable): void
         {
             table.row = { rules: [], cells: [] }
-            this._beginCell(table, at)
+            this._beginCell(table)
         }
 
-        _beginCell(table: OpenTable, at?: number): void
+        _beginCell(table: OpenTable): void
         {
-            Object.assign(table, this._openCell(table.table, table.row, table.env, at))
+            Object.assign(table, this._openCell(table.table, table.row, table.env))
         }
 
         // the column that the current cell of the table is in, counted from 0
@@ -379,12 +389,11 @@ export function Tables<TBase extends Constructor<
         }
 
         /**
-         * Begin the next cell of a row of a table: a group, and a level of the output.
+         * Begin the next cell of a row of a table: a group.
          *
          * @param env the environment of the table
-         * @param at which level of the output the cell is (default: the innermost)
          */
-        _openCell(table: Table, row: Row, env: string | undefined, at: number = this._levels.length): Pick<OpenTable, "cell" | "group" | "level">
+        _openCell(table: Table, row: Row, env: string | undefined): Pick<OpenTable, "cell" | "group">
         {
             const column = row.cells.reduce((n, cell) => n + cell.span, 0)
 
@@ -396,61 +405,24 @@ export function Tables<TBase extends Constructor<
             const group = this._stack.top
             group.env = env
 
-            const level: Level = { kind: "cell", nodes: [] }
-            this._levels.splice(at, 0, level)
-
-            const cell: Cell = { column: table.columns[column], span: 1, multicolumn: false, content: level.nodes, align: null }
+            const cell: Cell = { column: table.columns[column], span: 1, multicolumn: false, content: [], align: null }
             row.cells.push(cell)
 
-            return { cell, group, level }
+            return { cell, group }
         }
 
         /**
          * End the current cell of the innermost table, which has to be the innermost group.
          *
          * @param by what ends the cell, for the error message
-         * @returns which level of the output the cell was
          */
-        _endCell(by: string): number
+        _endCell(by: string): void
         {
             const table = this._tables.at(-1)!
 
             const align = this.alignment()
             this.exitGroup("cell", by)                  // reports the group that is in the way
             table.cell.align = align
-
-            // The levels above the cell are those of macros defined in the document that are being expanded
-            // in the cell (see the fragment_h rule): their output so far is content of the cell.
-            const at = this._levels.lastIndexOf(table.level)
-
-            for (const capture of this._levels.slice(at + 1))
-                table.level.nodes.push(...capture.nodes.splice(0))
-
-            this._levels.splice(at, 1)
-            return at
-        }
-
-        // A macro may begin a table without ending it: then the source around the macro is the one the table is in.
-        override expand(name: string, source: string, mode: "H" | "V"): unknown
-        {
-            try {
-                return super.expand(name, source, mode)
-            } finally {
-                for (const table of this._tables)
-                    table.source = Math.min(table.source, this._expansions.length)
-            }
-        }
-
-        // A macro may begin a table without ending it: then the cells that were begun since are levels above
-        // the output of its expansion.
-        override endCapture(): unknown[]
-        {
-            const at = this._levels.findLastIndex(level => level.kind !== "cell")
-
-            if (at < this._levels.length - 1 && this._levels[at].kind === "capture")
-                return this._levels.splice(at, 1)[0].nodes
-
-            return super.endCapture()
         }
 
 
@@ -469,10 +441,7 @@ export function Tables<TBase extends Constructor<
         atCellStart(): boolean
         {
             const table = this._tables.at(-1)
-
-            // the levels above the cell are those of macros that are being expanded in it, see _endCell()
-            return !!table && this._stack.top === table.group
-                && this._levels.slice(this._levels.lastIndexOf(table.level)).every(level => level.nodes.length === 0)
+            return !!table && this._stack.top === table.group && table.cell.content.length === 0
         }
 
         // is the current cell one of a column of paragraphs?
@@ -484,37 +453,31 @@ export function Tables<TBase extends Constructor<
         /**
          * Do the cells of a table follow here, for the parser to parse them (rule cells)?
          *
-         * In a cell, text is not part of the paragraph the table is in, it has to be added to the cell. That is
-         * the case where a table began, and from then on, up to its end:
-         *  - in the same source, where the parser already does so if this is asked there again;
-         *  - if the source ends before, in the source around it - a macro, or the code of an environment, that
-         *    was defined in the document may begin a table without ending it.
+         * In a cell, text is not part of the paragraph the table is in, it has to be added to the cell. That is the
+         * case where a table began, and from then on, up to its end, unless the parser does so already. A macro, or
+         * the code of an environment, that was defined in the document may begin a table without ending it: the
+         * parser goes on with the source after it like with the expansion.
          *
-         * But not in a macro that is expanded in a cell: it is part of the cell like text is, and so is its
-         * output. It may still contain & and \\, see _endCell().
-         *
-         * The expansions form a stack: one that is expanded in a cell is above the source that the table is in.
+         * But not in a nested parse (see Expansion._parse()) in a cell: its output is part of the cell like text is.
          */
         cellsFollow(): boolean
         {
             const table = this._tables.at(-1)
-            const depth = this._expansions.length
-
-            return !!table && this._stack.top === table.group && table.loop !== depth && table.source === depth
+            return !!table && this._stack.top === table.group && !table.loop && table.depth === this._parses.length
         }
 
         // the parser begins to parse the cells of the innermost table; returns the table
         beginCells(): OpenTable
         {
             const table = this._tables.at(-1)!
-            table.loop = this._expansions.length
+            table.loop = true
             return table
         }
 
-        // the parser is done with the cells of the table in this source
+        // the parser is done with the cells of the table: the table ended, or what follows is no content of a cell
         endCells(table: OpenTable): void
         {
-            table.loop = undefined
+            table.loop = false
         }
     }
 

@@ -239,7 +239,7 @@ After.
 </div>
 .
 
-a paragraph break outside of groups makes a macro vertical material
+a paragraph break in a macro ends the paragraph it is in, also in a group (TeX skips the blanks after \one and \three)
 .
 \newcommand\one{first\par second}
 \newcommand\two{{one
@@ -251,17 +251,14 @@ ends the line}
 A \one B \two{} C \three D
 .
 <div class="body">
-<p>A</p>
-<p>ﬁrst</p>
-<p>second</p>
-<p>B one<br>line​ and more​ C</p>
-<p>a control space​ </p>
-<p>ends the line</p>
-<p>D</p>
+<p>A ﬁrst</p>
+<p>secondB one</p>
+<p>line​ and more​ C a control space​ </p>
+<p>ends the lineD</p>
 </div>
 .
 
-an empty line in an argument that a macro outputs is a linebreak, also before a macro without output
+an empty line in an argument of a macro is a paragraph break where the expansion puts it, also before a macro without output
 .
 \newcommand{\x}[1]{#1}
 \noindent A \x{one
@@ -269,7 +266,8 @@ an empty line in an argument that a macro outputs is a linebreak, also before a 
 \empty line} B
 .
 <div class="body">
-<p class="noindent">A one<br>line B</p>
+<p class="noindent">A one</p>
+<p>line B</p>
 </div>
 .
 

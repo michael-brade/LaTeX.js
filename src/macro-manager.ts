@@ -2,7 +2,7 @@ import Stack from './util/stack.ts';
 
 import type { Generator } from "./generator/generator.ts";
 import type { PackageOpts } from './options.ts';
-import type { ArgType, MacroArgs, MacroFn, MacroMeta, MacroMode, MacroPackageClass } from "./macros.ts";
+import type { ArgType, ExpansionFn, MacroArgs, MacroFn, MacroMeta, MacroMode, MacroPackageClass } from "./macros.ts";
 import { OPT_ARGS, macroMeta } from "./macros.ts";
 
 import builtin from "./latex/index.ts";
@@ -252,6 +252,12 @@ export class MacroManager
     isExpansion(name: string): boolean
     {
         return !!this.#macroMeta(name)?.expansion
+    }
+
+    // the expansion of a macro that is defined with LaTeX source as its body
+    expansion(name: string): ExpansionFn | undefined
+    {
+        return this.#macroMeta(name)?.expansion
     }
 
 

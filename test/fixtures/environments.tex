@@ -500,8 +500,7 @@ an environment with arguments that is a list
 <div class="body">
 <p><span class="bf">Steps:</span></p>
 <ol class="list">
-<li><span class="itemlabel"><span class="hbox llap"><span id="item-1">1.</span></span></span><p>one</p>
-<p><span class="bf">Details:</span></p>
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-1">1.</span></span></span><p>one <span class="bf">Details:</span></p>
 <ol class="list">
 <li><span class="itemlabel"><span class="hbox llap"><span id="item-2">(a)</span></span></span><p>nested</p>
 </li>
@@ -520,7 +519,7 @@ a horizontal mode environment with arguments
 a \begin{hl}{Note} text \end{hl} b \begin{hl}[?]{What} x\end{hl}
 .
 <div class="body">
-<p>a <span class="bf">Note!</span> <span class="it">​ </span><span class="it">text </span><span class="it"> (end)</span>​ b <span class="bf">What?</span> <span class="it">​ </span><span class="it">x</span><span class="it"> (end)</span></p>
+<p>a <span class="bf">Note!</span> <span class="it">​ </span><span class="it">text  (end)</span> b <span class="bf">What?</span> <span class="it">​ </span><span class="it">x (end)</span></p>
 </div>
 .
 
@@ -710,7 +709,7 @@ Indented.
 .
 
 
-a list in a paragraph, i.e. in a box or a macro, does not change the indentation of the paragraph
+a list in a paragraph, i.e. in a box, does not change the indentation of the paragraph; in a macro, it ends the paragraph
 .
 \newcommand{\centered}{{\begin{center}centered\end{center}}}
 
@@ -729,9 +728,10 @@ Indented.
 .
 <div class="body">
 <p>Indented.</p>
-<p-latex role="paragraph">Indented: <div class="list center">
+<p>Indented: </p>
+<div class="list center">
 <p>centered</p>
-</div></p-latex>
+</div>
 <p-latex role="paragraph">Indented: <span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
 <p>centered</p>
 </div></span-latex></span-latex></p-latex>

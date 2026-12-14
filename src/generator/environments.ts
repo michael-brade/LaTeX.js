@@ -14,27 +14,17 @@ import type { MacroManagementAPI } from "./macro-management.ts"
  */
 export type ItemFn = (label: unknown) => (content: unknown[]) => unknown
 
-/**
- * A level of the output: the nodes that were created so far for something that is not complete yet
- *  - "root":    the document
- *  - "env":     a vertical mode environment
- *  - "item":    an item of a list environment
- *  - "capture": something that needs its output as a value, like a macro argument
- *  - "cell":    a cell of a table (see Tables)
- */
-export interface Level {
-    kind: "root" | "env" | "item" | "capture" | "cell"
-    nodes: unknown[]
+/** a list that is not ended yet, see beginList() */
+export interface List {
+    /** makes the items */
+    item: ItemFn
+    /** creates the node(s) of the list from its items when it ends */
+    finish: (items: unknown[]) => unknown[]
 
-    /** env: the output of the environment's macro */
-    before?: unknown[]
-    /** env: the environment is a list, this makes its items */
-    list?: ItemFn
-    /** env: creates the node(s) of the list from its items when it ends */
-    finishList?: (items: unknown[]) => unknown[]
-
-    /** item: creates the item from its content */
-    finish?: (content: unknown[]) => unknown
+    /** vertical space before the first item: it comes before the list, which in LaTeX is the same */
+    before: unknown[]
+    /** creates the current item from its content */
+    current?: (content: unknown[]) => unknown
 }
 
 
@@ -45,36 +35,36 @@ declare module "./groups.ts" {
         env?: string
         // the macro of the environment was executed: its arguments are parsed
         begun?: boolean
-        // the environment was ended
-        ended?: boolean
-        // the output of the environment, if it is a vertical mode environment
-        level?: Level
+        // it is a vertical mode environment
+        vertical?: boolean
+        // the environment is a list: how it makes its items (the list of Lengths is something else)
+        items?: List
     }
+}
+
+
+// the nodes in content, which may be nested arrays, without the missing ones
+export function nodes(content: unknown): unknown[]
+{
+    return [content].flat(Infinity).filter(node => node != undefined)
 }
 
 
 export function Environments<TBase extends Constructor<GroupsAPI & MacroManagementAPI>>(Base: TBase)
 {
     /**
-     * This mixin is part of the generator and handles the structure of the output: LaTeX environments,
-     * and the items of lists.
+     * This mixin is part of the generator and handles LaTeX environments, and the items of lists.
      *
-     * An environment is a group that executes the macro \<env> at its beginning and \end<env> at its end.
-     * \begin and \end are executed independently of each other, and what is in between is not known as a
-     * whole: a macro may begin an environment that another macro ends. So the output of everything that can
-     * contain environments is collected here, in levels: what the parser creates is added to the innermost
-     * level, emit(), and when an environment ends, its level becomes a node of the level around it.
+     * An environment is a group that executes the macro \<env> at its beginning and \end<env> at its end. The parser
+     * parses the content of a vertical mode environment, and its \end, and the generator puts its output together,
+     * see end().
      */
     abstract class EnvironmentsMixin extends Base
     {
-        // the levels of output that are not complete yet, innermost last; the first one is the document
-        _levels: Level[] = []
-
-
+        // required, @see MacroManagementMixin.reset() explanation
         override reset(): void
         {
             super.reset()
-            this._levels = [{ kind: "root", nodes: [] }]
         }
 
 
@@ -88,93 +78,6 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
 
         // is the node vertical space between paragraphs (\vspace etc. in vertical mode)?
         abstract isVSpace(node: unknown): boolean
-
-
-        //// output
-
-        // add nodes to the output: to the content of what is innermost and not complete yet
-        emit(...nodes: unknown[]): void
-        {
-            // a list is innermost only before its first item, where only vertical space is allowed
-            const list = this._levels.at(-1)!.list
-
-            for (const node of nodes.flat(Infinity)) {
-                if (node == undefined)
-                    continue
-
-                // LaTeX: "Something's wrong--perhaps a missing \item"
-                if (list && !this.isVSpace(node))
-                    this.error("missing \\item: the content of a list has to be in its items")
-
-                // the content of a list is its items: vertical space before the first one comes before the list,
-                // which in LaTeX is the same
-                this._levels.findLast(level => !level.list)!.nodes.push(node)
-            }
-        }
-
-        // the number of levels of the output, see beginCapture()
-        get outputLevels(): number
-        {
-            return this._levels.length
-        }
-
-        /**
-         * Collect the output from here on, to get it as a value with endCapture().
-         *
-         * @param at collect it below the levels that were added since outputLevels was `at`: the cells of a table
-         *      that began since (see the fragment_h rule)
-         */
-        beginCapture(at: number = this._levels.length): void
-        {
-            this._levels.splice(at, 0, { kind: "capture", nodes: [] })
-        }
-
-        // returns the output since beginCapture(); all environments have to be ended
-        endCapture(): unknown[]
-        {
-            return this._endLevel("capture").nodes
-        }
-
-        // remove the innermost level, which has to be of the given kind
-        _endLevel(kind: Level["kind"]): Level
-        {
-            const level = this._levels.at(-1)!
-
-            if (level.kind !== kind) {
-                // usually the groups, which have to be nested as well, report this first
-                const env = this._levels.findLast(l => l.kind === "env")
-                const name = [...this._stack].find(group => group.level === env)?.env
-
-                this.error(name ? `\\begin{${name}} is not ended here` : "wrong nesting of environments")
-            }
-
-            return this._levels.pop()!
-        }
-
-
-        /**
-         * The group of a macro argument: {} ("arg") or [] ("opt"). Its output is collected and returned
-         * by endArgument(); everything that begins in the argument has to end there.
-         */
-        beginArgument(kind: "arg" | "opt"): void
-        {
-            this.enterGroup(false, kind)
-            this.beginCapture()
-        }
-
-        endArgument(kind: "arg" | "opt"): unknown[]
-        {
-            this.exitGroup(kind)
-            return this.endCapture()
-        }
-
-
-        // the end of the document environment: returns the output
-        endDocument(): unknown[]
-        {
-            this.exitGroup("document")
-            return this._endLevel("root").nodes
-        }
 
 
         //// environments
@@ -208,9 +111,8 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
          * Execute the macro of the environment that was begun, with its arguments.
          *
          * @param args the parsed arguments
-         * @param vertical is it a vertical mode environment? Then it gets a level of output, and the output
-         *      of the macro is kept until the environment ends
-         * @returns the output of the macro of a horizontal mode environment, otherwise []
+         * @param vertical is it a vertical mode environment? Then the parser parses its content, see end()
+         * @returns the output of the macro
          */
         beginEnvironment(args: unknown[], vertical: boolean): unknown[]
         {
@@ -218,17 +120,9 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
             const name = group.env!.replace(/\*$/, "")
 
             group.begun = true
+            group.vertical = vertical
 
-            if (!vertical)
-                return this.macro(name, args, false)
-
-            // first the level, then the macro: it may begin further environments, or a list
-            const level: Level = { kind: "env", nodes: [] }
-            group.level = level
-            this._levels.push(level)
-
-            level.before = this.macro(name, args, false)
-            return []
+            return this.macro(name, args, false)
         }
 
         /**
@@ -248,16 +142,19 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
         /**
          * \end{id}: end the environment.
          *
-         * Like in LaTeX, first the macro \end<id> is executed, which may end environments that the macro
-         * \<id> began; only then the environment that is innermost has to be the one to end.
+         * Like in LaTeX, first the macro \end<id> is executed, which may end what the macro \<id> began (like a
+         * table); only then the environment that is innermost has to be the one to end.
          *
-         * A vertical mode environment is added to the output: if its macro created a node that can have
-         * content, its content is added to the last one of those, otherwise it follows the nodes of the macro.
+         * The output of a vertical mode environment is put together here, in its group: if its macro created a node
+         * that can have content, its content is added to the last one of those, otherwise it follows the nodes of the
+         * macro. A list makes its node(s) from its items.
          *
          * @param id the name of the environment, with its star
-         * @returns the output of the macro \end<id> of a horizontal mode environment
+         * @param before the output of the macro \<id> of a vertical mode environment
+         * @param content the content of a vertical mode environment: its paragraphs, or the items of a list
+         * @returns the output of the environment: of a horizontal mode environment, only the one of \end<id>
          */
-        end(id: string): unknown[]
+        end(id: string, before: unknown[] = [], content: unknown[] = []): unknown[]
         {
             const name = id.replace(/\*$/, "")
             const after = this.hasMacro("end" + name) ? this.macro("end" + name, [], false) : []
@@ -271,36 +168,50 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
             if (group.env !== id)
                 this.error(`\\begin{${group.env}} ended by ${by}`)
 
-            // the output is completed in the group of the environment, e.g. with its alignment
-            let nodes = after
+            let output = after
 
-            if (group.level) {
-                // the last item of a list
-                if (this._levels.at(-1)!.kind === "item" && this._levels.at(-2) === group.level)
-                    this._endItem()
-
-                const level = this._endLevel("env")
-                const before = level.finishList ? level.finishList(level.nodes) : level.before ?? []
+            if (group.items) {
+                output = [ ...before, ...group.items.before, ...group.items.finish(nodes(content)), ...after ]
+            } else if (group.vertical) {
+                const inner = nodes(content)
                 const container = before.at(-1)
 
-                if (level.finishList || level.nodes.length === 0) {
-                    nodes = [ ...before, ...after ]
+                if (inner.length === 0) {
+                    output = [ ...before, ...after ]
                 } else if (container != undefined && this.isContainer(container)) {
-                    this.append(container, level.nodes)
-                    nodes = [ ...before, ...after ]
+                    this.append(container, inner)
+                    output = [ ...before, ...after ]
                 } else {
-                    nodes = [ ...before, ...level.nodes, ...after ]
+                    output = [ ...before, ...inner, ...after ]
                 }
             }
 
             this.exitGroup("env", by)
-            group.ended = true
+            return output
+        }
 
-            if (!group.level)
-                return nodes
 
-            this.emit(nodes)
-            return []
+        /**
+         * \begin{name} of an environment that is defined in the document: the parser replaces it by
+         * \envbegin{name}\name (see expand in the grammar), so this only begins the group of the environment.
+         */
+        envbegin(name: string): void
+        {
+            this.enterGroup(true, "env")
+            this._stack.top.env = name
+            this._stack.top.begun = true
+        }
+
+        // \end{name} of an environment that is defined in the document, which the parser replaces by \endname\envend{name}
+        envend(name: string): void
+        {
+            const group = this._stack.top
+            const by = `\\end{${name}}`
+
+            if (group.kind === "env" && group.env !== name)
+                this.error(`\\begin{${group.env}} ended by ${by}`)
+
+            this.exitGroup("env", by)
         }
 
 
@@ -310,44 +221,65 @@ export function Environments<TBase extends Constructor<GroupsAPI & MacroManageme
          * The environment that is beginning is a list. To be called by the macro of the environment.
          *
          * @param item called at every \item to make the item, see ItemFn
-         * @param list called with all the items when the list ends, returns the node(s) of the list
+         * @param finish called with all the items when the list ends, returns the node(s) of the list
          */
-        beginList(item: ItemFn, list: (items: unknown[]) => unknown[]): void
+        beginList(item: ItemFn, finish: (items: unknown[]) => unknown[]): void
         {
-            const level = this._levels.at(-1)!
+            const group = this._stack.top
 
-            if (level.kind !== "env" || level.before)
+            if (group.kind !== "env" || !group.vertical)
                 this.error("a list has to be a vertical mode environment")
 
-            level.list = item
-            level.finishList = list
+            group.items = { item, finish, before: [] }
+        }
+
+        // is the innermost group a list? Then an \item begins its next item.
+        inList(): boolean
+        {
+            return !!this._stack.top.items
         }
 
         /**
-         * \item[label]: end the current item of the innermost list, and begin a new one
+         * \item[label]: begin the next item of the list; the parser parses its content and ends it with endItem().
          *
          * @param label the label as the parser returns it, see ItemFn
          */
         item(label: unknown): void
         {
-            if (this._levels.at(-1)!.kind === "item")
-                this._endItem()
-
-            const list = this._levels.at(-1)!
+            const list = this._stack.top.items
 
             // LaTeX: "Lonely \item--perhaps a missing list environment"
-            if (!list.list)
+            if (!list)
                 this.error("lonely \\item: it has to be in a list, and not in another environment in the list")
 
-            this._levels.push({ kind: "item", nodes: [], finish: list.list(label) })
+            list.current = list.item(label)
         }
 
-        _endItem(): void
+        // the current item of the list ends: returns its node(s)
+        endItem(content: unknown[]): unknown
         {
-            const item = this._endLevel("item")
-            const nodes = [ item.finish!(item.nodes) ].flat(Infinity).filter(node => node != undefined)
+            // (if the content did not end a group it began, what follows reports that)
+            const list = this._stack.top.items
+            const current = list?.current
 
-            this._levels.at(-1)!.nodes.push(...nodes)
+            if (list)
+                list.current = undefined
+
+            return current?.(nodes(content))
+        }
+
+        /**
+         * Output of the list before its first item: only vertical space is allowed there.
+         * LaTeX: "Something's wrong--perhaps a missing \item"
+         */
+        beforeItems(output: unknown): void
+        {
+            for (const node of nodes(output)) {
+                if (!this.isVSpace(node))
+                    this.error("missing \\item: the content of a list has to be in its items")
+
+                this._stack.top.items?.before.push(node)
+            }
         }
     }
 

@@ -101,7 +101,7 @@ But this one \noindent is.
 .
 
 
-\noindent does not apply to the paragraphs in a box or macro in the paragraph, nor the other way round
+\noindent does not apply to the paragraphs in a box in the paragraph, nor the other way round; the paragraphs of a macro are those of its expansion
 .
 \newcommand{\pars}{Indented.
 
@@ -123,8 +123,10 @@ Indented: \inner
 <p-latex role="paragraph">Indented: <span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
 <p class="noindent">Not indented.</p>
 </div></span-latex></span-latex></p-latex>
-<p-latex role="paragraph" class="noindent">Not indented: <p>Indented.</p><p class="noindent">Not indented.</p></p-latex>
-<p-latex role="paragraph">Indented: <p>Indented.</p><p class="noindent">Not indented.</p></p-latex>
+<p class="noindent">Not indented: Indented.</p>
+<p class="noindent">Not indented.</p>
+<p>Indented: Indented.</p>
+<p class="noindent">Not indented.</p>
 </div>
 .
 
