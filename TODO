@@ -50,3 +50,9 @@ new_symbol =
     / escape d:$(char !char / !char .)  &{ return g.hasDiacritic(d); } _
 
 // merge diacritic and symbol?
+
+
+- \item in a group or in another environment in a list is an error ("lonely \item"), e.g.
+  \begin{itemize}{\small \item a}\end{itemize}: the parser parses the items of a list as its content (see
+  docs/limitations.md). LaTeX allows it, and so did LaTeX.js while it had output levels; allowing it again needs
+  something like them, at least for the items.
