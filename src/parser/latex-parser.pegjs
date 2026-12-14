@@ -20,8 +20,8 @@
     const source = input;
 
     // the expansions so far, in order: the part [start, end) of the input was replaced by `length` characters, the
-    // expansion of `name` (e.g. "\\foo"); an error in them is reported at the position `at` of the input before (see
-    // sourcePosition())
+    // expansion of `name` (e.g. "\\foo"); an error in them is reported at the position `at` of the input before, as
+    // one in the expansion of `name` if there is one (see sourcePosition())
     const expansions = [];
 
     // a recursive macro: the number of expansions in a row since the input after an expansion last got shorter
@@ -68,8 +68,9 @@
     }
 
     // Replace the part [start, end) of the input, which is at the position of the parser or after it, by the expansion
-    // `text` of the macro `name`. Errors in the expansion are reported at the position `at`. Returns true.
-    function replace(start, end, text, name, at)
+    // `text` of the macro `name`. Errors in the expansion are reported at the position `at`, as errors in the expansion of
+    // `name` if `named` (the \begin and \end of an environment are not: only what their code expands to). Returns true.
+    function replace(start, end, text, name, at, named = true)
     {
         const rest = input.length - end;
 
@@ -100,7 +101,7 @@
             marks.push([start, "M"]);
         marks.push([start + text.length, state], ...after);
 
-        expansions.push({ start, end, length: text.length, at, name });
+        expansions.push({ start, end, length: text.length, at, name: named ? name : undefined });
         input = input.slice(0, start) + text + input.slice(end);
 
         // what the parser knows about the input after start is obsolete
@@ -143,7 +144,7 @@
             } else if (pos >= start) {
                 after = at - start;
                 pos = start;
-                if (!names.includes(name))
+                if (name !== undefined && !names.includes(name))
                     names.push(name);
             }
         }
@@ -628,13 +629,13 @@ expand =
                 begin begin_group id:identifier end_group
                 &{
                     return m.isExpansion(id)
-                        && replace(p - 1, offset(), "\\envbegin{" + id + "}\\" + id, "\\begin{" + id + "}", p);
+                        && replace(p - 1, offset(), "\\envbegin{" + id + "}\\" + id, "\\begin{" + id + "}", p, false);
                 }
               / end begin_group id:identifier end_group
                 &{
                     return m.isExpansion(id)
                         && replace(p - 1, offset(), (m.isExpansion("end" + id) ? "\\end" + id : "") + "\\envend{" + id + "}",
-                                   "\\end{" + id + "}", p);
+                                   "\\end{" + id + "}", p, false);
                 }
                 // a macro, with its arguments: an error in its expansion is reported after its name, like one of a
                 // macro written in JavaScript (see macro_call)

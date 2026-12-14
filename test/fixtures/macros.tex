@@ -362,3 +362,54 @@ Section \thesection.
 <p>•&nbsp;second item</p>
 </div>
 .
+
+
+a macro may expand to a macro that takes its arguments from what follows, like in TeX
+.
+\newcommand\strong{\textbf}
+\newcommand\twice[2]{#1{#2}#1{#2}}
+a \strong{bold} b \twice\emph{x} c
+.
+<div class="body">
+<p>a <span class="bf">bold</span> b <span class="it">x</span><span class="it">x</span> c</p>
+</div>
+.
+
+
+a macro without braces as an argument: its expansion is the argument
+.
+\newcommand\x{bold}
+\newcommand\y[1]{#1!}
+a \textbf\x{} b \textbf\y{c} d
+.
+<div class="body">
+<p>a <span class="bf">bold</span>​ b <span class="bf">c!</span> d</p>
+</div>
+.
+
+
+macros in numbers and lengths
+.
+\newcommand\len{2cm}
+\newcommand\num{3}
+\setcounter{section}{\num}\setlength{\parindent}{\len}
+a\hspace{\len}b \arabic{section}
+.
+<div class="body">
+<p style="--parindent: 75.591px;">a<span style="margin-right:75.591px"></span>b 3</p>
+</div>
+.
+
+
+\unskip and the space hack in macros
+.
+\newcommand\cut{\unskip}
+\newcommand\lbl[1]{\label{#1}}
+\section{A}
+a \cut b, text \lbl{x} more, \ref{x}
+.
+<div class="body">
+<h2 id="sec-1">1 A</h2>
+<p>ab, text more, <a href="#sec-1">1</a></p>
+</div>
+.

@@ -773,3 +773,16 @@ a paragraph with a list in a box, between the paragraphs of a quotation
 </div>
 </div>
 .
+
+
+an environment that a macro begins, in a box
+.
+\newcommand\beginc{\begin{center}}
+\parbox{3cm}{\beginc x\end{center}}
+.
+<div class="body">
+<p-latex role="paragraph"><span-latex class="parbox p-c p-cc" style="width:113.386px;"><span-latex><div class="list center">
+<p>x</p>
+</div></span-latex></span-latex></p-latex>
+</div>
+.
