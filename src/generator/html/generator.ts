@@ -1,6 +1,7 @@
 import { Generator, Elements, isListElementKind, isElementKind, type ElementKind } from '../generator.ts'
-import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, appendChildren,
+import { HtmlElements, HtmlFactories, BlockContainers, isBlockLevel, containsBlock, createTag, appendChildren,
          type HtmlElementFactory } from './elements.ts'
+
 import { createTable } from './table.ts'
 import type { Table } from '../tables.ts'
 
@@ -101,7 +102,7 @@ export class HtmlGenerator extends Generator<Node>
 
         /// head
 
-        const charset = document.createElement("meta");
+        const charset = createTag("meta");
         charset.setAttribute("charset", "UTF-8");
         doc.head.appendChild(charset);
 
@@ -112,7 +113,7 @@ export class HtmlGenerator extends Generator<Node>
         }
 
         if (baseURL) {
-            const base = document.createElement("base"); // TODO: is the base element still needed??
+            const base = createTag("base"); // TODO: is the base element still needed??
             base.href = baseURL; // TODO: not in svgdom
             doc.head.appendChild(base);
 
@@ -138,7 +139,7 @@ export class HtmlGenerator extends Generator<Node>
         const el = document.createDocumentFragment();
 
         const createStyleSheet = (url: string) => {
-            const link = document.createElement("link");
+            const link = createTag("link");
             link.type = "text/css";
             link.rel = "stylesheet";
             link.href = url;
@@ -146,7 +147,7 @@ export class HtmlGenerator extends Generator<Node>
         };
 
         const createScript = (url: string) => {
-            const script = document.createElement("script");
+            const script = createTag("script");
             script.src = url;
             return script;
         };
@@ -571,36 +572,28 @@ export class HtmlGenerator extends Generator<Node>
 
     override createVSpaceSkip(skip: "smallskip"|"medskip"|"bigskip"): HTMLElement
     {
-        const span = document.createElement("span");
-        span.setAttribute("class", (this.inVmode() ? "vspace " : "vspace-inline ") + skip);
+        const span = createTag("span", (this.inVmode() ? "vspace " : "vspace-inline ") + skip);
         this.useLengths(span, [ skip + "amount" ]);
         return span;
     }
 
     override createVSpace(length: Length): HTMLElement
     {
-        const span = document.createElement("span");
-        span.setAttribute("class", this.inVmode() ? "vspace" : "vspace-inline");
-        span.setAttribute("style", "margin-bottom:" + length.value);
-        return span;
+        return createTag("span", this.inVmode() ? "vspace" : "vspace-inline", "margin-bottom:" + length.value);
     }
 
 
     // create a linebreak with a given vspace between the lines
     override createBreakSpace(length: Length): Node
     {
-        const span = document.createElement("span");
-        span.setAttribute("class", "breakspace");
-        span.setAttribute("style", "margin-bottom:" + length.value);
+        const span = createTag("span", "breakspace", "margin-bottom:" + length.value);
         // we need to add the current font in case it uses a relative length (e.g. em)
         return this.addAttributes(span);
     }
 
     override createHSpace(length: Length): HTMLElement
     {
-        const span = document.createElement("span");
-        span.setAttribute("style", "margin-right:" + length.value);
-        return span;
+        return createTag("span", "", "margin-right:" + length.value);
     }
 
     // return HTMLElement instead?
