@@ -1655,7 +1655,10 @@ export class LaTeX
 
     // \message{text}: write the text to the console
     @Macro("HV") @Args("g")
-    message(m: DocumentFragment)            { console.log(m.textContent); }
+    message(m: DocumentFragment)
+    {
+        console.log(m.textContent);
+    }
 
 
 
@@ -1735,10 +1738,16 @@ export class LaTeX
     // code to parse at \begin{document} and \end{document}
     // (once the hook is used, the code runs at once)
     @Macro("HV") @Args("r")
-    AtBeginDocument(code: string)           { return this.g.addToHook("begindocument", code, this.g.inVmode() ? "V" : "H"); }
+    AtBeginDocument(code: string)
+    {
+        return this.g.addToHook("begindocument", code, this.g.inVmode() ? "V" : "H");
+    }
 
     @Macro("HV") @Args("r")
-    AtEndDocument(code: string)             { return this.g.addToHook("enddocument", code, this.g.inVmode() ? "V" : "H"); }
+    AtEndDocument(code: string)
+    {
+        return this.g.addToHook("enddocument", code, this.g.inVmode() ? "V" : "H");
+    }
 
 
     @Macro("P")
