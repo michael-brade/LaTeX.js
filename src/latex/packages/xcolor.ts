@@ -61,12 +61,41 @@ const baseColors: Record<string, RGB> = {
     violet:    [.5, 0, .5]
 };
 
+const clamp = (c: number) => Math.min(Math.max(c, 0), 1);
+
 function hsbToRgb(h: number, s: number, b: number): RGB
 {
     const i = Math.floor(h * 6) % 6, f = h * 6 - Math.floor(h * 6);
     const p = b * (1 - s), q = b * (1 - f * s), t = b * (1 - (1 - f) * s);
     return ([[b, t, p], [q, b, p], [p, b, t], [p, q, b], [t, p, b], [b, p, q]] as RGB[])[i];
 }
+
+// the color of a spec in a model other than named, or undefined if the model is not supported or the spec doesn't fit
+// it; the conversions are the ones of xcolor.pdf, section 6.3
+function specToRgb(model: string, spec: ColorSpec): RGB | undefined
+{
+    const v = Array.isArray(spec) ? spec : [];
+    let rgb: readonly number[] | undefined;
+
+    switch (model) {
+        case "rgb":  rgb = v.length === 3 ? v : undefined; break;
+        case "RGB":  rgb = v.length === 3 ? v.map(c => c / 255) : undefined; break;
+        case "gray": rgb = v.length === 1 ? [ v[0], v[0], v[0] ] : undefined; break;
+        case "Gray": rgb = v.length === 1 ? [ v[0] / 15, v[0] / 15, v[0] / 15 ] : undefined; break;
+        case "cmy":  rgb = v.length === 3 ? v.map(c => 1 - c) : undefined; break;
+        case "cmyk": rgb = v.length === 4 ? v.slice(0, 3).map(c => 1 - Math.min(1, c + v[3])) : undefined; break;
+        case "hsb":  rgb = v.length === 3 ? hsbToRgb(v[0], v[1], v[2]) : undefined; break;
+        case "HSB":  rgb = v.length === 3 ? hsbToRgb(v[0] / 240, v[1] / 240, v[2] / 240) : undefined; break;
+        case "HTML": {
+            const hex = String(spec).padStart(6, "0");
+            rgb = /^[0-9a-f]{6}$/i.test(hex) ? [ 0, 2, 4 ].map(i => parseInt(hex.substring(i, i + 2), 16) / 255) : undefined;
+            break;
+        }
+    }
+
+    return rgb && [ clamp(rgb[0]), clamp(rgb[1]), clamp(rgb[2]) ];
+}
+
 
 export class XColor
 {
@@ -160,29 +189,6 @@ export class XColor
         this.colors.set(name, color);
     }
 
-    // the RGB of a color in one model, or undefined if unknown
-    private specToRgb(model: string, spec: any): RGB | undefined
-    {
-        const v: number[] = Array.isArray(spec) ? spec.map(Number) : [];
-        switch (model) {
-            case "rgb":  return v.length === 3 ? [ v[0], v[1], v[2] ] : undefined;
-            case "RGB":  return v.length === 3 ? [ v[0] / 255, v[1] / 255, v[2] / 255 ] : undefined;
-            case "gray": return v.length === 1 ? [ v[0], v[0], v[0] ] : undefined;
-            case "Gray": return v.length === 1 ? [ v[0] / 15, v[0] / 15, v[0] / 15 ] : undefined;
-            case "cmy":  return v.length === 3 ? [ 1 - v[0], 1 - v[1], 1 - v[2] ] : undefined;
-            case "cmyk": return v.length === 4 ? [ (1 - v[0]) * (1 - v[3]), (1 - v[1]) * (1 - v[3]), (1 - v[2]) * (1 - v[3]) ] : undefined;
-            case "hsb":  return v.length === 3 ? hsbToRgb(v[0], v[1], v[2]) : undefined;
-            case "HSB":  return v.length === 3 ? hsbToRgb(v[0] / 240, v[1] / 240, v[2] / 240) : undefined;
-            case "HTML": {
-                const hex = String(Array.isArray(spec) ? spec[0] : spec).padStart(6, "0");
-                return /^[0-9a-f]{6}$/i.test(hex)
-                    ? [ 0, 2, 4 ].map(i => parseInt(hex.substring(i, i + 2), 16) / 255) as RGB
-                    : undefined;
-            }
-            case "named": return this.nameToRgb(String(Array.isArray(spec) ? spec[0] : spec));
-            default: return undefined;
-        }
-    }
 
     private nameToRgb(name: string): RGB | undefined
     {
