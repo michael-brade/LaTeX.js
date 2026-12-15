@@ -96,6 +96,17 @@ function specToRgb(model: string, spec: ColorSpec): RGB | undefined
     return rgb && [ clamp(rgb[0]), clamp(rgb[1]), clamp(rgb[2]) ];
 }
 
+// p of the color a and 1 - p of b
+function mix(a: RGB, b: RGB, p: number): RGB
+{
+    return [ p * a[0] + (1 - p) * b[0], p * a[1] + (1 - p) * b[1], p * a[2] + (1 - p) * b[2] ];
+}
+
+function isExpression(arg: unknown): arg is ColorExpression
+{
+    return typeof (arg as ColorExpression | undefined)?.source === "string";
+}
+
 
 export class XColor
 {
@@ -190,47 +201,81 @@ export class XColor
     }
 
 
-    private nameToRgb(name: string): RGB | undefined
+    // determining colors
+
+    // the color of a spec in one model, or undefined if the model is not supported or the spec doesn't fit it; a spec
+    // of the named model is the name of another color, of which only the other models count, so that colors cannot
+    // refer to each other in a loop
+    #specToRgb(model: string, spec: ColorSpec, named: boolean = true): RGB | undefined
     {
-        const data = this.colors.get(name);
-        if (data)
-            for (const model of Object.keys(data)) {
-                const rgb = this.specToRgb(model, data[model]);
-                if (rgb) return rgb;
-            }
-        return baseColors[name];
+        if (model !== "named")
+            return specToRgb(model, spec);
+
+        return named && typeof spec === "string" ? this.#nameToRgb(spec, false) : undefined;
     }
 
-    // the RGB of a color expression like red, -red, red!30, red!30!blue!50!green, or undefined
-    private exprToRgb(expr: string): RGB | undefined
+    // the color of the given name in the first of its models that is supported, or undefined if there is none;
+    // "." is the current color
+    #nameToRgb(name: string, named: boolean = true): RGB | undefined
     {
-        const m = /^(-*)([^!]+)((?:![^!]+)*?)(?:!!.*)?$/.exec(expr.trim());
-        if (!m) return undefined;
-        let rgb = this.nameToRgb(m[2]);
-        const parts = m[3].split("!").slice(1);
-        for (let i = 0; rgb && i < parts.length; i += 2) {
-            const pct = Math.min(Math.max(Number(parts[i]), 0), 100) / 100;
-            const other = i + 1 < parts.length ? this.nameToRgb(parts[i + 1]) : baseColors.white;
-            if (Number.isNaN(pct) || !other) return undefined;
-            rgb = rgb.map((c, k) => pct * c + (1 - pct) * other[k]) as RGB;
+        if (name === ".")
+            return this.g._activeAttributeValue("color") ?? baseColors.black;
+
+        for (const [ model, spec ] of Object.entries(this.colors.get(name) ?? {})) {
+            const rgb = this.#specToRgb(model, spec, named);
+            if (rgb)
+                return rgb;
         }
-        // an odd number of minus signs gives the complement
-        if (rgb && m[1].length % 2) rgb = rgb.map(c => 1 - c) as RGB;
-        return rgb;
+
+        return undefined;
     }
 
-    // the CSS of a color given as an expression, or as a model list and a spec list
-    private css(args: any[]): string | undefined
+    // the color of an expression, or undefined if it is not supported or one of its colors is not defined
+    #exprToRgb(expr: ColorExpression): RGB | undefined
     {
-        let rgb: RGB | undefined;
-        if (typeof args[0] === "string")
-            rgb = this.exprToRgb(args[0]);
-        else if (!args[0] && args[1]?.length === 1 && typeof args[1][0] === "string")
-            rgb = this.exprToRgb(args[1][0]);        // a plain name is also a spec list
-        else if (args[0] && args[1])
-            (args[0] as ColorModels | undefined)?.models.find((model, i) => rgb = this.specToRgb(model, args[1][i]));
-        return rgb && "rgb(" + rgb.map(c => Math.round(Math.min(Math.max(c, 0), 1) * 255)).join(", ") + ")";
+        if (expr.name === undefined)
+            return undefined;
+
+        let rgb = this.#nameToRgb(expr.name);
+
+        for (const { pct, name } of expr.mix ?? []) {
+            const other = this.#nameToRgb(name);
+            if (!rgb || !other)
+                return undefined;
+
+            rgb = mix(rgb, other, clamp(pct / 100));
+        }
+
+        return rgb && expr.complement ? [ 1 - rgb[0], 1 - rgb[1], 1 - rgb[2] ] : rgb;
     }
+
+    // The colors given by the arguments of a color macro before its text: an expression for each color, or a model
+    // list and a spec list for each color, of which the first model that is supported counts. A color that is not
+    // defined or not supported is reported on the console and undefined.
+    private colorsOf(args: unknown[]): (RGB | undefined)[]
+    {
+        if (isExpression(args[0]))
+            return (args as ColorExpression[]).map(expr => {
+                const rgb = this.#exprToRgb(expr);
+                if (!rgb)
+                    console.warn(`warning: color '${expr.source}' ${expr.name === undefined ? "not supported" : "undefined"}`);
+                return rgb;
+            });
+
+        const [ models, ...specs ] = args as [ ColorModels, ...ColorSpec[][] ];
+
+        return specs.map(spec => {
+            for (let i = 0; i < models.models.length; i++) {
+                const rgb = this.#specToRgb(models.models[i], spec[i]);
+                if (rgb)
+                    return rgb;
+            }
+
+            console.warn(`warning: color [${models.models.join("/")}]{${spec.join("/")}} not supported`);
+            return undefined;
+        });
+    }
+
 
     // using colors
 
