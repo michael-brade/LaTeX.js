@@ -180,7 +180,7 @@ export class XColor
     // \definecolor[type]{name}{model-list}{color spec list}
     @Macro('HV')
     @Args('i?', 'k', 'c-ml', 'c-spl')
-    public definecolor(type: string | undefined, name: string, models: ColorModels, colorspec: any[]): void
+    public definecolor(type: string | undefined, name: string, models: ColorModels, colorspec: ColorSpec[]): void
     {
         if (type !== undefined && type !== "named" && type !== "ps")
             this.g.error("unknown color type");

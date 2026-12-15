@@ -29,7 +29,7 @@ export type MandatoryArgType =
     | "csv"  // Comma-separated values list wrapped in {}
     | "kv"   // Key-value assignment list wrapped in {}
     | "u"    // Standard URL string conforming to RFC3986
-    | "c"    // Color specification (name, float value, or float triplet)
+    | "c"    // Color expression like -red!30!blue, parsed (see ColorExpression in xcolor.ts)
     | "c-ml" // Color_modellist_group
     | "c-ssp"// Color_set spec_group
     | "c-spl"// Color_spec list_group
