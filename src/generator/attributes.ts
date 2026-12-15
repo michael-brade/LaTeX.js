@@ -1,10 +1,12 @@
 import { type Constructor } from "../util/mixin.ts"
 
 import type { GroupsAPI, StackItem } from "./groups.ts"
+import type { RGB } from "../types.ts"
 
 
 /**
- * Inline (font) attributes of a group; in HTML, those become CSS classes
+ * Inline attributes of a group: the font and the color of the text; in HTML, the font becomes CSS classes, and the
+ * color a style
  */
 export interface TextAttributes
 {
@@ -13,6 +15,7 @@ export interface TextAttributes
     fontShape?: string
     fontSize?: string
     textDecoration?: string
+    color?: RGB
 }
 
 /**
@@ -33,7 +36,7 @@ declare module "./groups.ts" {
 export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
 {
     /**
-     * This mixin is part of the generator and handles the text attributes (font, alignment) of the
+     * This mixin is part of the generator and handles the text attributes (font, color, alignment) of the
      * current group.
      */
     abstract class AttributesMixin extends Base
@@ -137,9 +140,24 @@ export function Attributes<TBase extends Constructor<GroupsAPI>>(Base: TBase)
             return this._stack.top.attrs.textDecoration;
         }
 
+
+        /// color
+
+        // the color of the text (\color)
+        setColor(color: RGB): void
+        {
+            this._stack.top.attrs.color = color;
+        }
+
+        color(): RGB | undefined
+        {
+            return this._stack.top.attrs.color;
+        }
+
+
         // get the currently active value for a specific attribute, also taking into account inheritance
         // from parent groups; returns undefined if the attribute was never set
-        _activeAttributeValue(attr: keyof TextAttributes): string | undefined
+        _activeAttributeValue<K extends keyof TextAttributes>(attr: K): TextAttributes[K]
         {
             // the stack iterates from top to bottom: the first value found is the active one
             for (const level of this._stack)
