@@ -1,30 +1,20 @@
-import { Elements, type Generator } from '../../generator/generator.ts';
+import type { Generator } from '../../generator/generator.ts';
 import { Macro, Args } from '../../macros.ts';
 import type { PackageOpts } from "../../options.ts";
+import type { RGB } from "../../types.ts";
 
 
-// color data structure:
+// the specification of a color in one model: its components, e.g. [1, 0, 0] in rgb; a value of the HTML model, e.g.
+// "FF0000"; or a name in the named model
+export type ColorSpec = number[] | string;
 
-// color-name: {
-//     rgb: { r: , g: , b: },
-//     hsb: { },
-//     cmyk: {},
-//     gray:
-// }
-
-export interface ColorData
-{
-    rgb?: { r: number; g: number; b: number };
-    hsb?: Record<string, any>;
-    cmyk?: Record<string, any>;
-    gray?: number;
-    [key: string]: any;
-}
+// a color: its specification in each model it was defined in, e.g. { rgb: [1, 0, 0], HTML: "FF0000" }
+export type ColorData = Record<string, ColorSpec>;
 
 export interface SpecItem
 {
     name: string;
-    speclist: any[];
+    speclist: ColorSpec[];
 }
 
 export interface ColorModels
@@ -33,9 +23,22 @@ export interface ColorModels
     core?: any;
 }
 
-type RGB = [ number, number, number ];
+/**
+ * A parsed color expression (xcolor, 2.3.2): a name, the colors it is mixed with in turn, and whether it is the
+ * complement (an odd number of minus signs). E.g. -red!30!blue!50: red, mixed 30% with blue, the result mixed 50% with
+ * white, and of that the complement. An extended expression, a color series or a function is not supported: it only
+ * has the source.
+ */
+export interface ColorExpression
+{
+    source: string;                             // the expression as written
+    name?: string;                              // "." is the current color
+    mix?: { pct: number; name: string }[];
+    complement?: boolean;
+}
 
-// the base colors of xcolor (xcolor.pdf, table 4)
+
+// the base colors of xcolor (xcolor.pdf, section 4.1)
 const baseColors: Record<string, RGB> = {
     red:       [1, 0, 0],
     green:     [0, 1, 0],
@@ -70,28 +73,10 @@ export class XColor
     public g: Generator;
     private options?: PackageOpts
 
-    // Instance color database
-    public colors: Map<string, ColorData> = new Map([
-        ["red", {}],
-        ["green", {}],
-        ["blue", {}],
-        ["cyan", {}],
-        ["magenta", {}],
-        ["yellow", {}],
-        ["black", {}],
-        ["gray", {}],
-        ["white", {}],
-        ["darkgray", {}],
-        ["lightgray", {}],
-        ["brown", {}],
-        ["lime", {}],
-        ["olive", {}],
-        ["orange", {}],
-        ["pink", {}],
-        ["purple", {}],
-        ["teal", {}],
-        ["violet", {}]
-    ]);
+    // the defined colors
+    public colors = new Map<string, ColorData>(
+        Object.entries(baseColors).map(([ name, rgb ]) => [ name, { rgb: [ ...rgb ] } ])
+    );
 
     // CTOR
     constructor(generator: Generator, options?: PackageOpts)
