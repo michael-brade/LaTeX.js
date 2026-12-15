@@ -89,7 +89,10 @@ of running it headless.
   `test/lib/fixture-tests.ts` runs: it translates the fixture and compares the HTML, or the error,
 - `test/cli.test.ts` runs `bin/latex.js`,
 - `test/api.test.ts` runs the examples in `test/api/`: the Node examples with `node`, the browser example in Chrome,
-  and it takes [screenshots](#screenshots) of the web component examples.
+  and it takes [screenshots](#screenshots) of the web component examples,
+- `test/input.test.ts` compares `EditableString`, which holds the input of the parser, with a string: random changes
+  and reads, and reading on and back like the parser. It isn't part of the library, so this test imports it from
+  `src/parser/input.ts`, and needs no build.
 
 ### Fixtures
 
