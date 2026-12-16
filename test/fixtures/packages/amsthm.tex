@@ -1,0 +1,77 @@
+theorem styles
+.
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{theorem}{Theorem}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\begin{document}
+\begin{theorem}[Note]
+The body is in italics.
+\end{theorem}
+\begin{definition}[Note]
+The body is upright.
+\end{definition}
+\begin{remark}
+The head is in italics, the number is upright.
+\end{remark}
+\end{document}
+.
+<div class="body">
+<div class="theorem" id="theorem-1"><p><span class="bf">Theorem 1 <span class="md">(Note)</span>.</span> <span class="it">The body is in italics.</span></p>
+</div>
+<div class="theorem" id="definition-2"><p><span class="bf">Deﬁnition 2 <span class="md">(Note)</span>.</span> The body is upright.</p>
+</div>
+<div class="theorem" id="remark-3"><p><span class="it">Remark <span class="up">1</span>.</span> The head is in italics, the number is upright.</p>
+</div>
+</div>
+.
+
+
+unnumbered theorems
+.
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem*{theorem}{Theorem}
+\begin{document}
+\begin{theorem}[Note]
+Text.
+\end{theorem}
+\end{document}
+.
+<div class="body">
+<div class="theorem"><p><span class="bf">Theorem <span class="md">(Note)</span>.</span> <span class="it">Text.</span></p>
+</div>
+</div>
+.
+
+
+proofs
+.
+\documentclass{article}
+\usepackage{amsthm}
+\renewcommand{\qedsymbol}{QED}
+\begin{document}
+\begin{proof}
+The symbol is at the end.
+\end{proof}
+\begin{proof}[Proof of the lemma]
+\begin{enumerate}
+\item the first case,
+\item the second case.\qedhere
+\end{enumerate}
+\end{proof}
+\end{document}
+.
+<div class="body">
+<div class="proof"><p><span class="it">Proof.</span> The symbol is at the end.<span class="qed">QED</span></p>
+</div>
+<div class="proof"><div><span class="it">Proof of the lemma.</span> </div>
+<ol class="list"><li><span class="itemlabel"><span class="hbox llap"><span id="item-1">1.</span></span></span><p>the ﬁrst case,</p>
+</li><li><span class="itemlabel"><span class="hbox llap"><span id="item-2">2.</span></span></span><p>the second case.<span class="qed">QED</span></p>
+</li></ol>
+</div>
+</div>
+.

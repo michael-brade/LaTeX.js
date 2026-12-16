@@ -215,3 +215,7 @@ would define are unknown. <latex/>.js cannot load the original <latex/> package 
 in JavaScript, see [Extending](extending.md#document-classes-and-packages).
 
 Math is typeset by [KaTeX](https://katex.org/).
+
+Theorems are defined with `\newtheorem`, which is part of the core; the package `amsthm` adds the theorem styles of
+`\theoremstyle` (`plain`, `definition`, `remark`), `\newtheorem*` for theorems without a number, and the `proof`
+environment with `\qed`, `\qedhere` and `\qedsymbol`.
