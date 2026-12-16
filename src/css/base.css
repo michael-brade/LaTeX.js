@@ -539,7 +539,11 @@ h1, h2, h3, h4 {
     text-indent: 0;
 }
 
-/* a minipage holds paragraphs */
+/* a minipage holds paragraphs, which are not indented: \parindent is 0 in it */
+.minipage {
+    --parindent: 0pt;
+}
+
 .minipage > div {
     flex: auto;
     min-width: 0;
