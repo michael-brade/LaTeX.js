@@ -1,4 +1,4 @@
-import type { Cell, Column, ColumnSkip, Rule, Separator, Table } from '../tables.ts';
+import type { Cell, Column, ColumnSkip, Row, Rule, Separator, Table } from '../tables.ts';
 import { createTag, appendChildren } from './elements.ts';
 
 
@@ -15,6 +15,9 @@ import { createTag, appendChildren } from './elements.ts';
  * The other vertical rules are borders of the cells next to them, so they have the height of the row. A rule belongs
  * to the cell left of it, the rules at the beginning of a row to the first cell, like in LaTeX: see columns() in
  * tables.ts. A \multicolumn cell spans the cols of its columns, and its own rules are its borders.
+ *
+ * A \multirow cell has a rowspan, and the cells it takes are left out, as are the parts of the rules that would cross
+ * it. Only empty cells can be taken: LaTeX puts the text over whatever there is, a browser cannot.
  *
  * The horizontal rules (\hline, \cline) are rows of their own, hidden from assistive technology.
  *
@@ -155,13 +158,40 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
     const tbody = createTag("tbody");
     el.append(tbody);
 
+    const spans = rowSpans(table.rows);
+
+    // the \multirow cells that take cols of the current row: each gets higher with every row of the HTML table, also
+    // with those of the rules
+    let open: { el: HTMLElement, from: number, to: number, rows: number }[] = [];
+
+    const addRow = (tr: HTMLElement) => {
+        tbody.append(tr);
+
+        for (const { el } of open)
+            el.setAttribute("rowspan", String(Number(el.getAttribute("rowspan") ?? 1) + 1));
+
+        return tr;
+    };
+
+    // add a cell to a row that spans the cols from...to, without those that a \multirow cell takes
+    const addCell = (tr: HTMLElement, from: number, to: number, create: (span: number) => HTMLElement) => {
+        for (const taken of open.filter(o => o.to > from && o.from < to).sort((a, b) => a.from - b.from)) {
+            if (taken.from > from)
+                tr.append(create(taken.from - from));
+
+            from = taken.to;
+        }
+
+        if (to > from)
+            tr.append(create(to - from));
+    };
+
 
     // a row of horizontal rules: \hline, or consecutive \clines in the order of their columns
     const ruleRow = (kind: "hline" | "cline") => {
         const tr = createTag("tr", kind);
         tr.setAttribute("aria-hidden", "true");
-        tbody.append(tr);
-        return tr;
+        return addRow(tr);
     };
 
     const horizontalRules = (rules: Rule[]) => {
@@ -170,7 +200,7 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
 
         for (const rule of rules) {
             if (rule === "hline") {
-                ruleRow("hline").append(td("", "", n));
+                addCell(ruleRow("hline"), 0, n, span => td("", "", span));
                 clines = undefined;
                 continue;
             }
@@ -183,10 +213,8 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
                 clineEnd = 0;
             }
 
-            if (from > clineEnd)
-                clines.append(td("", "", from - clineEnd));
-
-            clines.append(td("rule", "", to - from));
+            addCell(clines, clineEnd, from, span => td("", "", span));
+            addCell(clines, from, to, span => td("rule", "", span));
             clineEnd = to;
         }
     };
@@ -195,18 +223,34 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
     for (const row of table.rows) {
         horizontalRules(row.rules);
 
-        const tr = createTag("tr", "", row.space ? `--rowsep:${row.space.value}` : "");
+        const tr = addRow(createTag("tr", "", row.space ? `--rowsep:${row.space.value}` : ""));
+        const begun: typeof open = [];
         let i = 0;                  // the column
         let filled = 0;             // the col after the last cell
 
-        for (const cell of row.cells) {
-            const last = i + cell.span - 1;
+        for (const own of row.cells) {
+            const last = i + own.span - 1;
 
-            if (!cell.multicolumn) {
-                for (const col of cols[i])
-                    tr.append(colCell(col, cell));
+            // a \multirow whose rows are above its own is in the first of them
+            const span = spans.begin.get(own);
+            const cell = span?.cell ?? own;
+            const begin = (el: HTMLElement, from: number, to: number) => {
+                if (span)
+                    begun.push({ el, from, to, rows: span.rows });
+
+                return el;
+            };
+
+            if (cell.multicolumn) {
+                if (!spans.taken.has(own))
+                    tr.append(begin(multicolumn(cell, end[last] - start[i]), start[i], end[last]));
             } else {
-                tr.append(multicolumn(cell, end[last] - start[i]));
+                cols[i].forEach((col, c) => {
+                    if (col.kind !== "cell")
+                        tr.append(colCell(col, cell));
+                    else if (!spans.taken.has(own))
+                        tr.append(begin(colCell(col, cell), start[i] + c, start[i] + c + 1));
+                });
             }
 
             filled = end[last];
@@ -221,9 +265,13 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
         }
 
         if (filler)
-            tr.append(td("skip", "width:100%", n - filled));
+            addCell(tr, filled, n, span => td("skip", "width:100%", span));
 
-        tbody.append(tr);
+        // if all cells take several rows, an empty one at the end still gives this row the height of a line
+        if (tr.childNodes.length === begun.length)
+            tr.append(td("l nolsep norsep"));
+
+        open = [ ...open, ...begun ].filter(o => --o.rows > 0);
     }
 
     horizontalRules(table.rules);
@@ -232,12 +280,80 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
 }
 
 
+/**
+ * Which cells take several rows (\multirow): as many of the rows it asks for as have an empty cell in its columns, or
+ * none, if the row is shorter.
+ *
+ * @returns begin: the first cell of each span, with the \multirow cell that is there instead, and the number of rows;
+ *          taken: the cells in the other rows of a span
+ */
+function rowSpans(rows: Row<Node>[]): { begin: Map<Cell<Node>, { cell: Cell<Node>, rows: number }>, taken: Set<Cell<Node>> }
+{
+    const begin = new Map<Cell<Node>, { cell: Cell<Node>, rows: number }>();
+    const taken = new Set<Cell<Node>>();
+
+    // the cells of each row by the column they begin in
+    const cells = rows.map(row => {
+        let column = 0;
+        return new Map(row.cells.map(cell => {
+            const at = column;
+            column += cell.span;
+            return [ at, cell ];
+        }));
+    });
+
+    const empty = (cell: Cell<Node>) => !cell.multirow && !taken.has(cell) && !begin.has(cell) && cell.content.every(isEmpty);
+
+    cells.forEach((row, r) => row.forEach((cell, column) => {
+        if (!cell.multirow)
+            return;
+
+        const step = cell.multirow.rows < 0 ? -1 : 1;
+        const span = [ cell ];
+        let count = 1;
+
+        for (let at = r + step; count < Math.abs(cell.multirow.rows) && at in cells; at += step, count++) {
+            const other = cells[at].get(column);
+
+            if (other ? other.span !== cell.span || !empty(other) : step < 0 || overlaps(cells[at], column, cell.span))
+                break;
+
+            if (other)
+                span.push(other);
+        }
+
+        if (count === 1)
+            return;
+
+        const first = step < 0 ? span.at(-1)! : cell;
+        begin.set(first, { cell, rows: count });
+
+        for (const other of span)
+            if (other !== first)
+                taken.add(other);
+    }));
+
+    return { begin, taken };
+}
+
+// does a cell of the row take any of the span columns that begin with the given one?
+function overlaps(row: Map<number, Cell<Node>>, column: number, span: number): boolean
+{
+    return [ ...row ].some(([at, cell]) => at < column + span && at + cell.span > column);
+}
+
+function isEmpty(node: Node): boolean
+{
+    return node.nodeType === 11 && [ ...node.childNodes ].every(isEmpty);
+}
+
+
 // the cell of a col in a row: the cell of the column, the text of an @-expression, or the space between two rules
 function colCell(col: Col, cell: Cell<Node>): HTMLElement
 {
     switch (col.kind) {
         case "cell":
-            return appendChildren(td(cellClasses(cell, ...rules(col)), width(cell, "min-width")), cell.content);
+            return appendChildren(td(cellClasses(cell, ...rules(col)), width(cell, "min-width")), multirowContent(cell));
         case "text":
             return appendChildren(td(classes("colsep", ...rules(col))), col.text.cloneNode(true));
         case "rulesep":
@@ -273,16 +389,23 @@ function multicolumn(cell: Cell<Node>, span: number): HTMLElement
 function multicolumnContent(el: HTMLElement, cell: Cell<Node>): HTMLElement
 {
     if (!cell.column.width)
-        return appendChildren(el, cell.content);
+        return appendChildren(el, multirowContent(cell));
 
-    return appendChildren(el, appendChildren(createTag("div", "pbox", width(cell, "width")), cell.content));
+    return appendChildren(el, appendChildren(createTag("div", "pbox", width(cell, "width")), multirowContent(cell)));
+}
+
+// the content of a cell; the one of a \multirow of a given width is in a box
+function multirowContent({ content, multirow }: Cell<Node>): Node[]
+{
+    return multirow?.width ? [ appendChildren(createTag("div", "pbox", `width:${multirow.width.value}`), content) ] : content;
 }
 
 // a cell is typeset like its column tells, or like the declaration in it that changes how its text is aligned
 function cellClasses(cell: Cell<Node>, ...extra: string[]): string
 {
     const { align, sepBefore, sepAfter } = cell.column;
-    return classes(align, !sepBefore && "nolsep", !sepAfter && "norsep", cell.align, ...extra);
+    const multirow = cell.multirow && { t: "multirow top", c: "multirow", b: "multirow bottom" }[cell.multirow.pos];
+    return classes(align, !sepBefore && "nolsep", !sepAfter && "norsep", cell.align, multirow, ...extra);
 }
 
 // the width of a paragraph column: a cell gets a minimum width, which, since a cell is as narrow as possible (see

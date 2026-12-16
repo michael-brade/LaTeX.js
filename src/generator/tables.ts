@@ -53,6 +53,16 @@ export interface Column<TNode = unknown>
 }
 
 
+export interface MultiRow
+{
+    /** the number of rows; negative if they are above the cell */
+    rows: number
+    /** the position of the content in these rows: top, center, or bottom */
+    pos: "t" | "c" | "b"
+    /** the width of the content, if it is not its natural width */
+    width?: Length
+}
+
 export interface Cell<TNode = unknown>
 {
     /** how the cell is typeset: the column it is in, or what \multicolumn specified instead */
@@ -61,6 +71,9 @@ export interface Cell<TNode = unknown>
     span: number
     /** \multicolumn: the cell replaces the columns it takes, with their separators */
     multicolumn: boolean
+
+    /** \multirow: the cell takes the (empty) cells below it as well, or above it */
+    multirow?: MultiRow
 
     content: TNode[]
     /** the alignment that was declared in the cell, e.g. with \centering */
@@ -323,6 +336,21 @@ export function Tables<TBase extends Constructor<
 
             // the content has its attributes already
             this.emit(content)
+        }
+
+
+        /**
+         * \multirow: the current cell takes several rows. Those are known when the table ends, so it is up to the
+         * concrete generator which of them the cell can have: the cells it takes there have to be empty.
+         */
+        multirow(multirow: MultiRow): void
+        {
+            const table = this._tables.at(-1)
+
+            if (!table)
+                this.error("misplaced \\multirow: it has to be in a cell of a table")
+
+            table.cell.multirow = multirow
         }
 
 

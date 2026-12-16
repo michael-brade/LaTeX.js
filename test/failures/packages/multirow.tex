@@ -1,0 +1,34 @@
+\multirow outside a table
+.
+\documentclass{article}
+\usepackage{multirow}
+\begin{document}
+\multirow{2}{*}{a}
+\end{document}
+.
+line 4 (column 10): misplaced \multirow: it has to be in a cell of a table
+.
+
+
+\multirow with an unknown position
+.
+\documentclass{article}
+\usepackage{multirow}
+\begin{document}
+\begin{tabular}{l} \multirow[x]{2}{*}{a} \end{tabular}
+\end{document}
+.
+line 4 (column 29): unknown position: x
+.
+
+
+\multirow without a width
+.
+\documentclass{article}
+\usepackage{multirow}
+\begin{document}
+\begin{tabular}{l} \multirow{2}{a} \end{tabular}
+\end{document}
+.
+line 4 (column 32): macro \multirow: width expected: a length, * or =
+.

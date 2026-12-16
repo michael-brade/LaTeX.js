@@ -206,8 +206,8 @@ containing page.
 ## Document Classes and Packages
 
 The document classes `article`, `book` and `report` are built in, and so are these packages, several of them only in
-part: `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `parskip`, `latexsym`, `gensymb`, `textcomp`,
-`textgreek` and `stix`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval` and `comment`:
+part: `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `multirow`, `parskip`, `latexsym`, `gensymb`,
+`textcomp`, `textgreek` and `stix`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval` and `comment`:
 the parts of them that <latex/>.js supports are built into its core.
 
 A document class or package that <latex/>.js doesn't know is reported on the console and not loaded, so the macros it
