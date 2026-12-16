@@ -40,6 +40,9 @@ There are some limitations that could theoretically be fixed with (a lot) more e
     line with its text, so its rules are only as high as its text, not as its row.
   - A cell of `\multicolumn` that is wider than the columns it spans makes them wider: <latex/> adds the extra width
     to the last of them, a browser distributes it over all of them.
+  - A cell of `\multirow` really takes the cells of the other rows, so those have to be empty: it takes only the rows up
+    to the first one that has something there. Rules that would cross its text are interrupted, and if its text is
+    higher than its rows, they get higher.
   - Firefox (as of version 159) makes a row only as high as its highest cell, not as high as its cells need once they
     are aligned at their baseline. So if a cell has more lines than another one with a higher first line, like a
     fraction or text in a larger font, its last line overflows the row. That is a bug in Firefox.
