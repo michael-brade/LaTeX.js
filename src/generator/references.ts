@@ -42,6 +42,10 @@ export function References<TBase extends Constructor<GroupsAPI & MacroManagement
         // label name -> reference nodes created by \ref before the label was known
         _refs = new Map<string, unknown[]>()
 
+        // the same for citations: key -> the label of its \bibitem, and the \cite nodes created before it was known
+        _bibitems = new Map<string, CurrentLabel>()
+        _cites = new Map<string, unknown[]>()
+
 
         override reset(): void
         {
@@ -49,6 +53,8 @@ export function References<TBase extends Constructor<GroupsAPI & MacroManagement
 
             this._labels.clear()
             this._refs.clear()
+            this._bibitems.clear()
+            this._cites.clear()
         }
 
 
@@ -127,16 +133,7 @@ export function References<TBase extends Constructor<GroupsAPI & MacroManagement
             if (!currentlabel.id)
                 console.warn(`warning: no \\@currentlabel available for label ${label}!`)
 
-            this._labels.set(label, currentlabel)
-
-            // fill forward references
-            const refs = this._refs.get(label)
-            if (refs) {
-                for (const r of refs)
-                    this.fillReference(r, currentlabel)
-
-                this._refs.delete(label)
-            }
+            this._define(this._labels, this._refs, label, currentlabel)
         }
 
 
@@ -144,25 +141,64 @@ export function References<TBase extends Constructor<GroupsAPI & MacroManagement
         // once the label is set; a label without \@currentlabel has nothing to display or to link to
         ref(label: string): unknown
         {
-            const known = this._labels.get(label)
+            return this._reference(this._labels, this._refs, label)
+        }
+
+
+        // \bibitem: remember the label of the bibliography entry under its key, and fill all forward citations of it
+        setBibitem(key: string, label: CurrentLabel): void
+        {
+            if (this._bibitems.has(key))
+                console.warn(`warning: citation '${key}' multiply defined`)
+            else
+                this._define(this._bibitems, this._cites, key, label)
+        }
+
+        // \cite: a reference to the bibliography entry with the given key
+        cite(key: string): unknown
+        {
+            return this._reference(this._bibitems, this._cites, key)
+        }
+
+
+        _define(labels: Map<string, CurrentLabel>, refs: Map<string, unknown[]>, name: string, label: CurrentLabel): void
+        {
+            labels.set(name, label)
+
+            // fill forward references
+            for (const r of refs.get(name) ?? [])
+                this.fillReference(r, label)
+
+            refs.delete(name)
+        }
+
+        _reference(labels: Map<string, CurrentLabel>, refs: Map<string, unknown[]>, name: string): unknown
+        {
+            const known = labels.get(name)
             if (known)
                 return known.id ? this.createReference(known) : undefined
 
             const el = this.createReference()
 
-            const refs = this._refs.get(label)
-            if (refs)
-                refs.push(el)
+            const pending = refs.get(name)
+            if (pending)
+                pending.push(el)
             else
-                this._refs.set(label, [el])
+                refs.set(name, [el])
 
             return el
         }
 
 
-        // to be called at the end of the document: warn about all references whose label was never set
+        // to be called at the end of the document: warn about all references and citations whose label was never set
         logUndefinedRefs(): void
         {
+            for (const key of this._cites.keys())
+                console.warn(`warning: citation '${key}' undefined`)
+
+            if (this._cites.size > 0)
+                console.warn("There were undefined citations.")
+
             if (this._refs.size === 0)
                 return
 
