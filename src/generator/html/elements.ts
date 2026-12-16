@@ -44,7 +44,7 @@ export function appendChildren<T extends Node>(parent: T, children?: Nodes): T
 
 export function isBlockLevel(el: HTMLElement): boolean
 {
-    const blockRegex = /^(address|aside|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|p-latex|pre|table|ul|dd|dt|frameset|li|section|tbody|td|tfoot|th|thead|tr|html)$/i;
+    const blockRegex = /^(address|aside|blockquote|body|center|dir|div|dl|fieldset|figcaption|figure|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|p-latex|pre|table|ul|dd|dt|frameset|li|section|tbody|td|tfoot|th|thead|tr|html)$/i;
     return blockRegex.test(el.nodeName);
 }
 
@@ -132,6 +132,10 @@ export const HtmlElements = {
     [Elements.date]             : () => createTag("div", "date"),
 
     [Elements.abstract]         : () => createTag("div", "abstract"),
+
+
+    [Elements.float]            : "figure",
+    [Elements.caption]          : "figcaption",
 
 
     [Elements.list]             : () => createTag("div", "list"),
