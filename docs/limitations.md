@@ -32,8 +32,9 @@ There are some limitations that could theoretically be fixed with (a lot) more e
   browser that parses HTML even ends the `<p>` where one begins. So a paragraph or box that contains one, e.g. a
   `tabular` or a list in a `\parbox`, is a `<p-latex>` or `<span-latex>` element instead, which looks the same.
   Your own CSS rules for `p` or `span` have to include them.
-- Horizontal glue, like `\hfill` in a paragraph of text, or stretch and shrink in lengths, is not possible, unless
-  I switch to use something like `tex-linebreak2`.
+- Horizontal glue, or stretch and shrink in lengths, is not possible, unless I switch to use something like
+  `tex-linebreak2`: `\hfill`, `\hrulefill` and `\dotfill` are a space, a rule and dots that don't stretch, and `\fill`
+  is a length of 0.
 - A `tabular` is a `<table>` whose cells are aligned at their baseline; its vertical rules are borders of the cells,
   and its horizontal rules are rows of their own. There are some differences, though:
   - A cell of `\multicolumn` that has @-expressions or two vertical rules next to each other of its own has them in a
@@ -44,8 +45,6 @@ There are some limitations that could theoretically be fixed with (a lot) more e
     are aligned at their baseline. So if a cell has more lines than another one with a higher first line, like a
     fraction or text in a larger font, its last line overflows the row. That is a bug in Firefox.
   - The `array` package is not available: no `m` and `b` columns, and no `>{...}`, `<{...}`, or `!{...}`.
-  - The width of a `p` column and of a `tabular*` has to be given with a unit: lengths like `\textwidth` cannot be used
-    there yet (nor anywhere else).
 
 
 The following features in <latex/> just cannot be translated to HTML, not even when using JavaScript:
