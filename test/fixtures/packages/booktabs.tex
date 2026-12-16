@@ -1,0 +1,162 @@
+#
+a table with the rules of booktabs
+.
+\documentclass{article}
+\usepackage{booktabs}
+
+\begin{document}
+\begin{tabular}{llr}
+  \toprule
+  \multicolumn{2}{c}{Item} \\
+  \cmidrule(r){1-2}
+  Animal & Description & Price \\
+  \midrule
+  Gnat  & per gram & 13.65 \\
+        & each     & 0.01 \\
+  Gnu   & stuffed  & 92.50 \\
+  \bottomrule
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:0px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="3"></td></tr>
+<tr><td class="c" colspan="2">Item</td></tr>
+<tr class="spacedrule" style="--rulewidth:0.399px;--aboverule:2.288px;--belowrule:3.718px" aria-hidden="true"><td class="rule" style="padding-right:6.642px" colspan="2"></td></tr>
+<tr><td class="l">Animal</td><td class="l">Description</td><td class="r">Price</td></tr>
+<tr class="spacedrule" style="--rulewidth:0.664px;--aboverule:2.288px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="3"></td></tr>
+<tr><td class="l">Gnat</td><td class="l">per gram</td><td class="r">13.65</td></tr>
+<tr><td class="l"></td><td class="l">each</td><td class="r">0.01</td></tr>
+<tr><td class="l">Gnu</td><td class="l">stuﬀed</td><td class="r">92.50</td></tr>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:2.288px;--belowrule:0px" aria-hidden="true"><td class="rule" colspan="3"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+#
+\cmidrule and \morecmidrules
+.
+\documentclass{article}
+\usepackage{booktabs}
+
+\begin{document}
+\begin{tabular}{cccc}
+  \toprule
+  a & b & c & d \\
+  \cmidrule(lr){1-2} \cmidrule[1pt](l{2pt}r{10pt}){3-4}
+  a & b & c & d \\
+  \cmidrule{3-4} \cmidrule{1-1} \morecmidrules \cmidrule{2-3}
+  a & b & c & d \\
+  \bottomrule
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:0px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="4"></td></tr>
+<tr><td class="c">a</td><td class="c">b</td><td class="c">c</td><td class="c">d</td></tr>
+<tr class="spacedrule" style="--rulewidth:0.399px;--aboverule:2.288px;--belowrule:3.718px" aria-hidden="true"><td class="rule" style="padding-left:6.642px;padding-right:6.642px" colspan="2"></td><td class="rule" style="--rulewidth:1.328px;padding-left:2.657px;padding-right:13.284px" colspan="2"></td></tr>
+<tr><td class="c">a</td><td class="c">b</td><td class="c">c</td><td class="c">d</td></tr>
+<tr class="spacedrule" style="--rulewidth:0.399px;--aboverule:2.288px;--belowrule:2.657px" aria-hidden="true"><td class="rule"></td><td></td><td class="rule" colspan="2"></td></tr>
+<tr class="spacedrule" style="--rulewidth:0.399px;--belowrule:3.718px" aria-hidden="true"><td></td><td class="rule" colspan="2"></td></tr>
+<tr><td class="c">a</td><td class="c">b</td><td class="c">c</td><td class="c">d</td></tr>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:2.288px;--belowrule:0px" aria-hidden="true"><td class="rule" colspan="4"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+#
+\addlinespace, \specialrule, and consecutive rules
+.
+\documentclass{article}
+\usepackage{booktabs}
+
+\begin{document}
+\begin{tabular}{@{}lr@{}}
+  \toprule[2pt]
+  a & 1 \\
+  \addlinespace
+  b & 2 \\
+  \addlinespace[10pt]
+  \midrule
+  c & 3 \\
+  \midrule
+  \midrule
+  d & 4 \\
+  \specialrule{3pt}{0pt}{5pt}
+  e & 5 \\
+  \bottomrule
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="spacedrule" style="--rulewidth:2.657px;--aboverule:0px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="l nolsep">a</td><td class="r norsep">1</td></tr>
+<tr class="spacedrule" style="--aboverule:6.642px" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="l nolsep">b</td><td class="r norsep">2</td></tr>
+<tr class="spacedrule" style="--aboverule:13.284px" aria-hidden="true"><td colspan="2"></td></tr>
+<tr class="spacedrule" style="--rulewidth:0.664px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="l nolsep">c</td><td class="r norsep">3</td></tr>
+<tr class="spacedrule" style="--rulewidth:0.664px;--aboverule:2.288px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr class="spacedrule" style="--rulewidth:0.664px;--aboverule:2.657px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="l nolsep">d</td><td class="r norsep">4</td></tr>
+<tr class="spacedrule" style="--rulewidth:3.985px;--aboverule:0px;--belowrule:6.642px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="l nolsep">e</td><td class="r norsep">5</td></tr>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:2.288px;--belowrule:0px" aria-hidden="true"><td class="rule" colspan="2"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+the lengths of booktabs can be set, and are local to a group
+.
+\documentclass{article}
+\usepackage{booktabs}
+
+\begin{document}
+{\setlength{\heavyrulewidth}{2pt}\setlength{\belowrulesep}{0pt}%
+\begin{tabular}{l} \toprule a \\ \bottomrule \end{tabular}}
+\begin{tabular}{l} \toprule a \\ \bottomrule \end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="spacedrule" style="--rulewidth:2.657px;--aboverule:0px;--belowrule:0px" aria-hidden="true"><td class="rule"></td></tr>
+<tr><td class="l">a</td></tr>
+<tr class="spacedrule" style="--rulewidth:2.657px;--aboverule:2.288px;--belowrule:0px" aria-hidden="true"><td class="rule"></td></tr></tbody></table>​ <table class="tabular"><tbody>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:0px;--belowrule:3.718px" aria-hidden="true"><td class="rule"></td></tr>
+<tr><td class="l">a</td></tr>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:2.288px;--belowrule:0px" aria-hidden="true"><td class="rule"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+#
+booktabs with vertical rules and \hline
+.
+\documentclass{article}
+\usepackage{booktabs}
+
+\begin{document}
+\begin{tabular}{|l|r|}
+  \toprule
+  a & b \\
+  \midrule
+  c & d \\
+  \hline
+  e & f \\
+  \bottomrule
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:0px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">a</td><td class="r rule-r">b</td></tr>
+<tr class="spacedrule" style="--rulewidth:0.664px;--aboverule:2.288px;--belowrule:3.718px" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">c</td><td class="r rule-r">d</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="l rule-l rule-r">e</td><td class="r rule-r">f</td></tr>
+<tr class="spacedrule" style="--rulewidth:1.063px;--aboverule:2.288px;--belowrule:0px" aria-hidden="true"><td class="rule" colspan="2"></td></tr></tbody></table></p-latex>
+</div>
+.

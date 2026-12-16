@@ -1057,6 +1057,18 @@ dd {
     border-top: var(--arrayrulewidth) solid;
 }
 
+/* a rule with its own width and space, like those of the booktabs package; its ends are shortened by a padding */
+.tabular .spacedrule > td {
+    padding-top: var(--aboverule, 0px);
+    padding-bottom: var(--belowrule, 0px);
+}
+
+.tabular .spacedrule > .rule::before {
+    content: "";
+    display: block;
+    border-top: var(--rulewidth) solid;
+}
+
 
 
 /* quote, quotation, verse */

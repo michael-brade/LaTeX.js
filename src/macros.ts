@@ -49,6 +49,7 @@ export type MandatoryArgType =
              // after it, so that only one remains (e.g. \label)
     | "X"
     | "cols" // Column specification of a table wrapped in {}
+    | "trim?" // Optional trimming of a rule, wrapped in (): l and r, each with an optional length
 
 
 /** the parsed argument of type "reg", for \the and \showthe: a counter (\value{name}) or a length (\name) */
