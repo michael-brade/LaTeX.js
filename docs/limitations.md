@@ -46,6 +46,10 @@ There are some limitations that could theoretically be fixed with (a lot) more e
   - The `array` package is not available: no `m` and `b` columns, and no `>{...}`, `<{...}`, or `!{...}`.
   - The width of a `p` column and of a `tabular*` has to be given with a unit: lengths like `\textwidth` cannot be used
     there yet (nor anywhere else).
+- A box that is too wide for the line, like a long `\mbox`, sticks out into the right margin like an overfull `\hbox`,
+  also right after the label of an item. Firefox (as of version 159) moves it to the next line, though, if it comes
+  right after the label of a `description` item: CSS says that the list decides about that line break, but Firefox
+  asks the paragraph. That is a bug in Firefox.
 
 
 The following features in <latex/> just cannot be translated to HTML, not even when using JavaScript:

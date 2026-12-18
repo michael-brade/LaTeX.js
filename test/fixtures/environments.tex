@@ -281,6 +281,34 @@ this belongs to paragraph with description
 .
 
 #
+a word or box too wide for the line stays next to its description label (except a box in Firefox)
+.
+\begin{description}
+    \item[Box] \mbox{This box is too wide for the line, so it sticks out into the right margin, just like an overfull hbox.}
+    \item[A long word] Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaftsmitgliedsausweis
+        is too wide for the line as well.
+    \item[A longer label] A paragraph that is long enough to be broken into lines: its first line starts after the label,
+        and its other lines are below that one, at the indentation of the list.
+    \item[Nested] \begin{itemize}
+        \item A nested list, whose paragraphs are broken into lines as well, just like all the other paragraphs of the item.
+    \end{itemize}
+\end{description}
+.
+<div class="body">
+<dl class="list">
+<dt>Box</dt>
+<dd><p><span class="hbox"><span>This box is too wide for the line, so it sticks out into the right margin, just like an overfull hbox.</span></span></p></dd>
+<dt>A long word</dt>
+<dd><p>Donaudampfschiﬀfahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaftsmitgliedsausweis is too wide for the line as well.</p></dd>
+<dt>A longer label</dt>
+<dd><p>A paragraph that is long enough to be broken into lines: its ﬁrst line starts after the label, and its other lines are below that one, at the indentation of the list.</p></dd>
+<dt>Nested</dt>
+<dd><ul class="list"><li><span class="itemlabel"><span class="hbox llap">•</span></span><p>A nested list, whose paragraphs are broken into lines as well, just like all the other paragraphs of the item.</p></li></ul></dd>
+</dl>
+</div>
+.
+
+#
 quote, quotation, verse
 .
 \noindent quote:
@@ -426,6 +454,26 @@ Afterwards, we continue as usual.
 <li class="centering"><span class="itemlabel"><span class="hbox llap">•</span></span><p class="centering">third item</p></li>
 </ul>
 <p class="continue">Afterwards, we continue as usual.</p>
+</div>
+.
+
+
+#
+a box too wide for the line stays next to its label, like an overfull hbox
+.
+\begin{itemize}
+    \item \mbox{This box is too wide for the line, so it sticks out into the right margin, just like an overfull hbox in TeX.}
+    \item \fbox{This framed box is too wide for the line, so it sticks out into the right margin, too, next to its label.}
+    \item A paragraph that is long enough to be broken into lines: its first line is next to the label, and its other
+        lines are below that one, at the same indentation.
+\end{itemize}
+.
+<div class="body">
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p><span class="hbox"><span>This box is too wide for the line, so it sticks out into the right margin, just like an overfull hbox in TeX.</span></span></p></li>
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p><span class="hbox frame"><span>This framed box is too wide for the line, so it sticks out into the right margin, too, next to its label.</span></span></p></li>
+<li><span class="itemlabel"><span class="hbox llap">•</span></span><p>A paragraph that is long enough to be broken into lines: its ﬁrst line is next to the label, and its other lines are below that one, at the same indentation.</p></li>
+</ul>
 </div>
 .
 

@@ -634,6 +634,16 @@ h1, h2, h3, h4 {
     margin-bottom: 2px;
 }
 
+/* xcolor's \colorbox and \fcolorbox */
+.colorbox {
+    padding: var(--fboxsep);
+}
+
+.fcolorbox {
+    padding: var(--fboxsep);
+    border: var(--fboxrule) solid;
+}
+
 
 /****************/
 /* environments */
@@ -835,6 +845,23 @@ li > *, dt, dd > * {
     display: inline;
 }
 
+/* The label is an atomic inline, and browsers may always break a line after one. So the first paragraph is a box as
+ * wide as the item: it always fits next to the label, whose width is 0, and a box in it that is too wide overflows
+ * like an overfull \hbox instead of moving to the next line. Its first line is aligned with the label, and the
+ * margin and indentation that it ignored as an inline are reset.
+ *
+ * A centered or right-aligned item stays inline: its label must stay next to the text. TeX would break the line
+ * after the label there, too: such a line can stretch.
+ */
+.list .itemlabel + :is(p, p-latex):not(.centering, .raggedleft),
+.list .itemlabel + .vspace + :is(p, p-latex):not(.centering, .raggedleft) {
+    display: inline-block;
+    width: 100%;
+    baseline-source: first;
+    margin-top: 0;
+    text-indent: 0;
+}
+
 /* vertical space between the label and the item: above their line - this cannot be negative */
 .itemlabel + .vspace, dd > .vspace:first-child {
     display: inline-block;
@@ -860,6 +887,20 @@ dd, dd > :is(p, p-latex):first-child, dd > .vspace:first-child + :is(p, p-latex)
 dd::after {
     content: "";
     display: block;
+}
+
+/* No line break between the label and its item, not even if the first word or box of the item is too wide for the
+ * line: TeX doesn't break there either, since a line with only the label cannot stretch. The label has a width here,
+ * so the item cannot be a box next to it like above: its lines after the first one start left of the label's end.
+ * The dl is the nearest common ancestor of the two sides of that break, so its white-space decides. Firefox decides
+ * a break before a box by the white-space of the paragraph, though, so there the box still moves to the next line.
+ */
+dl {
+    text-wrap-mode: nowrap;
+}
+
+:where(dd > *) {
+    text-wrap-mode: wrap;
 }
 
 
