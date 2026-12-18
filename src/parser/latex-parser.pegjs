@@ -323,7 +323,7 @@ vmode_macro =
     !par                    // a paragraph break, see the break rule
     @(
         name:identifier &{ return m.beginMacro(name, "HV", "V"); } !{ g.enterVmode(); } @macro_call
-      / verbatim_env
+      / &is_verbatim_env @verbatim_env
       / &is_vmode_env @v_environment
     )
 
@@ -998,7 +998,12 @@ verb            =   "verb" s:"*"? _ !char
 // verbatim, verbatim* and lstlisting (if listings is loaded) - the content up to \end{name} is taken as it is,
 // except for the rest of the line of \begin{name} if it is blank, and the end of the line before \end{name}
 
-verbatim_env "verbatim environment" =
+// a lookahead, like is_vmode_env, so that the rule stays out of the parse error messages
+is_verbatim_env =
+    begin begin_group name:$(identifier "*"?) end_group
+    &{ return name === "verbatim" || name === "verbatim*" || name === "lstlisting" && m.isVmode(name); }
+
+verbatim_env =
     begin begin_group name:$(identifier "*"?) end_group
     &{
         verbatimName = name;
