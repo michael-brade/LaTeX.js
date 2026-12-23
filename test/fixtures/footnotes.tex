@@ -91,3 +91,30 @@ Text\footnote{Numbered from 1.}.
 </section>
 </div>
 .
+
+
+a footnote in a footnote
+.
+Text\footnote{Outer\label{outer}\footnote{Inner\label{inner}}} and\footnote{Next} \ref{outer}, \ref{inner}.
+.
+<div class="body">
+<p>Text<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>1</sup></a> and<a href="#fn-3" class="footnote-mark" id="fnref-3" role="doc-noteref"><sup>3</sup></a> <a href="#fn-1">1</a>, <a href="#fn-2">2</a>.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>1</sup></a>Outer<a href="#fn-2" class="footnote-mark" id="fnref-2" role="doc-noteref"><sup>2</sup></a></div>
+<div class="footnote" id="fn-2"><a href="#fnref-2" role="doc-backlink"><sup>2</sup></a>Inner</div>
+<div class="footnote" id="fn-3"><a href="#fnref-3" role="doc-backlink"><sup>3</sup></a>Next</div></section>
+</div>
+.
+
+
+a footnote whose text changes the footnote counter
+.
+Text\footnote{One\setcounter{footnote}{5}} and\footnotemark{}\footnotetext{Six\footnotemark}.
+.
+<div class="body">
+<p>Text<a href="#fn-1" class="footnote-mark" id="fnref-1" role="doc-noteref"><sup>1</sup></a> and<a href="#fn-2" class="footnote-mark" id="fnref-2" role="doc-noteref"><sup>6</sup></a>.</p>
+<section class="footnotes footnotesize" role="doc-endnotes">
+<div class="footnote" id="fn-1"><a href="#fnref-1" role="doc-backlink"><sup>1</sup></a>One</div>
+<div class="footnote" id="fn-2"><a href="#fnref-2" role="doc-backlink"><sup>6</sup></a>Six<a href="#fn-3" class="footnote-mark" id="fnref-3" role="doc-noteref"><sup>7</sup></a></div></section>
+</div>
+.
