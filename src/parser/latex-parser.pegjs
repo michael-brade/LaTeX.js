@@ -1288,7 +1288,11 @@ symbol      "symbol macro"  = escape name:identifier &{ return g.hasSymbol(name)
 diacritic "diacritic macro" =
     escape d:$(char !char / !char .)                          & { return g.hasDiacritic(d); }
     _
-    c:(begin_group @primitive? end_group / primitive)           { return g.diacritic(d, c); }
+    a:(begin_group @primitive|0..| end_group / c:primitive { return [ c ]; })
+                            {
+                                // the accent is on the first character: \"{ab}; and a tie begins there: \t{oo}
+                                return g.diacritic(d, a[0]) + a.slice(1).join("");
+                            }
 
 
 
