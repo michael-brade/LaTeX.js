@@ -1355,7 +1355,6 @@ export class LaTeX
     // helper: draw arrow from vs to ve, pointing in direction dir (default: from vs to ve)
     private _vector(vs: Vector, ve: Vector, dir: Vector = ve.sub(vs))
     {
-        // TODO: vs not implemented! always 0
         // TODO: em/ex should be supported!
         if (vs.x.unit !== vs.y.unit || vs.x.unit !== "sp")
             this.g.error("relative units not allowed for vector");
@@ -1390,7 +1389,7 @@ export class LaTeX
         if (al.cmp(hhl) < 0)
             s = ve.shift_end(hhl.mul(-2), dir);
         else
-            s = new Vector(new Length(this.g, 0, "sp"), new Length(this.g, 0, "sp"));
+            s = vs;
 
         // shorten vector by half the arrow head length (the marker is centered on the end of the line)
         ve = ve.shift_end(hhl.mul(-1), dir);
@@ -1410,9 +1409,6 @@ export class LaTeX
         bbox.y -= linethickness.px + hhl.px;
         bbox.width += linethickness.px + hhl.px * 2;
         bbox.height += linethickness.px + hhl.px * 2;
-
-        if (bbox.x > 0 || bbox.y > 0)
-            console.error("vector: bbox.x/y > 0!!", bbox.x, bbox.y);
 
         // size and position
         svg.setAttribute("style", `left:${this.g.round(bbox.x)}px;bottom:${this.g.round(bbox.y)}px`);
