@@ -413,6 +413,20 @@ export function Expansion<TBase extends Constructor<GroupsAPI & MacroManagementA
             // report it as an error of the macro in the source
             this.error(failed)
         }
+
+
+        /**
+         * Expand a macro without arguments as part of another macro, e.g. \thesection in \thesubsection. The
+         * current attributes aren't added to the result, the expansion of the outer macro does that.
+         */
+        nestedMacro(name: string): any[]
+        {
+            this.enterGroup()
+            const nodes = this.macro(name)
+            this.exitGroup()
+
+            return nodes
+        }
     }
 
     return ExpansionMixin

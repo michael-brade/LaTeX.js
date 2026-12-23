@@ -501,20 +501,22 @@ export class LaTeX
     ////////////////
 
     // enumerate
+    //
+    // the labels expand \theenumi etc. as macros, so that the document can redefine them
 
     theenumi()          { return [ this.g.arabic(this.g.counter("enumi")) ]; }
     theenumii()         { return [ this.g.alph(this.g.counter("enumii")) ]; }
     theenumiii()        { return [ this.g.roman(this.g.counter("enumiii")) ]; }
     theenumiv()         { return [ this.g.Alph(this.g.counter("enumiv")) ]; }
 
-    labelenumi()        { return [ ...this.theenumi(), "." ]; }
-    labelenumii()       { return [ "(", ...this.theenumii(), ")" ]; }
-    labelenumiii()      { return [ ...this.theenumiii(), "." ]; }
-    labelenumiv()       { return [ ...this.theenumiv(), "." ]; }
+    labelenumi()        { return [ ...this.g.nestedMacro("theenumi"), "." ]; }
+    labelenumii()       { return [ "(", ...this.g.nestedMacro("theenumii"), ")" ]; }
+    labelenumiii()      { return [ ...this.g.nestedMacro("theenumiii"), "." ]; }
+    labelenumiv()       { return [ ...this.g.nestedMacro("theenumiv"), "." ]; }
 
-    "p@enumii"()        { return this.theenumi(); }
-    "p@enumiii"()       { return [ ...this.theenumi(), "(", ...this.theenumii(), ")" ]; }
-    "p@enumiv"()        { return [ ...this["p@enumiii"](), ...this.theenumiii() ]; }
+    "p@enumii"()        { return this.g.nestedMacro("theenumi"); }
+    "p@enumiii"()       { return [ ...this.g.nestedMacro("theenumi"), "(", ...this.g.nestedMacro("theenumii"), ")" ]; }
+    "p@enumiv"()        { return [ ...this.g.nestedMacro("p@enumiii"), ...this.g.nestedMacro("theenumiii") ]; }
 
     // itemize
 
