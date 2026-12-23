@@ -76,6 +76,10 @@ export function Counters<TBase extends Constructor<MacroManagementAPI>>(Base: TB
             if (!this.hasCounter(c))
                 this.error(`no such counter: ${c}`);
 
+            // the largest number of TeX
+            if (!(Math.abs(v) <= 0x7FFFFFFF))
+                this.error(`arithmetic overflow: the value of counter ${c} is too big`);
+
             this._counters.set(c, v);
         }
 

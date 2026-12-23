@@ -77,6 +77,16 @@
     }
 
 
+    // The result of a calculation, which has to be a number that TeX can hold: this also rejects a division by zero.
+    function checkNumber(n)
+    {
+        if (!(Math.abs(n) <= 0x7FFFFFFF))
+            error("arithmetic overflow: the number is too big, or divided by zero");
+
+        return n;
+    }
+
+
     // LaTeX's space hack (\@bsphack/\@esphack): macros like \label skip the spaces after them if a space comes before
     // them to prevent double spaces. This holds the position right after the last space that was output.
     let lastSpace = -1;
@@ -761,7 +771,7 @@ num_term        =   head:num_factor tail:(_ ("*" / "/") _ num_factor)*
                         if (tail[i][1] === "/") { result = Math.trunc(result / tail[i][3]); }
                     }
 
-                    return Math.trunc(result);
+                    return checkNumber(Math.trunc(result));
                 }
 
 num_expr        =   _ head:num_term tail:(_ ("+" / "-") _ num_term)* _
@@ -773,7 +783,7 @@ num_expr        =   _ head:num_term tail:(_ ("+" / "-") _ num_term)* _
                         if (tail[i][1] === "-") { result -= tail[i][3]; }
                     }
 
-                    return result;
+                    return checkNumber(result);
                 }
 
 
