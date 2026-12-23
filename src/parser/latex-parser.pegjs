@@ -530,7 +530,7 @@ raw_arg         =   _ begin_group h:raw_htext v:(p:raw_par t:raw_text { return p
                   / _ r:$(escape par)                           { return [r, "V", []]; }
                   / _ r:$(escape identifier)                    { return [r, "H", [r.slice(1)]]; }
                   / _ r:$(escape .)                             { return [r, "H", []]; }
-                  / _ r:$[^ \t\r\n{}%#]                         { return [r, "H", []]; }
+                  / _ r:(surrogate_pair / $[^ \t\r\n{}%#])      { return [r, "H", []]; }
 
 // [source]
 raw_optarg      =   _ begin_optgroup
@@ -1267,7 +1267,10 @@ right_br    "right bracket" = b:"]"                             { return g.chara
 
 utf8_char   "utf8 char"     = !(sp / nl / escape / begin_group / end_group / math_shift / alignment_tab / macro_parameter /
                                 superscript / subscript / ignore / comment / begin_optgroup / end_optgroup /* primitive */)
-                               u:.                              { return g.character(u); }  // catcode 12 (other)
+                               u:(surrogate_pair / .)           { return g.character(u); }  // catcode 12 (other)
+
+// a character beyond U+FFFF: two code units of the input
+surrogate_pair              = $([\uD800-\uDBFF] [\uDC00-\uDFFF])
 
 hyphen      "hyphen"        = "-"                               { return g.hyphen(); }
 
