@@ -578,7 +578,7 @@ csv_group       =   _ begin_group _
                     }
 
 // lengths
-length_unit     =   _ @("sp" / "pt" / "px" / "dd" / "mm" / "pc" / "cc" / "cm" / "in" / "ex" / "em") !char _
+length_unit     =   _ @("sp" / "pt" / "bp" / "px" / "dd" / "mm" / "pc" / "cc" / "cm" / "in" / "ex" / "em") !char _
 
   // TODO: should be able to use variables and maths: 2\parskip etc.
 length          =   l:float u:length_unit (plus float length_unit)? (minus float length_unit)?

@@ -255,3 +255,17 @@ These two columns have a separation of 60pt and a rule of 1pt between them. Thes
 <p>0.0pt, 15.0pt, 0.4pt. 1.00002pt, -1.5pt, 1.00002pt, 1.5em.</p>
 </div>
 .
+
+
+bp, the big point: 72 of them are 1in
+.
+\newlength{\len}
+\setlength{\len}{72bp}\the\len, \setlength{\len}{1in}\the\len
+
+\hspace{10bp}Text
+.
+<div class="body">
+<p>72.27pt, 72.27pt</p>
+<p><span style="margin-right:13.333px"></span>Text</p>
+</div>
+.
