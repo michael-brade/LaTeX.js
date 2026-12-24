@@ -83,6 +83,16 @@
 
     // the position where the actual content (not spaces) of the current group starts
     let groupStart = -1;
+
+
+    // the character with the given code, as XeTeX and LuaTeX have it: up to U+10FFFF
+    function charFromCode(code)
+    {
+        if (code > 0x10FFFF)
+            error("invalid character code: " + code);
+
+        return String.fromCodePoint(code);
+    }
 }
 
 // Note: this grammar is stateful. Predicates and actions change the state of the generator (groups,
@@ -1302,8 +1312,8 @@ diacritic "diacritic macro" =
 // ^^^^FFFF = hex FFFF
 // ^^c      = if charcode(c) < 64 then fromCharCode(c+64) else fromCharCode(c-64)
 charsym     = escape "symbol"
-              begin_group _ i:integer _ end_group               { return String.fromCharCode(i); }
-            / escape "char" i:integer                           { return String.fromCharCode(i); }
+              begin_group _ i:integer _ end_group               { return charFromCode(i); }
+            / escape "char" _ i:integer                         { return charFromCode(i); }
             / "^^^^" i:hex16                                    { return String.fromCharCode(i); }
             / "^^"   i:hex8                                     { return String.fromCharCode(i); }
             / "^^"   c:.                                        { c = c.charCodeAt(0);
@@ -1312,11 +1322,14 @@ charsym     = escape "symbol"
 
 integer     =     i:int                                         { return parseInt(i, 10); }
             / "'" o:oct                                         { return parseInt(o, 8); }
-            / '"' @(hex16/hex8)
+            / '"' @(hex_upper / hex16 / hex8)
 
 
 hex8  "8bit hex value"  = h:$(hex hex)                          { return parseInt(h, 16); }
 hex16 "16bit hex value" = h:$(hex hex hex hex)                  { return parseInt(h, 16); }
+
+// like TeX, take all uppercase hex digits; but if a lowercase one follows, the number has a fixed length
+hex_upper "hex value"   = h:$[0-9A-F]+ ![a-f]                   { return parseInt(h, 16); }
 
 int   "integer value"   = $[0-9]+
 oct   "octal value"     = $[0-7]+

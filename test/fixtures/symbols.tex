@@ -20,6 +20,35 @@ TeX ^^ and ^^^^
 .
 
 
+characters beyond U+FFFF
+.
+\symbol{"1F600} \symbol{128512} \symbol{'373000} \char"1F600 \char128512
+.
+<div class="body">
+<p>😀 😀 😀 😀 😀</p>
+</div>
+.
+
+
+the number of \char
+.
+\char"41B \char"41
+
+\char 98 \char "62
+
+\newcounter{c}\setcounter{c}{"ABC}\arabic{c}
+
+Caf\char"00E9, caf\char"00e9, d\char"00E9but, \char"E9e
+.
+<div class="body">
+<p>Л A</p>
+<p>b b</p>
+<p>2748</p>
+<p>Café, café, début, ée</p>
+</div>
+.
+
+
 LaTeX \symbol{}
 .
 \symbol{ "00A9}
