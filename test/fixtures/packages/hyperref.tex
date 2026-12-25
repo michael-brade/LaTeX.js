@@ -14,3 +14,22 @@
 <p><a href="https://github.com/michael-brade/LaTeX.js">LaTeX.js source</a></p>
 </div>
 .
+
+
+\hypersetup is accepted and ignored
+.
+\documentclass{article}
+\usepackage[colorlinks=true,linkcolor=blue]{hyperref}
+\hypersetup{
+    pdftitle={A Title},
+    urlcolor=cyan,
+}
+
+\begin{document}
+Some text.\hypersetup{hidelinks} \url{https://example.com}
+\end{document}
+.
+<div class="body">
+<p>Some text. <a href="https://example.com">https://example.com</a></p>
+</div>
+.

@@ -1,0 +1,20 @@
+the options of geometry and \geometry are accepted and ignored
+.
+\documentclass{article}
+\usepackage[a4paper, margin=2.5cm, includefoot]{geometry}
+\geometry{left=18mm,right=18mm, top=1cm, bottom={2cm}}
+
+\begin{document}
+Some text.
+
+\newgeometry{margin=1in}
+More text.
+
+\restoregeometry
+\end{document}
+.
+<div class="body">
+<p>Some text.</p>
+<p>More text.</p>
+</div>
+.
