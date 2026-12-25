@@ -1,4 +1,5 @@
-import type { Cell, Column, ColumnSkip, Rule, Separator, Table } from '../tables.ts';
+import type { Cell, Column, ColumnSkip, Rule, Separator, SpacedRule, Table } from '../tables.ts';
+import type { Length } from '../../types.ts';
 import { createTag, appendChildren } from './elements.ts';
 
 
@@ -16,7 +17,8 @@ import { createTag, appendChildren } from './elements.ts';
  * to the cell left of it, the rules at the beginning of a row to the first cell, like in LaTeX: see columns() in
  * tables.ts. A \multicolumn cell spans the cols of its columns, and its own rules are its borders.
  *
- * The horizontal rules (\hline, \cline) are rows of their own, hidden from assistive technology.
+ * The horizontal rules (\hline, \cline, and those of the booktabs package) are rows of their own, hidden from assistive
+ * technology.
  *
  * Every row has the cells of the HTML table up to its last cell: a row that has fewer cells than the table has
  * columns has no cells, and so no vertical rules, after it, like in LaTeX.
@@ -94,6 +96,12 @@ function rules(col: Pick<Col, "ruleLeft" | "ruleRight">): string[]
     return [ col.ruleLeft ? "rule-l" : "", col.ruleRight ? "rule-r" : "" ];
 }
 
+// the given CSS properties that have a length
+function lengthStyle(properties: Record<string, Length | undefined>): string
+{
+    return Object.entries(properties).flatMap(([name, length]) => length ? [ `${name}:${length.value}` ] : []).join(";");
+}
+
 function classes(...names: (string | false | null | undefined)[]): string
 {
     return names.filter(Boolean).join(" ");
@@ -157,11 +165,41 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
 
 
     // a row of horizontal rules: \hline, or consecutive \clines in the order of their columns
-    const ruleRow = (kind: "hline" | "cline") => {
-        const tr = createTag("tr", kind);
+    const ruleRow = (kind: "hline" | "cline" | "spacedrule", style?: string) => {
+        const tr = createTag("tr", kind, style);
         tr.setAttribute("aria-hidden", "true");
         tbody.append(tr);
         return tr;
+    };
+
+    // a rule with its own width and space (booktabs); parts that overlap are drawn as one
+    const spacedRule = ({ width, above, below, parts }: SpacedRule) => {
+        const tr = ruleRow("spacedrule", lengthStyle({ "--rulewidth": width, "--aboverule": above, "--belowrule": below }));
+
+        if (!width || !parts) {
+            tr.append(td(width ? "rule" : "", "", n));
+            return;
+        }
+
+        let filled = 0;             // the col after the last part
+
+        for (const part of [ ...parts ].sort((a, b) => a.first - b.first)) {
+            const from = Math.max(start[part.first], filled);
+            const to = end[part.last];
+
+            if (from >= to)
+                continue;
+
+            if (from > filled)
+                tr.append(td("", "", from - filled));
+
+            tr.append(td("rule", lengthStyle({
+                "--rulewidth": part.width?.eq(width) ? undefined : part.width,
+                "padding-left": part.trimLeft,
+                "padding-right": part.trimRight
+            }), to - from));
+            filled = to;
+        }
     };
 
     const horizontalRules = (rules: Rule[]) => {
@@ -171,6 +209,12 @@ export function createTable(table: Table<Node>, lengths: string[]): HTMLElement
         for (const rule of rules) {
             if (rule === "hline") {
                 ruleRow("hline").append(td("", "", n));
+                clines = undefined;
+                continue;
+            }
+
+            if (!("first" in rule)) {
+                spacedRule(rule);
                 clines = undefined;
                 continue;
             }
