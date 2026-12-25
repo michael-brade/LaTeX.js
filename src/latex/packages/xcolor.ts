@@ -71,8 +71,43 @@ function hsbToRgb(h: number, s: number, b: number): RGB
     return ([[b, t, p], [q, b, p], [p, b, t], [p, q, b], [t, p, b], [b, p, q]] as RGB[])[i];
 }
 
+// xcolor's default \rangetHsb: the hue° x of tHsb is the hue° y of Hsb, linear in between, with 0,0 and 360,360 (360 is
+// \rangeHsb) at the ends
+const tHsbHues = [ [ 0, 0 ], [ 60, 30 ], [ 120, 60 ], [ 180, 120 ], [ 210, 180 ], [ 240, 240 ], [ 360, 360 ] ];
+
+// the hue° in Hsb of a hue° in tHsb
+function tHsbToHsb(hue: number): number
+{
+    for (let i = 1; i < tHsbHues.length; i++) {
+        const [ x0, y0 ] = tHsbHues[i - 1], [ x1, y1 ] = tHsbHues[i];
+        if (hue < x1)
+            return y0 + (y1 - y0) / (x1 - x0) * (hue - x0);
+    }
+
+    return hue;
+}
+
+// the color of a wavelength in nm, in hsb, with the correction γ = 1 like xcolor's implementation
+function waveToHsb(lambda: number): [ number, number, number ]
+{
+    const hue = lambda < 440 ? 4 + clamp((lambda - 440) / (380 - 440))
+              : lambda < 490 ? 4 - clamp((lambda - 440) / (490 - 440))
+              : lambda < 510 ? 2 + clamp((lambda - 510) / (490 - 510))
+              : lambda < 580 ? 2 - clamp((lambda - 510) / (580 - 510))
+              : lambda < 645 ?     clamp((lambda - 645) / (580 - 645))
+              : 0;
+
+    // the intensity falls off near the limits of vision
+    const brightness = lambda < 420 ? clamp(0.3 + 0.7 * (lambda - 380) / (420 - 380))
+                     : lambda > 700 ? clamp(0.3 + 0.7 * (lambda - 780) / (700 - 780))
+                     : 1;
+
+    return [ hue / 6, 1, brightness ];
+}
+
 // the color of a spec in a model other than named, or undefined if the model is not supported or the spec doesn't fit
-// it; the conversions are the ones of xcolor.pdf, section 6.3 (named is resolved when a color is made, see #makeColor)
+// it; the conversions are the ones of xcolor.pdf, section 6.3 (named is resolved when a color is made, see #makeColor),
+// with xcolor's default ranges of the models (\rangeRGB, \rangeHSB, \rangeGray, \rangeHsb, \rangetHsb)
 function specToRgb(model: string, spec: ColorSpec): RGB | undefined
 {
     const v = Array.isArray(spec) ? spec : [];
@@ -87,6 +122,9 @@ function specToRgb(model: string, spec: ColorSpec): RGB | undefined
         case "cmyk": rgb = v.length === 4 ? v.slice(0, 3).map(c => 1 - Math.min(1, c + v[3])) : undefined; break;
         case "hsb":  rgb = v.length === 3 ? hsbToRgb(v[0], v[1], v[2]) : undefined; break;
         case "HSB":  rgb = v.length === 3 ? hsbToRgb(v[0] / 240, v[1] / 240, v[2] / 240) : undefined; break;
+        case "Hsb":  rgb = v.length === 3 ? hsbToRgb(v[0] / 360, v[1], v[2]) : undefined; break;
+        case "tHsb": rgb = v.length === 3 ? hsbToRgb(tHsbToHsb(v[0]) / 360, v[1], v[2]) : undefined; break;
+        case "wave": rgb = v.length === 1 ? hsbToRgb(...waveToHsb(v[0])) : undefined; break;
         case "HTML": {
             const hex = String(spec).padStart(6, "0");
             rgb = /^[0-9a-f]{6}$/i.test(hex) ? [ 0, 2, 4 ].map(i => parseInt(hex.substring(i, i + 2), 16) / 255) : undefined;
@@ -230,7 +268,7 @@ export class XColor
     // in xcolor, a spec of the named model is the color of that name when it is given, so it doesn't change with that
     // color, and colors cannot refer to each other in a loop. Of the models, xcolor uses only the first one (if the
     // target model is natural), so of a model that comes again only the first spec counts, and an undefined name is an
-    // error only in the first model: the other models are a fallback of LaTeX.js for models it doesn't support.
+    // error only in the first model; LaTeX.js uses the other models only if the spec of the first one doesn't fit it.
     #makeColor(models: string[], specs: ColorSpec[]): ColorData
     {
         const color: ColorData = {};
@@ -293,7 +331,8 @@ export class XColor
         return color ? dataToRgb(color) : this.g.error(`undefined color '${name}'`);
     }
 
-    // the color of an expression, or undefined if it or one of its colors is not supported
+    // the color of an expression, or undefined if it or one of its colors is not supported; the colors are mixed in rgb,
+    // while xcolor mixes in the model of the first color, which gives other colors for hsb and for cmyk with c + k > 1
     #exprToRgb(expr: ColorExpression): RGB | undefined
     {
         if (expr.name === undefined)
@@ -311,8 +350,9 @@ export class XColor
     }
 
     // The colors given by the arguments of a color macro before its text: an expression for each color, or a model
-    // list and a spec list for each color (see #makeColor). A color that is not defined is an error, one that is not
-    // supported is reported on the console and undefined.
+    // list and a spec list for each color (see #makeColor). A color that is not defined is an error; one that is not
+    // supported (an extended expression, a color series or a function), or whose spec doesn't fit its model, is
+    // reported on the console and undefined.
     private colorsOf(args: unknown[]): (RGB | undefined)[]
     {
         if (isExpression(args[0]))

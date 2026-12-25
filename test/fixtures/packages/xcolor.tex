@@ -191,7 +191,8 @@ color models
 \begin{document}
 \textcolor[cmyk]{0.5,0,0,0.5}{a} \textcolor[cmy]{0,1,0.5}{b} \textcolor[hsb]{0.5,1,1}{c} \textcolor[HSB]{80,240,240}{d}
 \textcolor[gray]{0.25}{e} \textcolor[Gray]{3}{f} \textcolor[RGB]{255,128,0}{g} \textcolor[HTML]{0072B2}{h}
-\textcolor[named]{teal}{i} \textcolor[wave/rgb]{500/1,0,0}{j}
+\textcolor[named]{teal}{i} \textcolor[Hsb]{150,1,1}{j} \textcolor[tHsb]{150,1,1}{k} \textcolor[wave]{400}{l}
+\textcolor[wave/rgb]{590/1,0,0}{m}
 \end{document}
 .
 <div class="body">
@@ -205,7 +206,10 @@ color models
  <span style="color: rgb(255, 128, 0);">g</span>
  <span style="color: rgb(0, 114, 178);">h</span>
  <span style="color: rgb(0, 128, 128);">i</span>
- <span style="color: rgb(255, 0, 0);">j</span>
+ <span style="color: rgb(0, 255, 128);">j</span>
+ <span style="color: rgb(128, 255, 0);">k</span>
+ <span style="color: rgb(111, 0, 166);">l</span>
+ <span style="color: rgb(255, 216, 0);">m</span>
 </p>
 </div>
 .
@@ -215,18 +219,15 @@ colors that are not supported, and an empty text
 .
 \documentclass{article}
 \usepackage{xcolor}
-\definecolor{w}{wave}{500}
 \begin{document}
 a\textcolor{red}{}\textcolor{rgb:red,1;blue,2}{b}
 \textcolor{red>wheel,1,3}{c}
-\textcolor{w}{d}
-\textcolor[wave]{500}{e}
-\fcolorbox{w}{yellow}{f}
+\fcolorbox{rgb:red,1;blue,2}{yellow}{d}
 \end{document}
 .
 <div class="body">
-<p>ab c d e
- <span class="hbox frame colorbox" style="background-color: rgb(255, 255, 0);">f</span></p>
+<p>ab c
+ <span class="hbox frame colorbox" style="background-color: rgb(255, 255, 0);">d</span></p>
 </div>
 .
 

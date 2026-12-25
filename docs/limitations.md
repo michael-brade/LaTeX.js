@@ -19,13 +19,12 @@
 - Macros that have no effect on the HTML are accepted and ignored, e.g. `\NeedsTeXFormat`, `\DocumentMetadata`,
   `\makeindex`, `\pagenumbering`, and `\pagestyle`. `\PassOptionsToPackage` and `\PassOptionsToClass` are ignored as
   well: a package only gets the options of its `\usepackage` and those of the documentclass.
-- Of `xcolor` (and `color`), there are the colors of text and boxes: `\color`, `\textcolor`, `\colorbox`, `\fcolorbox`,
-  `\definecolor` and `\definecolorset`, with the base colors and those of the options `dvipsnames`, `svgnames` and
-  `x11names` (with a star, for `\definecolors` and `\providecolors`), the models `rgb`, `RGB`, `HTML`, `gray`, `Gray`,
-  `cmy`, `cmyk`, `hsb`, `HSB` and `named`, and expressions like `-red!30!blue!50` or `.!50`. Extended expressions,
-  color series, `\colorlet`, `\pagecolor`, and colors in tables are missing. Like in <latex/>, a color that is not
-  defined is an error; one that is not supported is reported on the console and has no effect. Unlike in <latex/>, a
-  color defined in a group stays defined after it.
+- Of `xcolor` (and `color`), all the models are supported with their default ranges, except `ps`, which is PostScript
+  code. Extended expressions, color series, functions like `>wheel`, `\colorlet`, `\pagecolor`, and colors in tables are
+  still missing. A color that is not supported is reported on the console and has no effect. Unlike in <latex/>, a color
+  defined in a group stays defined after it, the ranges of the models (`\rangeRGB` etc.) can't be changed, and colors
+  are mixed in `rgb`: `xcolor` mixes in the model of the first color, which gives other colors for the models based on
+  `hsb`, and for `cmyk` colors where a component and black add up to more than 1.
 
 
 ## ... due to HTML and CSS
