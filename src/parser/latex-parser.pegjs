@@ -380,7 +380,7 @@ identifier "identifier" =
     $char+
 
 // key can contain pretty much anything but = and ,
-key_atom = char / digit / [-$&_/@] / ![=,] utf8_char
+key_atom = char / digit / [-$&_/@] / ![=,] utf8_char / "\\" [a-z@]i+
 
 key
   = $(key_atom+ (sp+ key_atom+)*)
@@ -580,9 +580,10 @@ csv_group       =   _ begin_group _
 // lengths
 length_unit     =   _ @("sp" / "pt" / "bp" / "px" / "dd" / "mm" / "pc" / "cc" / "cm" / "in" / "ex" / "em") !char _
 
-  // TODO: should be able to use variables and maths: 2\parskip etc.
 length          =   l:float u:length_unit (plus float length_unit)? (minus float length_unit)?
                     { return new Length(g, l, u); }
+                  / f:(@float _ / "-" { return -1; })? escape name:identifier &{ return g.hasLength(name); } _
+                    { const l = g.length(name); return f === null ? l : l.mul(f); }       // 0.5\textwidth, -\parindent
 
 // {length}
 length_group    =   _ begin_group _
@@ -929,7 +930,7 @@ column_sep =
 
 extracolsep =
     _ escape "extracolsep" !char _ begin_group _
-        l:(length / escape "fill" !char _ { return "fill"; })
+        l:(escape "fill" !char _ { return "fill"; } / length)     // \fill is also a length
     end_group
     { return l; }
 
