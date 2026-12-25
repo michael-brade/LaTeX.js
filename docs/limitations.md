@@ -19,6 +19,8 @@
 - Macros that have no effect on the HTML are accepted and ignored, e.g. `\NeedsTeXFormat`, `\DocumentMetadata`,
   `\makeindex`, `\pagenumbering`, and `\pagestyle`. `\PassOptionsToPackage` and `\PassOptionsToClass` are ignored as
   well: a package only gets the options of its `\usepackage` and those of the documentclass.
+- `\href` and `\url` only create a link if the URL is relative or has the scheme `http`, `https`, `mailto`, or `ftp`; for
+  any other scheme, e.g. `javascript:`, the text is shown without a link.
 
 
 ## ... due to HTML and CSS
