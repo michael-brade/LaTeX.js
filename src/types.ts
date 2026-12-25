@@ -296,3 +296,9 @@ export class Vector
         return new Vector(this.#x.add(l.mul(ux)), this.#y.add(l.mul(uy)));
     }
 }
+
+
+/**
+ * A color: its red, green and blue, each from 0 to 1
+ */
+export type RGB = readonly [ number, number, number ]

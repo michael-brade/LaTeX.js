@@ -20,3 +20,51 @@ line 3 (column 13): unknown color type
 .
 line 3 (column 13): color models and specs don't match
 .
+
+
+an undefined color
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+Text \textcolor{nonesuch}{more} text.
+\end{document}
+.
+line 4 (column 26): undefined color 'nonesuch'
+.
+
+
+an undefined color in a mix
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+Text {\color{red!30!nonesuch} more} text.
+\end{document}
+.
+line 4 (column 13): undefined color 'nonesuch'
+.
+
+
+an undefined background of \fcolorbox
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+Text \fcolorbox{red}{nonesuch}{more} text.
+\end{document}
+.
+line 4 (column 16): undefined color 'nonesuch'
+.
+
+
+\definecolor with an undefined color of the named model, like a loop
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{loop}{named}{loop}
+\begin{document}
+\end{document}
+.
+line 3 (column 13): undefined color 'loop'
+.

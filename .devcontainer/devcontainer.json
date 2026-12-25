@@ -28,9 +28,6 @@
     // "capAdd": ["SYS_PTRACE"],
     // "securityOpt": ["seccomp=unconfined"],
 
-    "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/${localWorkspaceFolderBasename},type=bind",
-    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
-
     "containerUser": "node",
     "containerEnv": { },
 
@@ -48,7 +45,8 @@
                 "dbaeumer.vscode-eslint",
                 "vitest.explorer",
                 "ms-vscode.hexeditor",
-                "timonwong.shellcheck"
+                "timonwong.shellcheck",
+                "Anthropic.claude-code"
             ]
         }
     },

@@ -634,6 +634,11 @@ h1, h2, h3, h4 {
     margin-bottom: 2px;
 }
 
+/* xcolor's \colorbox; \fcolorbox is also a .frame */
+.colorbox {
+    padding: var(--fboxsep);
+}
+
 
 /****************/
 /* environments */

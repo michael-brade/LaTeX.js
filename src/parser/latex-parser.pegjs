@@ -807,13 +807,25 @@ color_speclist_group    =   _ begin_group
 
 
 
-color           = (c_ext_expr / c_expr / c_name) func_expr*
+// a color expression, see ColorExpression in xcolor.ts: extended expressions, color series (the postfix) and functions
+// are parsed, but not supported, so of them, there is only the source
+color           = e:(c_ext_expr / c_expr) f:func_expr*
+                  { return f.length ? { source: text() } : { source: text(), ...e }; }
 
 c_ext_expr      = core_model ("," div:int)? ":" c_expr "," float (";" c_expr "," float)*
+                  { return {}; }
 
-c_expr          = c_prefix? c_name c_mix_expr? c_postfix?
+c_expr          = complement:c_prefix name:c_name mix:c_mix_expr? postfix:c_postfix?
+                  { return postfix ? {} : { complement, name, mix: mix ?? [] }; }
 
-c_mix_expr      = "!" c_pct ("!" c_name "!" c_pct)* ("!" c_name)?
+// !pct1!name1!pct2!name2...!pctn!namen: the color is mixed with each name in turn; the last name is white if it is
+// missing
+c_mix_expr      = "!" p:c_pct pn:("!" @c_name "!" @c_pct)* n:("!" @c_name)?
+                  {
+                      const pcts = [ p, ...pn.map(([, pct]) => pct) ];
+                      const names = [ ...pn.map(([ name ]) => name), n ?? "white" ];
+                      return pcts.map((pct, i) => ({ pct, name: names[i] }));
+                  }
 
 func_expr       = fn ("," fn_arg)*
 
@@ -822,7 +834,8 @@ fn              = ">" ("wheel" / "twheel")
 fn_arg          = float     // TODO...
 
 
-c_prefix        = m:"-"* { return m.length % 2 == 0; }
+// an odd number of minus signs: the complement
+c_prefix        = m:"-"* { return m.length % 2 == 1; }
 
 c_name          = $(char / digit)+ / $(".")
 
@@ -859,7 +872,7 @@ model_list      = core:(core_model ":")? cm:color_model cml:("/" color_model)*
 
 
 // a value of the HTML model (RRGGBB) is kept as a string: it would not survive as a number
-color_spec      = $(hex hex hex hex hex hex) !(char / digit)
+color_spec      = @$(hex hex hex hex hex hex) !(char / digit)
                 / f:float fl:((_ "," _ / sp+) @float)* !(char / digit)
                   { return [ f, ...fl ]; }
                 / c_name
