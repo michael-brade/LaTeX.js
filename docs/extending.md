@@ -128,11 +128,11 @@ The rest of the list (array entries) declares the arguments:
 |`kv`   | \{ } | key-value list                       | `key=value` or `key`, comma-separated; a value in braces may contain `=` and `,` | a `Map`; a key without a value maps to `true` |
 |`kv?`  |  [ ] | optional key-value list              | like `kv` | like `kv`, or `undefined` if it is not given |
 |  `u`  | \{ } | url                                  | a URL as specified by RFC3986 |  |
-|  `c`  | \{ } | color specification                  | *name* or *float* or *float,float,float* |  |
-|`c-ml` | \{ } | color model list                     ||  |
-|`c-ml?`| [ ]  | optional color model list            ||  |
-|`c-ssp`| \{ } | color set specification              ||  |
-|`c-spl`| \{ } | color specification list             ||  |
+|  `c`  | \{ } | color expression                     | a name, `.` for the current color, or an expression like `-red!30!blue!50` | `{ source, name, mix, complement }`: the expression as written, the name, the colors it is mixed with in turn (`{ pct, name }`), and whether it is the complement; of an extended expression, a color series or a function only `source` (see `ColorExpression` in `src/latex/packages/xcolor.ts`) |
+|`c-ml` | \{ } | color model list                     | models separated by `/`, e.g. `rgb/cmyk` | `{ core, models }` |
+|`c-ml?`| [ ]  | optional color model list            | like `c-ml` | like `c-ml` |
+|`c-ssp`| \{ } | color set specification              | `name,spec list;name,spec list;...` | an array of `{ name, speclist }` |
+|`c-spl`| \{ } | color specification list             | a specification for each model, separated by `/` | an array: for each model, an array of numbers, or a string (a value of the `HTML` model, or a name) |
 | `cs`  | \{ } | macro name                           | `\macro`, with or without braces | |
 | `reg` |      | register                             | a counter as `\value{counter}`, or a length `\name`: `{ counter: "name" }` or `{ length: "name" }` | |
 |  `r`  | \{ } | raw argument                         | the source without comments and without parsing it as <latex/> (nested groups have to be balanced), or a single token without braces: `\macro` or a character | |

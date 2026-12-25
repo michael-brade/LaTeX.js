@@ -14,7 +14,7 @@ import { Floats } from "./floats.ts"
 import { DocumentInfo } from "./document-info.ts"
 
 import type { Options } from "../options.ts"
-import type { Length, Vector } from "../types.ts"
+import type { Length, Vector, RGB } from "../types.ts"
 
 import type { ElementKind } from "./elements.ts"
 
@@ -133,6 +133,13 @@ export abstract class Generator<TNode = unknown> extends
 
     // create a container that typesets its content in the given number of columns
     abstract createMulticols(cols: number): TNode
+
+    /**
+     * Create a box around the content with a background color, like \colorbox; with frame, also with a frame like the
+     * one of \fbox, like \fcolorbox. Without a color, the box has no background, and the frame has the color of the
+     * text.
+     */
+    abstract createColorBox(content: TNode | undefined, background?: RGB, frame?: { color?: RGB }): TNode
 
     // create a table from its rows and cells, see Tables
     abstract createTable(table: Table<TNode>): TNode

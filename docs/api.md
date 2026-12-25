@@ -131,30 +131,36 @@ methods:
   `<span>` that contains block-level elements becomes a [custom element](limitations.md#due-to-html-and-css). Paragraphs
   and lists use the lengths that were changed in the document, like `\parindent`; the optional `lengths` (from
   `currentLengths()`) are the ones at the start of the element if it is created later, e.g. at the end of a paragraph.
-- `createText(text)`: a text node with the current font attributes, hyphenated
+- `createText(text)`: a text node with the current font attributes and color, hyphenated
 - `createVerbatim(text)`: verbatim text like `\verb`: an element in typewriter font, without hyphenation, and of the
-  current font attributes only with the size
+  current font attributes only with the size; it has the current color
 - `createFragment(...nodes)`: a fragment of the given nodes or arrays of nodes
 - `createLink(url, children)`, `createImage(width, height, url)`
+- `createColorBox(content, background, frame)`: a box around the content with the background color, like `\colorbox`;
+  with `frame` (`{ color }`), also with a frame like the one of `\fbox` in that color, like `\fcolorbox`. Without a
+  color, the box has no background, and the frame has the color of the text
 - `macro(name, args)`: the output of another macro, e.g. `this.g.macro("LaTeX")`
 - `beginList(item, list)`: called by the macro of a vertical-mode environment, makes the environment a list: `item`
   makes its items, `list` the list from them, see [Environments](extending.md#environments)
 
-**Groups and fonts**
+**Groups, fonts and colors**
 
-- `enterGroup(copyAttrs)`, `exitGroup()`: like `{` and `}`; font changes last until the end of the current group.
-  By default, text created in the group only gets the font attributes set in the group itself: a macro's result gets
-  the current attributes from `macro()` anyway, so they aren't repeated inside it. With `copyAttrs = true`, the text
-  also gets the attributes of the enclosing groups, as in `{...}` in the text and in environments, whose output nobody
-  adds them to. Groups have to be nested properly: a group that a macro enters has to be exited by the same macro, or,
-  if it is the macro of an environment, by the macro at the end of the environment.
+- `enterGroup(copyAttrs)`, `exitGroup()`: like `{` and `}`; changes of the font and the color last until the end of
+  the current group. By default, text created in the group only gets the attributes (font and color) set in the group
+  itself: a macro's result gets the current attributes from `macro()` anyway, so they aren't repeated inside it. With
+  `copyAttrs = true`, the text also gets the attributes of the enclosing groups, as in `{...}` in the text and in
+  environments, whose output nobody adds them to. Groups have to be nested properly: a group that a macro enters has
+  to be exited by the same macro, or, if it is the macro of an environment, by the macro at the end of the
+  environment.
 - `setFontFamily(family)`: `"rm"`, `"sf"` or `"tt"`
 - `setFontWeight(weight)`: `"md"` or `"bf"`
 - `setFontShape(shape)`: `"up"`, `"it"`, `"sl"` or `"sc"`; `"em"` toggles between italic and upright
 - `setFontSize(size)`: `"tiny"`, `"scriptsize"`, `"footnotesize"`, `"small"`, `"normalsize"`, `"large"`, `"Large"`,
   `"LARGE"`, `"huge"` or `"Huge"`
-- `fontFamily()`, `fontWeight()`, `fontShape()`, `fontSize()`, `textDecoration()`: the value that was set in the
-  current group, or that the group copied from its parent; `undefined` if the one of the surrounding text still applies
+- `setColor(color)`: the color of the text, like `\color`; a color is an array `[red, green, blue]`, each from 0 to 1
+- `fontFamily()`, `fontWeight()`, `fontShape()`, `fontSize()`, `textDecoration()`, `color()`: the value that was set
+  in the current group, or that the group copied from its parent; `undefined` if the one of the surrounding text still
+  applies
 - `setAlignment(alignment)`: `"centering"`, `"raggedright"` or `"raggedleft"`
 
 **Counters and lengths**

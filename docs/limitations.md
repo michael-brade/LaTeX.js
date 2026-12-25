@@ -19,6 +19,13 @@
 - Macros that have no effect on the HTML are accepted and ignored, e.g. `\NeedsTeXFormat`, `\DocumentMetadata`,
   `\makeindex`, `\pagenumbering`, and `\pagestyle`. `\PassOptionsToPackage` and `\PassOptionsToClass` are ignored as
   well: a package only gets the options of its `\usepackage` and those of the documentclass.
+- Of `xcolor` (and `color`), there are the colors of text and boxes: `\color`, `\textcolor`, `\colorbox`, `\fcolorbox`,
+  `\definecolor` and `\definecolorset`, with the base colors and those of the options `dvipsnames`, `svgnames` and
+  `x11names` (with a star, for `\definecolors` and `\providecolors`), the models `rgb`, `RGB`, `HTML`, `gray`, `Gray`,
+  `cmy`, `cmyk`, `hsb`, `HSB` and `named`, and expressions like `-red!30!blue!50` or `.!50`. Extended expressions,
+  color series, `\colorlet`, `\pagecolor`, and colors in tables are missing. A color that is not defined or not
+  supported is reported on the console and has no effect. Unlike in <latex/>, a color defined in a group stays defined
+  after it.
 
 
 ## ... due to HTML and CSS

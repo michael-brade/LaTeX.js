@@ -15,7 +15,7 @@ import katex from 'katex'
 // only English is bundled; other languages are passed in as a function via the "hyphenate" option
 import { hyphenateSync as hyphenateEn } from "hyphen/en"
 
-import { Length, type Vector } from '../../types.ts'
+import { Length, type Vector, type RGB } from '../../types.ts'
 import { fontSizes, standardSizes, standardSize, cssVariables, listSpacing } from '../../latex/documentclasses/size.ts'
 
 
@@ -28,6 +28,11 @@ const tableLengths: [string, number][] = [
 ];
 
 
+// a color in CSS
+function cssColor(color: RGB): string
+{
+    return "rgb(" + color.map(c => Math.round(c * 255)).join(", ") + ")";
+}
 
 
 
@@ -491,10 +496,12 @@ export class HtmlGenerator extends Generator<Node>
     }
 
     // create verbatim text (\verb): typewriter font, no hyphenation, and of the
-    // current font attributes only the size
+    // current attributes only the size and the color
     override createVerbatim(t: string): HTMLElement
     {
-        return this.create(Elements.verb, t ? document.createTextNode(t) : null, this.fontSize());
+        const el = this.create(Elements.verb, t ? document.createTextNode(t) : null, this.fontSize());
+        this.#applyColor(el, this.color());
+        return el;
     }
 
     // create a fragment; arguments may be Node(s) and/or arrays of Node(s)
@@ -534,6 +541,19 @@ export class HtmlGenerator extends Generator<Node>
     {
         const el = this.createElement(HtmlFactories.multicols(cols));
         this.useLengths(el, [ "columnsep", "columnseprule" ]);
+        return el;
+    }
+
+    override createColorBox(content: Node | undefined, background?: RGB, frame?: { color?: RGB }): HTMLElement
+    {
+        const el = this.create(Elements.inline, content, frame ? "hbox frame colorbox" : "hbox colorbox");
+
+        if (frame?.color)
+            el.style.borderColor = cssColor(frame.color);
+        if (background)
+            el.style.backgroundColor = cssColor(background);
+
+        this.useLengths(el, frame ? [ "fboxsep", "fboxrule" ] : [ "fboxsep" ]);
         return el;
     }
 
@@ -608,11 +628,16 @@ export class HtmlGenerator extends Generator<Node>
             macros: { "\\ensuremath": "{#1}" }
         });
 
-        // math doesn't have the current font attributes, except for the size;
+        // math doesn't have the current font attributes, except for the size and color;
         // always inline: display math lives inside a <p> and KaTeX's .katex-display span
         // has display:block itself
         const size = this.fontSize();
-        return size ? this.create(Elements.inline, f, size) : f;
+        if (!size && !this.color())
+            return f;
+
+        const el = this.create(Elements.inline, f, size);
+        this.#applyColor(el, this.color());
+        return el;
     }
 
     //// references
@@ -696,6 +721,21 @@ export class HtmlGenerator extends Generator<Node>
             .filter(Boolean).join(" ");
     }
 
+    // the color (if there is one) as a style of the element
+    #applyColor(el: HTMLElement, color: RGB | undefined): void
+    {
+        if (color)
+            el.style.color = cssColor(color);
+    }
+
+    // an element of the given kind around the nodes, with the given CSS classes and color
+    #wrap(kind: ElementKind, nodes: Node | Node[], classes: string, color?: RGB): HTMLElement
+    {
+        const el = this.create(kind, nodes, classes);
+        this.#applyColor(el, color);
+        return el;
+    }
+
 
     /**
      * This wraps the current attribute values around the given element or array of elements.
@@ -712,8 +752,9 @@ export class HtmlGenerator extends Generator<Node>
     override addAttributes(nodes: Node[]): Node[]
     override addAttributes(nodes: Node|Node[]): Node|Node[]
     {
-        const attrs = this.#inlineAttributes();
-        if (!attrs)
+        const classes = this.#inlineAttributes();
+        const color = this.color();
+        if (!classes && !color)
             return nodes;
 
         // instanceof: here we need the "window." prefix because the CLI and tests only set
@@ -721,15 +762,15 @@ export class HtmlGenerator extends Generator<Node>
         // erase types after instanceof
         if (nodes instanceof window.HTMLElement) {
             if (isBlockLevel(nodes))
-                return this.create(Elements.block, nodes, attrs);
+                return this.#wrap(Elements.block, nodes, classes, color);
 
-            return this.create(Elements.inline, nodes, attrs);
+            return this.#wrap(Elements.inline, nodes, classes, color);
         } else if (nodes instanceof window.SVGElement || nodes instanceof window.Text) {
-            return this.create(Elements.inline, nodes, attrs);
+            return this.#wrap(Elements.inline, nodes, classes, color);
         } else if (nodes instanceof window.DocumentFragment) {
-            return this.createFragment(this.#wrapNodes([...nodes.childNodes], attrs)) as Node;
+            return this.createFragment(this.#wrapNodes([...nodes.childNodes], classes, color)) as Node;
         } else if (Array.isArray(nodes)) {
-            return this.#wrapNodes(nodes, attrs);
+            return this.#wrapNodes(nodes, classes, color);
         } else {
             console.warn("addAttributes got an unknown/unsupported argument:", nodes);
         }
@@ -740,22 +781,22 @@ export class HtmlGenerator extends Generator<Node>
     // wrap a sequence of inline nodes in one inline element,
     // but each block on its own in a block element
     //
-    // attrs is a space-separated list of CSS classes
-    #wrapNodes(nodes: Node[], attrs: string): Node[]
+    // classes is a space-separated list of CSS classes
+    #wrapNodes(nodes: Node[], classes: string, color?: RGB): Node[]
     {
         const result: Node[] = []
         let inlineRun: Node[] = []
 
         const finishRun = () => {
             if (inlineRun.length)
-                result.push(this.create(Elements.inline, inlineRun, attrs))
+                result.push(this.#wrap(Elements.inline, inlineRun, classes, color))
             inlineRun.length = 0
         }
 
         for (const node of nodes) {
             if (node instanceof window.HTMLElement && isBlockLevel(node)) {
                 finishRun()
-                result.push(this.create(Elements.block, node, attrs))
+                result.push(this.#wrap(Elements.block, node, classes, color))
             } else
                 inlineRun.push(node)
         }

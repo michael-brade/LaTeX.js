@@ -326,72 +326,54 @@ export class XColor
 
     // using colors
 
-    // {name/expression} or [model-list]{color spec list}
+    // \color{expression} or \color[model-list]{spec-list}: the color of the text until the end of the group
     @Macro('HV')
     @Args([["c-ml?", "c-spl"], ["c"]], "is")      // like in LaTeX, \color ignores the spaces after it
-    public color(...args: any[]): void
+    public color(...args: unknown[]): void
     {
-        if (args.length === 1)
-            console.log("got color expression");
-        else
-            console.log("got model/color spec");
+        const [ color ] = this.colorsOf(args);
+        if (color)
+            this.g.setColor(color);
     }
 
-    // args.\color =       <[ HV c-ml? c-spl ]>
-    // \color      : (model, colorspec) ->
-
-    // {name/expression}{text} or [model-list]{color spec list}{text}
+    // \textcolor{expression}{text} or \textcolor[model-list]{spec-list}{text}: like {\color...text}
     //
-    // Like in xcolor (\leavevmode{\color...text}), it leaves vertical mode and its text is a group; declared
-    // "X g" like the font commands: called first with the color only, before the text is parsed, then with the
-    // parsed text too.
+    // Declared "X g" like the font commands: called first with the color only, before the text is parsed, to begin a
+    // group with the color; then with the text too, to end it.
     @Macro('H')
     @Args([["c-ml?", "c-spl"], ["c"]], "X", "g")
-    public textcolor(...args: any[]): Node[] | void
+    public textcolor(...args: unknown[]): unknown[] | void
     {
-        const text = args[args.length - 1];
-        if (typeof text?.nodeType !== "number") {
-            this.g.leaveVmode();
+        // the color is one argument, an expression, or two, a model list and a spec list
+        const n = isExpression(args[0]) ? 1 : 2;
+
+        if (args.length === n) {
             this.g.enterGroup();
+            this.color(...args);
             return;
         }
 
+        // an empty text is undefined
+        const text = args[n] === undefined ? undefined : this.g.addAttributes(args[n]);
         this.g.exitGroup();
-        const color = this.css(args.slice(0, -1));
-        if (!color)
-            return [ text ];
-
-        const el = this.g.create(Elements.inline, text as Node) as HTMLElement;
-        el.style.color = color;
-        return [ el ];
+        return [ text ];
     }
 
-    // \colorbox{name}{text}
-    // \colorbox[model]{specification}{text}
+    // \colorbox{expression}{text} or \colorbox[model-list]{spec-list}{text}
     @Macro('H')
     @Args([["c-ml?", "c-spl"], ["c"]], "hg")
-    public colorbox(...args: any[]): Node[]
+    public colorbox(...args: unknown[]): unknown[]
     {
-        const el = this.g.create(Elements.inline, args[args.length - 1] as Node, "hbox colorbox") as HTMLElement;
-        const bg = this.css(args.slice(0, -1));
-        if (bg) el.style.backgroundColor = bg;
-        this.g.useLengths(el, [ "fboxsep" ]);
-        return [ el ];
+        const [ background ] = this.colorsOf(args.slice(0, -1));
+        return [ this.g.createColorBox(args.at(-1), background) ];
     }
 
-    // \fcolorbox{frame}{background}{text}
-    // \fcolorbox[model]{frame specification}{background specification}{text}
+    // \fcolorbox{frame}{background}{text} or \fcolorbox[model-list]{frame spec-list}{background spec-list}{text}
     @Macro('H')
     @Args([["c-ml?", "c-spl", "c-spl"], ["c", "c"]], "hg")
-    public fcolorbox(...args: any[]): Node[]
+    public fcolorbox(...args: unknown[]): unknown[]
     {
-        const el = this.g.create(Elements.inline, args[args.length - 1] as Node, "hbox fcolorbox") as HTMLElement;
-        const [ border, bg ] = args.length === 4
-            ? [ this.css([ args[0], args[1] ]), this.css([ args[0], args[2] ]) ]
-            : [ this.css([ args[0] ]), this.css([ args[1] ]) ];
-        if (border) el.style.borderColor = border;
-        if (bg) el.style.backgroundColor = bg;
-        this.g.useLengths(el, [ "fboxsep", "fboxrule" ]);
-        return [ el ];
+        const [ frame, background ] = this.colorsOf(args.slice(0, -1));
+        return [ this.g.createColorBox(args.at(-1), background, { color: frame }) ];
     }
 }

@@ -11,7 +11,9 @@ This is \textcolor{magenta}{kind of red} text.
 \end{document}
 .
 <div class="body">
-<p>This is <span style="color: rgb(255, 0, 255);">kind of red</span> text.</p>
+<p><span style="color: rgb(255, 0, 0);">This is </span>
+<span style="color: rgb(255, 0, 0);"><span style="color: rgb(255, 0, 255);">kind of red</span></span>
+<span style="color: rgb(255, 0, 0);"> text.</span></p>
 </div>
 .
 
@@ -123,9 +125,9 @@ colored text and boxes
  <span style="color: rgb(0, 255, 255);">f</span>
  g
  <span class="hbox colorbox" style="background-color: rgb(255, 255, 0);">h</span>
- <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(255, 255, 255);">i</span>
+ <span class="hbox frame colorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(255, 255, 255);">i</span>
  <span class="hbox colorbox" style="background-color: rgb(255, 0, 0);">j</span>
- <span class="hbox fcolorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(0, 255, 0);">k</span></p>
+ <span class="hbox frame colorbox" style="border-color: rgb(255, 0, 0); background-color: rgb(0, 255, 0);">k</span></p>
 </div>
 .
 
@@ -142,6 +144,91 @@ colored text and boxes
 <div class="body">
 <p><span style="color: rgb(255, 0, 0);">a <span class="bf">b </span>
 <span class="bf"><span style="color: rgb(0, 0, 255);">c</span></span></span> d</p>
+</div>
+.
+
+
+#
+\color in groups and paragraphs, and in \textcolor, \verb, math and boxes
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+a {\color{red} b \bfseries c} d \textcolor{red}{e \color{blue} f} g
+
+\color{blue}
+h \textcolor{.!50}{i} {\color{-.} j}
+
+k {\color{red} \verb|l| $m$ \fbox{n}}
+\end{document}
+.
+<div class="body">
+<p>a
+ <span style="color: rgb(255, 0, 0);">b </span>
+<span class="bf" style="color: rgb(255, 0, 0);">c</span>​ d
+ <span style="color: rgb(255, 0, 0);">e
+ <span style="color: rgb(0, 0, 255);">f</span></span> g</p>
+<p>
+<span style="color: rgb(0, 0, 255);">h </span>
+<span style="color: rgb(0, 0, 255);">
+<span style="color: rgb(128, 128, 255);">i</span></span>
+<span style="color: rgb(0, 0, 255);"> </span>
+<span style="color: rgb(255, 255, 0);">j</span></p>
+<p>
+<span style="color: rgb(0, 0, 255);">k </span>
+<code class="tt" style="color: rgb(255, 0, 0);">l</code>
+<span style="color: rgb(255, 0, 0);"> </span>
+<span style="color: rgb(255, 0, 0);">
+<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span></span>
+<span style="color: rgb(255, 0, 0);"> </span>
+<span style="color: rgb(255, 0, 0);"><span class="hbox frame"><span>n</span></span></span></p>
+</div>
+.
+
+
+color models
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\textcolor[cmyk]{0.5,0,0,0.5}{a} \textcolor[cmy]{0,1,0.5}{b} \textcolor[hsb]{0.5,1,1}{c} \textcolor[HSB]{80,240,240}{d}
+\textcolor[gray]{0.25}{e} \textcolor[Gray]{3}{f} \textcolor[RGB]{255,128,0}{g} \textcolor[HTML]{0072B2}{h}
+\textcolor[named]{teal}{i} \textcolor[wave/rgb]{500/1,0,0}{j}
+\end{document}
+.
+<div class="body">
+<p>
+<span style="color: rgb(0, 128, 128);">a</span>
+ <span style="color: rgb(255, 0, 128);">b</span>
+ <span style="color: rgb(0, 255, 255);">c</span>
+ <span style="color: rgb(0, 255, 0);">d</span>
+ <span style="color: rgb(64, 64, 64);">e</span>
+ <span style="color: rgb(51, 51, 51);">f</span>
+ <span style="color: rgb(255, 128, 0);">g</span>
+ <span style="color: rgb(0, 114, 178);">h</span>
+ <span style="color: rgb(0, 128, 128);">i</span>
+ <span style="color: rgb(255, 0, 0);">j</span>
+</p>
+</div>
+.
+
+
+colors that are undefined or not supported, and an empty text
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{loop}{named}{loop}
+\begin{document}
+a\textcolor{red}{}\textcolor{nonesuch}{b}
+\textcolor{loop}{c}
+\textcolor{red!!+}{d}
+\textcolor[wave]{500}{e}
+\fcolorbox{nonesuch}{yellow}{f}
+\end{document}
+.
+<div class="body">
+<p>ab c d e
+ <span class="hbox frame colorbox" style="background-color: rgb(255, 255, 0);">f</span></p>
 </div>
 .
 
