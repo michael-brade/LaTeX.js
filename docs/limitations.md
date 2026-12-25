@@ -150,7 +150,7 @@ won't notice a difference to <latex/>, but there are some:
 
 - The predefined macros are JavaScript, and some of them call each other directly. Redefining a macro with
   `\renewcommand` changes every use of it in the document and by macros that look it up by name (e.g. `\abstractname`,
-  `\thesection`, `\labelitemi`), but not by those.
+  `\thesection`, also in `\thesubsection`, `\labelitemi`), but not by those.
 
 
 ### Expansion and Execution

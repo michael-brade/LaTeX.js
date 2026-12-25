@@ -137,6 +137,8 @@ methods:
 - `createFragment(...nodes)`: a fragment of the given nodes or arrays of nodes
 - `createLink(url, children)`, `createImage(width, height, url)`
 - `macro(name, args)`: the output of another macro, e.g. `this.g.macro("LaTeX")`
+- `nestedMacro(name)`: the same for a macro without arguments whose output is part of the result of this macro: the
+  current font attributes are only added once
 - `beginList(item, list)`: called by the macro of a vertical-mode environment, makes the environment a list: `item`
   makes its items, `list` the list from them, see [Environments](extending.md#environments)
 
