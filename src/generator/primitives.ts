@@ -62,8 +62,8 @@ export function Primitives<TBase extends Constructor<AttributesAPI>>(Base: TBase
 
         ligature(l: string): string
         {
-            // no ligatures in tt
-            if (this._activeAttributeValue('fontFamily') === 'tt')
+            // no ligatures in tt, except for these two, which TeX's typewriter fonts have as well
+            if (l !== '!`' && l !== '?`' && this._activeAttributeValue('fontFamily') === 'tt')
                 return l;
 
             // TODO: if the ligature doesn't exist, it's a programming error -> throw?
