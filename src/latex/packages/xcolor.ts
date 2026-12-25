@@ -2,6 +2,7 @@ import type { Generator } from '../../generator/generator.ts';
 import { Macro, Args } from '../../macros.ts';
 import type { PackageOpts } from "../../options.ts";
 import type { RGB } from "../../types.ts";
+import { colorSets, type ColorSet } from "./xcolor-names.ts";
 
 
 // the specification of a color in one model: its components, e.g. [1, 0, 0] in rgb; a value of the HTML model, e.g.
@@ -118,6 +119,9 @@ export class XColor
         Object.entries(baseColors).map(([ name, rgb ]) => [ name, { rgb: [ ...rgb ] } ])
     );
 
+    // the colors that the options with a star (like dvipsnames*) prepare for \definecolors and \providecolors
+    #prepared = new Map<string, ColorData>();
+
     // CTOR
     constructor(generator: Generator, options?: PackageOpts)
     {
@@ -127,6 +131,10 @@ export class XColor
         if (!this.options)
             return
 
+        // the sets of predefined colors that were already loaded during the processing of the options
+        const loaded = new Set<string>();
+
+        // in the order of the options: those of the documentclass, then those of \usepackage
         for (const opt of this.options.keys()) {
 
             // xcolor, 2.1.2
@@ -145,19 +153,32 @@ export class XColor
                 case "monochrome":
                     break;
 
-                // predefined colors
+                // predefined colors: like in xcolor 3.02, a set overrides the colors of the sets before it; with a
+                // star, its colors are only prepared for \definecolors and \providecolors; of the two options of a
+                // set, only the first one counts
                 case "dvipsnames":
                 case "dvipsnames*":
                 case "svgnames":
                 case "svgnames*":
                 case "x11names":
-                case "x11names*":
+                case "x11names*": {
+                    const set = opt.replace(/\*$/, "") as keyof typeof colorSets;
+                    if (!loaded.has(set))
+                        this.#addColors(opt.endsWith("*") ? this.#prepared : this.colors, colorSets[set]);
+                    loaded.add(set);
                     break;
+                }
 
                 default:
                     break;
             }
         }
+    }
+
+    #addColors(colors: Map<string, ColorData>, set: ColorSet): void
+    {
+        for (const [ name, spec ] of Object.entries(set.colors))
+            colors.set(name, { [set.model]: [ ...spec ] });
     }
 
     // defining colors
@@ -198,6 +219,32 @@ export class XColor
         }
 
         this.colors.set(name, color);
+    }
+
+    // \definecolors{id-list}: define prepared colors (see #prepared), each by its name, or as name=prepared name; a
+    // name that was not prepared is ignored
+    @Macro('HV')
+    @Args('kv')
+    public definecolors(ids: Map<string, string | true>): void
+    {
+        this.#definePrepared(ids, false);
+    }
+
+    // \providecolors{id-list}: like \definecolors, but only the colors that are not defined yet
+    @Macro('HV')
+    @Args('kv')
+    public providecolors(ids: Map<string, string | true>): void
+    {
+        this.#definePrepared(ids, true);
+    }
+
+    #definePrepared(ids: Map<string, string | true>, provide: boolean): void
+    {
+        for (const [ name, source ] of ids) {
+            const color = this.#prepared.get(source === true ? name : source);
+            if (color && !(provide && this.colors.has(name)))
+                this.colors.set(name, color);
+        }
     }
 
 

@@ -101,9 +101,17 @@ colored text and boxes
 \definecolor{k}{cmyk}{0,1,1,0}
 
 \begin{document}
-\textcolor{red!50}{a} \textcolor{blue!50!black}{b} \textcolor[rgb]{0,0.5,0}{c} \textcolor{c1}{d}
-\textcolor{k}{e} \textcolor{-red}{f} \textcolor{nonesuch}{g}
-\colorbox{yellow}{h} \fcolorbox{red}{white}{i} \colorbox[HTML]{FF0000}{j} \fcolorbox[rgb]{1,0,0}{0,1,0}{k}
+\textcolor{red!50}{a}
+\textcolor{blue!50!black}{b}
+\textcolor[rgb]{0,0.5,0}{c}
+\textcolor{c1}{d}
+\textcolor{k}{e}
+\textcolor{-red}{f}
+\textcolor{nonesuch}{g}
+\colorbox{yellow}{h}
+\fcolorbox{red}{white}{i}
+\colorbox[HTML]{FF0000}{j}
+\fcolorbox[rgb]{1,0,0}{0,1,0}{k}
 \end{document}
 .
 <div class="body">
@@ -134,5 +142,60 @@ colored text and boxes
 <div class="body">
 <p><span style="color: rgb(255, 0, 0);">a <span class="bf">b </span>
 <span class="bf"><span style="color: rgb(0, 0, 255);">c</span></span></span> d</p>
+</div>
+.
+
+
+the predefined colors of dvipsnames, svgnames and x11names; a set overrides the sets before it, those of the documentclass come first
+.
+\documentclass[svgnames]{article}
+\usepackage[x11names,dvipsnames]{xcolor}
+\begin{document}
+\textcolor{Apricot}{a}
+\textcolor{Fuchsia}{b}
+\textcolor{Gold}{c}
+\textcolor{Gold1}{d}
+\textcolor{Purple0}{e}
+\textcolor{red}{f}
+\end{document}
+.
+<div class="body">
+<p><span style="color: rgb(255, 173, 122);">a</span>
+ <span style="color: rgb(115, 3, 235);">b</span>
+ <span style="color: rgb(255, 215, 0);">c</span>
+ <span style="color: rgb(255, 215, 0);">d</span>
+ <span style="color: rgb(160, 32, 240);">e</span>
+ <span style="color: rgb(255, 0, 0);">f</span></p>
+</div>
+.
+
+
+options with a star only prepare the colors for \definecolors and \providecolors
+.
+\documentclass{article}
+% contrary to the xcolor manual (outdated since v3.00), the order of the options counts;
+% of the two options of a set, the first one counts
+\usepackage[svgnames,dvipsnames*,dvipsnames]{xcolor}
+
+% xcolor treats leading/trailing spaces as part of the name, we don't
+\definecolors{Fuchsia,MyBlue=RoyalBlue}
+\providecolors{Gold=Apricot,Peach}
+
+\begin{document}
+\textcolor{Fuchsia}{a}
+\textcolor{MyBlue}{b}
+\textcolor{Gold}{c}
+\textcolor{Peach}{d}
+\textcolor{RoyalBlue}{e}
+\end{document}
+.
+<div class="body">
+<p>
+<span style="color: rgb(115, 3, 235);">a</span>
+ <span style="color: rgb(0, 128, 255);">b</span>
+ <span style="color: rgb(255, 215, 0);">c</span>
+ <span style="color: rgb(255, 128, 77);">d</span>
+ <span style="color: rgb(65, 105, 225);">e</span>
+</p>
 </div>
 .
