@@ -1003,6 +1003,24 @@ dd {
     display: inline-table;
 }
 
+/* \multirow: a cell that takes several rows; a text of a given width is broken into lines, left-aligned */
+.tabular .multirow {
+    vertical-align: middle;
+}
+
+.tabular .multirow.top {
+    vertical-align: baseline;
+}
+
+.tabular .multirow.bottom {
+    vertical-align: bottom;
+}
+
+.tabular .multirow .pbox {
+    text-align: left;
+    white-space: normal;
+}
+
 /* rules */
 
 /* \vline in text: as high as the strut of a row */

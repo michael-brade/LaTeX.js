@@ -1,0 +1,176 @@
+#
+\multirow
+.
+\documentclass{article}
+\usepackage{multirow}
+
+\begin{document}
+\begin{tabular}{|l|c|r|}
+  \hline
+  \multirow{2}{*}{two rows} & a & 1 \\
+  \cline{2-3}
+                            & b & 2 \\
+  \hline
+  c & \multirow{3}{*}{\textbf{three} \\ rows} & 3 \\
+  \cline{1-1} \cline{3-3}
+  d &  & \multirow{2}*{4} \\
+  \cline{1-1}
+  e &  & \\
+  \hline
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="l multirow rule-l rule-r" rowspan="3">two rows</td><td class="c rule-r">a</td><td class="r rule-r">1</td></tr>
+<tr class="cline" aria-hidden="true"><td class="rule" colspan="2"></td></tr>
+<tr><td class="c rule-r">b</td><td class="r rule-r">2</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr>
+<tr><td class="l rule-l rule-r">c</td><td class="c multirow rule-r" rowspan="5"><span class="bf">three</span><br>rows</td><td class="r rule-r">3</td></tr>
+<tr class="cline" aria-hidden="true"><td class="rule"></td><td class="rule"></td></tr>
+<tr><td class="l rule-l rule-r">d</td><td class="r multirow rule-r" rowspan="3">4</td></tr>
+<tr class="cline" aria-hidden="true"><td class="rule"></td></tr>
+<tr><td class="l rule-l rule-r">e</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="3"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+#
+\multirow with a position or width
+.
+\documentclass{article}
+\usepackage{multirow}
+
+\begin{document}
+\begin{tabular}{|c|c|c|l|}
+  \hline
+  \multirow[t]{4}{*}{top} & \multirow{4}{=}{center} & \multirow[b]{4}{*}{bottom} & \multirow{4}{2cm}{a text that is broken into lines} \\
+  & & & \\
+  & & & \\
+  & & & \\
+  \hline
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="c multirow top rule-l rule-r" rowspan="4">top</td><td class="c multirow rule-r" rowspan="4">center</td><td class="c multirow bottom rule-r" rowspan="4">bottom</td><td class="l multirow rule-r" rowspan="4"><div class="pbox" style="width:75.591px">a text that is broken into lines</div></td><td class="l nolsep norsep"></td></tr>
+<tr><td class="l nolsep norsep"></td></tr>
+<tr><td class="l nolsep norsep"></td></tr>
+<tr><td class="l nolsep norsep"></td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+#
+\multirow upwards, and with \multicolumn
+.
+\documentclass{article}
+\usepackage{multirow}
+
+\begin{document}
+\begin{tabular}{|l|c|c|r|}
+  \hline
+  & a & b & 1 \\
+  & c & d & 2 \\
+  \multirow{-3}{*}{up} & e & f & 3 \\
+  \hline
+  g & \multicolumn{2}{c|}{\multirow{2}{*}{both}} & 4 \\
+  \cline{1-1} \cline{4-4}
+  h & \multicolumn{2}{c|}{} & 5 \\
+  \hline
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="l multirow rule-l rule-r" rowspan="3">up</td><td class="c rule-r">a</td><td class="c rule-r">b</td><td class="r rule-r">1</td></tr>
+<tr><td class="c rule-r">c</td><td class="c rule-r">d</td><td class="r rule-r">2</td></tr>
+<tr><td class="c rule-r">e</td><td class="c rule-r">f</td><td class="r rule-r">3</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr>
+<tr><td class="l rule-l rule-r">g</td><td class="c multirow rule-r" colspan="2" rowspan="3">both</td><td class="r rule-r">4</td></tr>
+<tr class="cline" aria-hidden="true"><td class="rule"></td><td class="rule"></td></tr>
+<tr><td class="l rule-l rule-r">h</td><td class="r rule-r">5</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="4"></td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+\multirow takes only the cells that are empty
+.
+\documentclass{article}
+\usepackage{multirow}
+
+\begin{document}
+\begin{tabular}{l|l}
+  \multirow{3}{*}{two} & a \\
+                       & b \\
+  full                 & c \\
+  \hline
+  \multirow{5}{*}{the last two} & d \\
+                                & e
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l multirow rule-r" rowspan="2">two</td><td class="l">a</td></tr>
+<tr><td class="l">b</td></tr>
+<tr><td class="l rule-r">full</td><td class="l">c</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="2"></td></tr>
+<tr><td class="l multirow rule-r" rowspan="2">the last two</td><td class="l">d</td></tr>
+<tr><td class="l">e</td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+#
+\multirow next to short rows, double rules, and @-expressions
+.
+\documentclass{article}
+\usepackage{multirow}
+
+\begin{document}
+\begin{tabular}{l||r@{.}l|c}
+  a & 1 & 5 & \multirow{3}{*}{end} \\
+  \hline
+  b \\
+  c & \multirow{2}{*}{3} & 5 \\
+  d &                    & 6 & f
+\end{tabular}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular"><tbody>
+<tr><td class="l rule-r">a</td><td class="rulesep rule-r"></td><td class="r norsep">1</td><td class="colsep">.</td><td class="l nolsep rule-r">5</td><td class="c multirow" rowspan="4">end</td></tr>
+<tr class="hline" aria-hidden="true"><td colspan="5"></td></tr>
+<tr><td class="l rule-r">b</td><td class="rulesep rule-r"></td></tr>
+<tr><td class="l rule-r">c</td><td class="rulesep rule-r"></td><td class="r norsep multirow" rowspan="2">3</td><td class="colsep">.</td><td class="l nolsep rule-r">5</td></tr>
+<tr><td class="l rule-r">d</td><td class="rulesep rule-r"></td><td class="colsep">.</td><td class="l nolsep rule-r">6</td><td class="c">f</td></tr></tbody></table></p-latex>
+</div>
+.
+
+
+\multirow in a tabular* that is wider than its columns
+.
+\documentclass{article}
+\usepackage{multirow}
+
+\begin{document}
+\begin{tabular*}{6cm}{|l|r|}
+  a & \multirow{2}{*}{both} \\
+  b \\
+\end{tabular*}
+\end{document}
+.
+<div class="body"><p-latex role="paragraph">
+<table class="tabular" style="width:226.772px"><tbody>
+<tr><td class="l rule-l rule-r">a</td><td class="r multirow rule-r" rowspan="2">both</td><td class="skip" style="width:100%"></td></tr>
+<tr><td class="l rule-l rule-r">b</td><td class="skip" style="width:100%"></td></tr></tbody></table></p-latex>
+</div>
+.
