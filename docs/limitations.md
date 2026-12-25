@@ -23,9 +23,9 @@
   `\definecolor` and `\definecolorset`, with the base colors and those of the options `dvipsnames`, `svgnames` and
   `x11names` (with a star, for `\definecolors` and `\providecolors`), the models `rgb`, `RGB`, `HTML`, `gray`, `Gray`,
   `cmy`, `cmyk`, `hsb`, `HSB` and `named`, and expressions like `-red!30!blue!50` or `.!50`. Extended expressions,
-  color series, `\colorlet`, `\pagecolor`, and colors in tables are missing. A color that is not defined or not
-  supported is reported on the console and has no effect. Unlike in <latex/>, a color defined in a group stays defined
-  after it.
+  color series, `\colorlet`, `\pagecolor`, and colors in tables are missing. Like in <latex/>, a color that is not
+  defined is an error; one that is not supported is reported on the console and has no effect. Unlike in <latex/>, a
+  color defined in a group stays defined after it.
 
 
 ## ... due to HTML and CSS

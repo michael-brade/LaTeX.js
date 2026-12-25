@@ -72,7 +72,7 @@ function hsbToRgb(h: number, s: number, b: number): RGB
 }
 
 // the color of a spec in a model other than named, or undefined if the model is not supported or the spec doesn't fit
-// it; the conversions are the ones of xcolor.pdf, section 6.3
+// it; the conversions are the ones of xcolor.pdf, section 6.3 (named is resolved when a color is made, see #makeColor)
 function specToRgb(model: string, spec: ColorSpec): RGB | undefined
 {
     const v = Array.isArray(spec) ? spec : [];
@@ -95,6 +95,18 @@ function specToRgb(model: string, spec: ColorSpec): RGB | undefined
     }
 
     return rgb && [ clamp(rgb[0]), clamp(rgb[1]), clamp(rgb[2]) ];
+}
+
+// a color in the first of its models that is supported, or undefined if there is none
+function dataToRgb(color: ColorData): RGB | undefined
+{
+    for (const [ model, spec ] of Object.entries(color)) {
+        const rgb = specToRgb(model, spec);
+        if (rgb)
+            return rgb;
+    }
+
+    return undefined;
 }
 
 // p of the color a and 1 - p of b
@@ -209,16 +221,36 @@ export class XColor
         if (models.models.length !== colorspec.length)
             this.g.error("color models and specs don't match");
 
-        const color: ColorData = {};
-
         // TODO: deal with models.core
 
-        for (let i = 0; i < models.models.length; i++) {
-            const model = models.models[i];
-            color[model] = colorspec[i];
-        }
+        this.colors.set(name, this.#makeColor(models.models, colorspec));
+    }
 
-        this.colors.set(name, color);
+    // A color given by a model list and a spec list, like the arguments of \definecolor and of the color macros. Like
+    // in xcolor, a spec of the named model is the color of that name when it is given, so it doesn't change with that
+    // color, and colors cannot refer to each other in a loop. Of the models, xcolor uses only the first one (if the
+    // target model is natural), so of a model that comes again only the first spec counts, and an undefined name is an
+    // error only in the first model: the other models are a fallback of LaTeX.js for models it doesn't support.
+    #makeColor(models: string[], specs: ColorSpec[]): ColorData
+    {
+        const color: ColorData = {};
+
+        models.forEach((model, i) => {
+            const spec = specs[i];
+
+            if (model !== "named")
+                color[model] ??= spec;
+            else {
+                const named = typeof spec === "string" ? this.colors.get(spec) : undefined;
+                if (named)
+                    for (const [ m, s ] of Object.entries(named))
+                        color[m] ??= s;
+                else if (i === 0)
+                    this.g.error(`undefined color '${spec}'`);
+            }
+        });
+
+        return color;
     }
 
     // \definecolors{id-list}: define prepared colors (see #prepared), each by its name, or as name=prepared name; a
@@ -250,34 +282,18 @@ export class XColor
 
     // determining colors
 
-    // the color of a spec in one model, or undefined if the model is not supported or the spec doesn't fit it; a spec
-    // of the named model is the name of another color, of which only the other models count, so that colors cannot
-    // refer to each other in a loop
-    #specToRgb(model: string, spec: ColorSpec, named: boolean = true): RGB | undefined
-    {
-        if (model !== "named")
-            return specToRgb(model, spec);
-
-        return named && typeof spec === "string" ? this.#nameToRgb(spec, false) : undefined;
-    }
-
-    // the color of the given name in the first of its models that is supported, or undefined if there is none;
-    // "." is the current color
-    #nameToRgb(name: string, named: boolean = true): RGB | undefined
+    // the color of a name in an expression, or undefined if none of its models is supported; "." is the current color,
+    // and like in xcolor, a name that is not defined is an error
+    #nameToRgb(name: string): RGB | undefined
     {
         if (name === ".")
             return this.g._activeAttributeValue("color") ?? baseColors.black;
 
-        for (const [ model, spec ] of Object.entries(this.colors.get(name) ?? {})) {
-            const rgb = this.#specToRgb(model, spec, named);
-            if (rgb)
-                return rgb;
-        }
-
-        return undefined;
+        const color = this.colors.get(name);
+        return color ? dataToRgb(color) : this.g.error(`undefined color '${name}'`);
     }
 
-    // the color of an expression, or undefined if it is not supported or one of its colors is not defined
+    // the color of an expression, or undefined if it or one of its colors is not supported
     #exprToRgb(expr: ColorExpression): RGB | undefined
     {
         if (expr.name === undefined)
@@ -285,41 +301,35 @@ export class XColor
 
         let rgb = this.#nameToRgb(expr.name);
 
+        // each name, also after one that is not supported: one that is not defined is an error
         for (const { pct, name } of expr.mix ?? []) {
             const other = this.#nameToRgb(name);
-            if (!rgb || !other)
-                return undefined;
-
-            rgb = mix(rgb, other, clamp(pct / 100));
+            rgb = rgb && other && mix(rgb, other, clamp(pct / 100));
         }
 
         return rgb && expr.complement ? [ 1 - rgb[0], 1 - rgb[1], 1 - rgb[2] ] : rgb;
     }
 
     // The colors given by the arguments of a color macro before its text: an expression for each color, or a model
-    // list and a spec list for each color, of which the first model that is supported counts. A color that is not
-    // defined or not supported is reported on the console and undefined.
+    // list and a spec list for each color (see #makeColor). A color that is not defined is an error, one that is not
+    // supported is reported on the console and undefined.
     private colorsOf(args: unknown[]): (RGB | undefined)[]
     {
         if (isExpression(args[0]))
             return (args as ColorExpression[]).map(expr => {
                 const rgb = this.#exprToRgb(expr);
                 if (!rgb)
-                    console.warn(`warning: color '${expr.source}' ${expr.name === undefined ? "not supported" : "undefined"}`);
+                    console.warn(`warning: color '${expr.source}' not supported`);
                 return rgb;
             });
 
         const [ models, ...specs ] = args as [ ColorModels, ...ColorSpec[][] ];
 
         return specs.map(spec => {
-            for (let i = 0; i < models.models.length; i++) {
-                const rgb = this.#specToRgb(models.models[i], spec[i]);
-                if (rgb)
-                    return rgb;
-            }
-
-            console.warn(`warning: color [${models.models.join("/")}]{${spec.join("/")}} not supported`);
-            return undefined;
+            const rgb = dataToRgb(this.#makeColor(models.models, spec));
+            if (!rgb)
+                console.warn(`warning: color [${models.models.join("/")}]{${spec.join("/")}} not supported`);
+            return rgb;
         });
     }
 
