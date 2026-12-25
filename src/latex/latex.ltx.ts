@@ -299,14 +299,14 @@ export class LaTeX
             this.g.setCounter("footnote", n);
             this.g.refCounter("footnote", "fn-" + this.g.footnoteMark(n));
             this.g.setCounter("footnote", c);
+            this.g.beginFootnote(n);
             return;
         }
 
         this.g.exitGroup();
 
-        const n = (args[0] as number | undefined) ?? this.g.counter("footnote");
-        const mark = this._footnoteMark(n);
-        const id = this.g.footnoteText(n, mark, args[1]);
+        const mark = this._footnoteMark(this.g.openFootnote());
+        const id = this.g.endFootnote(mark, args[1]);
 
         return [ this.g.createFootnoteMark(id, mark) ];
     }
@@ -331,13 +331,12 @@ export class LaTeX
     {
         if (args.length === 1) {
             this.g.enterGroup();
+            this.g.beginFootnote((args[0] as number | undefined) ?? this.g.counter("footnote"));
             return;
         }
 
         this.g.exitGroup();
-
-        const n = (args[0] as number | undefined) ?? this.g.counter("footnote");
-        this.g.footnoteText(n, this._footnoteMark(n), args[1]);
+        this.g.endFootnote(this._footnoteMark(this.g.openFootnote()), args[1]);
     }
 
 
@@ -372,19 +371,24 @@ export class LaTeX
         if (args.length === 0) {
             this.g.stepCounter("footnote");
             this.g.enterGroup();
+            this.g.beginFootnote(this.g.counter("footnote"), true);
             return;
         }
 
         this.g.exitGroup();
 
-        const n = this.g.counter("footnote");
+        const n = this.g.openFootnote();
+        const c = this.g.counter("footnote");
+        this.g.setCounter("footnote", n);
 
         this.g.enterGroup();
         const mark = this.g.createFragment(this.g.macro("fnsymbol", [ "footnote" ]));
         this.g.exitGroup();
 
+        this.g.setCounter("footnote", c);
+
         const id = this.g.footnoteMark(n);
-        this.g.footnoteText(n, mark, args[0], true);
+        this.g.endFootnote(mark, args[0], true);
 
         return [ this.g.createFootnoteMark(id, mark) ];
     }
