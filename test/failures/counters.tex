@@ -54,3 +54,59 @@ Text \fnsymbol{footnote}.
 .
 line 2 (column 15): fnsymbol value must be between 1 and 9
 .
+
+
+division by zero
+.
+\newcounter{c}
+\setcounter{c}{1/0}
+.
+line 2 (column 16): arithmetic overflow: the number is too big, or divided by zero
+.
+
+
+zero divided by zero
+.
+\newcounter{c}
+\setcounter{c}{\value{c}/\value{c}}
+.
+line 2 (column 16): arithmetic overflow: the number is too big, or divided by zero
+.
+
+
+a number that is too big
+.
+\newcounter{c}
+\setcounter{c}{2147483648}
+.
+line 2 (column 16): arithmetic overflow: the number is too big, or divided by zero
+.
+
+
+a sum that is too big
+.
+\newcounter{c}
+\setcounter{c}{2147483647 + 1}
+.
+line 2 (column 16): arithmetic overflow: the number is too big, or divided by zero
+.
+
+
+\addtocounter to a number that is too big
+.
+\newcounter{c}
+\setcounter{c}{2147483647}
+\addtocounter{c}{1}
+.
+line 3 (column 14): arithmetic overflow: the value of counter c is too big
+.
+
+
+\stepcounter to a number that is too big
+.
+\newcounter{c}
+\setcounter{c}{2147483647}
+\stepcounter{c}
+.
+line 3 (column 13): arithmetic overflow: the value of counter c is too big
+.
