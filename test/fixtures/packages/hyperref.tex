@@ -14,3 +14,27 @@
 <p><a href="https://github.com/michael-brade/LaTeX.js">LaTeX.js source</a></p>
 </div>
 .
+
+
+\href and \url do not create links with unsafe URL schemes
+.
+\documentclass{article}
+\usepackage{hyperref}
+
+\begin{document}
+\href{javascript:alert(1)}{script}
+
+\href{ JaVaScRiPt:alert(1)}{mixed case}
+
+\url{data:text/html,x}
+
+\href{mailto:me@example.org}{mail} \href{relative/page.html}{relative}
+\end{document}
+.
+<div class="body">
+<p><a>script</a></p>
+<p><a>mixed case</a></p>
+<p><a>data:text/html,x</a></p>
+<p><a href="mailto:me@example.org">mail</a> <a href="relative/page.html">relative</a></p>
+</div>
+.

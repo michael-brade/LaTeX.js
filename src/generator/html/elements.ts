@@ -42,6 +42,20 @@ export function appendChildren<T extends Node>(parent: T, children?: Nodes): T
 }
 
 
+const SafeUrlSchemes = ["http", "https", "mailto", "ftp"];
+
+/**
+ * Whether `url` may be used as the `href` of a link: a relative URL (or a #fragment), or one of the allowed schemes.
+ * Browsers ignore leading whitespace and control characters, and tabs and newlines anywhere in the scheme, so they are
+ * removed before the scheme is looked at. This keeps `javascript:` and `data:` URLs out of the generated HTML.
+ */
+export function isSafeUrl(url: string): boolean
+{
+    // eslint-disable-next-line no-control-regex
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url.replace(/[\x00-\x20]/g, ""));
+    return !scheme || SafeUrlSchemes.includes(scheme[1].toLowerCase());
+}
+
 export function isBlockLevel(el: HTMLElement): boolean
 {
     const blockRegex = /^(address|aside|blockquote|body|center|dir|div|dl|fieldset|form|h[1-6]|hr|isindex|menu|noframes|noscript|ol|p|p-latex|pre|table|ul|dd|dt|frameset|li|section|tbody|td|tfoot|th|thead|tr|html)$/i;
@@ -167,7 +181,7 @@ export const HtmlFactories = {
 
     link            : (url?: string) => () => {
                         const el = createTag("a");
-                        if (url)
+                        if (url && isSafeUrl(url))
                             el.setAttribute("href", url);
 
                         return el;
