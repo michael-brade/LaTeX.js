@@ -22,9 +22,9 @@
 - Of `xcolor` (and `color`), all the models are supported with their default ranges, except `ps`, which is PostScript
   code. Extended expressions, color series, functions like `>wheel`, `\colorlet`, `\pagecolor`, and colors in tables are
   still missing. A color that is not supported is reported on the console and has no effect. Unlike in <latex/>, a color
-  defined in a group stays defined after it, the ranges of the models (`\rangeRGB` etc.) can't be changed, and colors
-  are mixed in `rgb`: `xcolor` mixes in the model of the first color, which gives other colors for the models based on
-  `hsb`, and for `cmyk` colors where a component and black add up to more than 1.
+  defined in a group stays defined after it, the parameters of the models (`\rangeRGB` etc. and `\adjustUCRBG`) can't be
+  changed, and the options for a target model, like `rgb` or `gray`, and `monochrome` are ignored: colors are computed
+  like with `natural`.
 
 
 ## ... due to HTML and CSS

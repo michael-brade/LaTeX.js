@@ -39,37 +39,149 @@ export interface ColorExpression
 }
 
 
-// the base colors of xcolor (xcolor.pdf, section 4.1)
-const baseColors: Record<string, RGB> = {
-    red:       [1, 0, 0],
-    green:     [0, 1, 0],
-    blue:      [0, 0, 1],
-    cyan:      [0, 1, 1],
-    magenta:   [1, 0, 1],
-    yellow:    [1, 1, 0],
-    black:     [0, 0, 0],
-    white:     [1, 1, 1],
-    gray:      [.5, .5, .5],
-    darkgray:  [.25, .25, .25],
-    lightgray: [.75, .75, .75],
-    brown:     [.75, .5, .25],
-    lime:      [.75, 1, 0],
-    olive:     [.5, .5, 0],
-    orange:    [1, .5, 0],
-    pink:      [1, .75, .75],
-    purple:    [.75, 0, .25],
-    teal:      [0, .5, .5],
-    violet:    [.5, 0, .5]
+// the core models of xcolor: the models in which colors are computed
+type CoreModel = "rgb" | "cmy" | "cmyk" | "hsb" | "gray";
+
+// a color in a core model, e.g. { model: "hsb", values: [ 0, 1, 1 ] }
+interface CoreColor
+{
+    model: CoreModel;
+    values: readonly number[];
+}
+
+
+// the base colors of xcolor (xcolor.pdf, 2.4.1), in the models in which xcolor defines them
+const baseColors: Record<string, ColorData> = {
+    red:       { rgb: [ 1, 0, 0 ] },
+    green:     { rgb: [ 0, 1, 0 ] },
+    blue:      { rgb: [ 0, 0, 1 ] },
+    brown:     { rgb: [ .75, .5, .25 ] },
+    lime:      { rgb: [ .75, 1, 0 ] },
+    orange:    { rgb: [ 1, .5, 0 ] },
+    pink:      { rgb: [ 1, .75, .75 ] },
+    purple:    { rgb: [ .75, 0, .25 ] },
+    teal:      { rgb: [ 0, .5, .5 ] },
+    violet:    { rgb: [ .5, 0, .5 ] },
+    cyan:      { cmyk: [ 1, 0, 0, 0 ] },
+    magenta:   { cmyk: [ 0, 1, 0, 0 ] },
+    yellow:    { cmyk: [ 0, 0, 1, 0 ] },
+    olive:     { cmyk: [ 0, 0, 1, .5 ] },
+    black:     { gray: [ 0 ] },
+    darkgray:  { gray: [ .25 ] },
+    gray:      { gray: [ .5 ] },
+    lightgray: { gray: [ .75 ] },
+    white:     { gray: [ 1 ] }
 };
+
+// the color of the text at the beginning, like \color{black}
+const black: CoreColor = { model: "gray", values: [ 0 ] };
 
 const clamp = (c: number) => Math.min(Math.max(c, 0), 1);
 
 function hsbToRgb(h: number, s: number, b: number): RGB
 {
-    const i = Math.floor(h * 6) % 6, f = h * 6 - Math.floor(h * 6);
+    // a hue outside of [0, 1] is taken modulo 1
+    const i = (Math.floor(h * 6) % 6 + 6) % 6, f = h * 6 - Math.floor(h * 6);
     const p = b * (1 - s), q = b * (1 - f * s), t = b * (1 - (1 - f) * s);
     return ([[b, t, p], [q, b, p], [p, b, t], [p, q, b], [t, p, b], [b, p, q]] as RGB[])[i];
 }
+
+// xcolor's conversion rgb to hsb (xcolor.pdf, 6.3, "Conversion rgb to hsb (2)")
+function rgbToHsb([ r, g, b ]: readonly number[]): number[]
+{
+    const phi = (x: number, y: number, z: number, u: number, v: number) =>
+        [ (u * (x - z) + v * (x - y)) / (6 * (x - z)), (x - z) / x, x ];
+
+    switch (4 * +(r >= g) + 2 * +(g >= b) + +(b >= r)) {
+        case 1:  return phi(b, g, r, 3, 1);
+        case 2:  return phi(g, r, b, 1, 1);
+        case 3:  return phi(g, b, r, 3, -1);
+        case 4:  return phi(r, b, g, 5, 1);
+        case 5:  return phi(b, r, g, 5, -1);
+        case 6:  return phi(r, g, b, 1, -1);
+        default: return [ 0, 0, b ];        // r = g = b
+    }
+}
+
+// xcolor's conversion cmy to cmyk, with its default undercolor removal and black generation (\adjustUCRBG{1,1,1,1})
+function cmyToCmyk(v: readonly number[]): number[]
+{
+    const k = Math.min(v[0], v[1], v[2]);
+    return [ ...v.map(c => clamp(c - k)), k ];
+}
+
+// xcolor's own conversions between the core models (xcolor.pdf, 6.3); the other pairs are converted via a third model,
+// see convert()
+const conversions: Record<string, (v: readonly number[]) => readonly number[]> = {
+    "rgb-cmy":   v => v.map(c => 1 - c),
+    "rgb-hsb":   rgbToHsb,
+    "rgb-gray":  ([ r, g, b ]) => [ 0.3 * r + 0.59 * g + 0.11 * b ],
+    "cmy-rgb":   v => v.map(c => 1 - c),
+    "cmy-cmyk":  cmyToCmyk,
+    "cmy-gray":  ([ c, m, y ]) => [ 1 - (0.3 * c + 0.59 * m + 0.11 * y) ],
+    "cmyk-cmy":  ([ c, m, y, k ]) => [ c, m, y ].map(x => Math.min(1, x + k)),
+    "cmyk-gray": ([ c, m, y, k ]) => [ 1 - Math.min(1, 0.3 * c + 0.59 * m + 0.11 * y + k) ],
+    "hsb-rgb":   ([ h, s, b ]) => hsbToRgb(h, s, b),
+    "gray-rgb":  ([ g ]) => [ g, g, g ],
+    "gray-cmy":  ([ g ]) => [ 1 - g, 1 - g, 1 - g ],
+    "gray-cmyk": ([ g ]) => [ 0, 0, 0, 1 - g ],
+    "gray-hsb":  ([ g ]) => [ 0, 0, g ]
+};
+
+// a color in another core model; like in xcolor, cmyk is converted from and to via cmy, the others via rgb
+function convert(color: CoreColor, model: CoreModel): CoreColor
+{
+    if (color.model === model)
+        return color;
+
+    const conversion = conversions[`${color.model}-${model}`];
+    if (conversion)
+        return { model, values: conversion(color.values) };
+
+    const via = color.model === "cmyk" || model === "cmyk" ? "cmy" : "rgb";
+    return convert(convert(color, via), model);
+}
+
+// a color in rgb for the generator, each component clipped to [0, 1]
+function toRgb(color: CoreColor): RGB
+{
+    const [ r, g, b ] = convert(color, "rgb").values.map(clamp);
+    return [ r, g, b ];
+}
+
+// the complement of a color, in its model (xcolor.pdf, 6.3); in rgb, it is always the complement of the color in rgb
+function complement(color: CoreColor): CoreColor
+{
+    const { model, values } = color;
+
+    switch (model) {
+        case "hsb": {
+            const [ h, s, b ] = values, b2 = 1 - b * (1 - s);
+            return { model, values: [ h < 0.5 ? h + 0.5 : h - 0.5, b2 === 0 ? 0 : b * s / b2, b2 ] };
+        }
+        case "cmyk":
+            return convert(complement(convert(color, "cmy")), "cmyk");
+        default:
+            return { model, values: values.map(c => 1 - c) };
+    }
+}
+
+// p of the color a and 1 - p of the values b in the model of a
+function mix(a: CoreColor, b: readonly number[], p: number): CoreColor
+{
+    return { model: a.model, values: a.values.map((c, i) => p * c + (1 - p) * b[i]) };
+}
+
+// xcolor's constants for mixing with white, gray and black in a core model, which it uses instead of these colors
+// (\XC@clr@<model>@<name> in xcolor.sty): in hsb, they have the hue of the other color, so that a tint, tone or shade
+// keeps the hue (xcolor.pdf, 6.1); in the other models, they are the converted colors
+const mixConstants: Record<CoreModel, Map<string, (hue: number) => readonly number[]>> = {
+    rgb:  new Map([ [ "white", () => [ 1, 1, 1 ] ] ]),
+    cmy:  new Map([ [ "white", () => [ 0, 0, 0 ] ] ]),
+    cmyk: new Map([ [ "white", () => [ 0, 0, 0, 0 ] ] ]),
+    hsb:  new Map([ [ "white", hue => [ hue, 0, 1 ] ], [ "gray", hue => [ hue, 0, 0.5 ] ], [ "black", hue => [ hue, 0, 0 ] ] ]),
+    gray: new Map([ [ "white", () => [ 1 ] ] ])
+};
 
 // xcolor's default \rangetHsb: the hue° x of tHsb is the hue° y of Hsb, linear in between, with 0,0 and 360,360 (360 is
 // \rangeHsb) at the ends
@@ -105,52 +217,46 @@ function waveToHsb(lambda: number): [ number, number, number ]
     return [ hue / 6, 1, brightness ];
 }
 
-// the color of a spec in a model other than named, or undefined if the model is not supported or the spec doesn't fit
-// it; the conversions are the ones of xcolor.pdf, section 6.3 (named is resolved when a color is made, see #makeColor),
-// with xcolor's default ranges of the models (\rangeRGB, \rangeHSB, \rangeGray, \rangeHsb, \rangetHsb)
-function specToRgb(model: string, spec: ColorSpec): RGB | undefined
+// a spec in a model other than named, as a color in the core model of that model, like xcolor defines it (xcolor.pdf,
+// 2.2 and 6.3), or undefined if the spec doesn't fit the model; with xcolor's default ranges of the models (\rangeRGB,
+// \rangeHSB, \rangeGray, \rangeHsb, \rangetHsb); named is resolved when a color is made, see #makeColor
+function specToColor(model: string, spec: ColorSpec): CoreColor | undefined
 {
     const v = Array.isArray(spec) ? spec : [];
-    let rgb: readonly number[] | undefined;
 
     switch (model) {
-        case "rgb":  rgb = v.length === 3 ? v : undefined; break;
-        case "RGB":  rgb = v.length === 3 ? v.map(c => c / 255) : undefined; break;
-        case "gray": rgb = v.length === 1 ? [ v[0], v[0], v[0] ] : undefined; break;
-        case "Gray": rgb = v.length === 1 ? [ v[0] / 15, v[0] / 15, v[0] / 15 ] : undefined; break;
-        case "cmy":  rgb = v.length === 3 ? v.map(c => 1 - c) : undefined; break;
-        case "cmyk": rgb = v.length === 4 ? v.slice(0, 3).map(c => 1 - Math.min(1, c + v[3])) : undefined; break;
-        case "hsb":  rgb = v.length === 3 ? hsbToRgb(v[0], v[1], v[2]) : undefined; break;
-        case "HSB":  rgb = v.length === 3 ? hsbToRgb(v[0] / 240, v[1] / 240, v[2] / 240) : undefined; break;
-        case "Hsb":  rgb = v.length === 3 ? hsbToRgb(v[0] / 360, v[1], v[2]) : undefined; break;
-        case "tHsb": rgb = v.length === 3 ? hsbToRgb(tHsbToHsb(v[0]) / 360, v[1], v[2]) : undefined; break;
-        case "wave": rgb = v.length === 1 ? hsbToRgb(...waveToHsb(v[0])) : undefined; break;
+        case "rgb":
+        case "cmy":
+        case "hsb":  return v.length === 3 ? { model: model as CoreModel, values: v } : undefined;
+        case "cmyk": return v.length === 4 ? { model: "cmyk", values: v } : undefined;
+        case "gray": return v.length === 1 ? { model: "gray", values: v } : undefined;
+        case "RGB":  return v.length === 3 ? { model: "rgb", values: v.map(c => c / 255) } : undefined;
+        case "HSB":  return v.length === 3 ? { model: "hsb", values: v.map(c => c / 240) } : undefined;
+        case "Gray": return v.length === 1 ? { model: "gray", values: [ v[0] / 15 ] } : undefined;
+        case "Hsb":  return v.length === 3 ? { model: "hsb", values: [ v[0] / 360, v[1], v[2] ] } : undefined;
+        case "tHsb": return v.length === 3 ? { model: "hsb", values: [ tHsbToHsb(v[0]) / 360, v[1], v[2] ] } : undefined;
+        case "wave": return v.length === 1 ? { model: "hsb", values: waveToHsb(v[0]) } : undefined;
         case "HTML": {
             const hex = String(spec).padStart(6, "0");
-            rgb = /^[0-9a-f]{6}$/i.test(hex) ? [ 0, 2, 4 ].map(i => parseInt(hex.substring(i, i + 2), 16) / 255) : undefined;
-            break;
+            return /^[0-9a-f]{6}$/i.test(hex)
+                ? { model: "rgb", values: [ 0, 2, 4 ].map(i => parseInt(hex.substring(i, i + 2), 16) / 255) }
+                : undefined;
         }
+        default:
+            return undefined;
     }
-
-    return rgb && [ clamp(rgb[0]), clamp(rgb[1]), clamp(rgb[2]) ];
 }
 
-// a color in the first of its models that is supported, or undefined if there is none
-function dataToRgb(color: ColorData): RGB | undefined
+// a color in the first of its models whose spec fits it, or undefined if there is none
+function dataToColor(color: ColorData): CoreColor | undefined
 {
     for (const [ model, spec ] of Object.entries(color)) {
-        const rgb = specToRgb(model, spec);
-        if (rgb)
-            return rgb;
+        const c = specToColor(model, spec);
+        if (c)
+            return c;
     }
 
     return undefined;
-}
-
-// p of the color a and 1 - p of b
-function mix(a: RGB, b: RGB, p: number): RGB
-{
-    return [ p * a[0] + (1 - p) * b[0], p * a[1] + (1 - p) * b[1], p * a[2] + (1 - p) * b[2] ];
 }
 
 function isExpression(arg: unknown): arg is ColorExpression
@@ -165,12 +271,14 @@ export class XColor
     private options?: PackageOpts
 
     // the defined colors
-    public colors = new Map<string, ColorData>(
-        Object.entries(baseColors).map(([ name, rgb ]) => [ name, { rgb: [ ...rgb ] } ])
-    );
+    public colors = new Map<string, ColorData>(Object.entries(baseColors));
 
     // the colors that the options with a star (like dvipsnames*) prepare for \definecolors and \providecolors
     #prepared = new Map<string, ColorData>();
+
+    // the colors of the text that this package set, by the RGB it gave the generator: the generator keeps that RGB in
+    // the group, so with it, the current color "." keeps its model, like in xcolor
+    #textColors = new WeakMap<RGB, CoreColor>();
 
     // CTOR
     constructor(generator: Generator, options?: PackageOpts)
@@ -320,56 +428,78 @@ export class XColor
 
     // determining colors
 
-    // the color of a name in an expression, or undefined if none of its models is supported; "." is the current color,
-    // and like in xcolor, a name that is not defined is an error
-    #nameToRgb(name: string): RGB | undefined
+    // the color of a name in an expression, or undefined if no spec of it fits its model; "." is the current color, and
+    // like in xcolor, a name that is not defined is an error
+    #nameToColor(name: string): CoreColor | undefined
     {
-        if (name === ".")
-            return this.g._activeAttributeValue("color") ?? baseColors.black;
+        if (name === ".") {
+            // a color of the text that this package didn't set counts as rgb
+            const rgb = this.g._activeAttributeValue("color");
+            return rgb ? this.#textColors.get(rgb) ?? { model: "rgb", values: rgb } : black;
+        }
 
         const color = this.colors.get(name);
-        return color ? dataToRgb(color) : this.g.error(`undefined color '${name}'`);
+        return color ? dataToColor(color) : this.g.error(`undefined color '${name}'`);
     }
 
-    // the color of an expression, or undefined if it or one of its colors is not supported; the colors are mixed in rgb,
-    // while xcolor mixes in the model of the first color, which gives other colors for hsb and for cmyk with c + k > 1
-    #exprToRgb(expr: ColorExpression): RGB | undefined
+    // The color of an expression, or undefined if it or one of its colors is not supported. Like in xcolor (xcolor.pdf,
+    // 2.3.2), each mix is computed in the model of the color so far, into which the other color is converted; but a
+    // color so far in gray is converted into the model of the other color. A name that is not defined is an error, also
+    // after a color that is not supported, but not with 100%: then xcolor doesn't look it up.
+    #exprToColor(expr: ColorExpression): CoreColor | undefined
     {
         if (expr.name === undefined)
             return undefined;
 
-        let rgb = this.#nameToRgb(expr.name);
+        let color = this.#nameToColor(expr.name);
 
-        // each name, also after one that is not supported: one that is not defined is an error
         for (const { pct, name } of expr.mix ?? []) {
-            const other = this.#nameToRgb(name);
-            rgb = rgb && other && mix(rgb, other, clamp(pct / 100));
+            // 100% of the color so far
+            const p = clamp(pct / 100);
+            if (p === 1)
+                continue;
+
+            // white, gray and black as constants in the model of the color so far
+            const constant = color && mixConstants[color.model].get(name);
+            if (color && constant && p > 0) {
+                color = mix(color, constant(color.values[0]), p);
+                continue;
+            }
+
+            // with 0%, the other color, in its model
+            const other = this.#nameToColor(name);
+            if (p === 0 || !color || !other)
+                color = p === 0 ? other : undefined;
+            else if (color.model === "gray")
+                color = mix(convert(color, other.model), other.values, p);
+            else
+                color = mix(color, convert(other, color.model).values, p);
         }
 
-        return rgb && expr.complement ? [ 1 - rgb[0], 1 - rgb[1], 1 - rgb[2] ] : rgb;
+        return color && expr.complement ? complement(color) : color;
     }
 
     // The colors given by the arguments of a color macro before its text: an expression for each color, or a model
     // list and a spec list for each color (see #makeColor). A color that is not defined is an error; one that is not
     // supported (an extended expression, a color series or a function), or whose spec doesn't fit its model, is
     // reported on the console and undefined.
-    private colorsOf(args: unknown[]): (RGB | undefined)[]
+    #colorsOf(args: unknown[]): (CoreColor | undefined)[]
     {
         if (isExpression(args[0]))
             return (args as ColorExpression[]).map(expr => {
-                const rgb = this.#exprToRgb(expr);
-                if (!rgb)
+                const color = this.#exprToColor(expr);
+                if (!color)
                     console.warn(`warning: color '${expr.source}' not supported`);
-                return rgb;
+                return color;
             });
 
         const [ models, ...specs ] = args as [ ColorModels, ...ColorSpec[][] ];
 
         return specs.map(spec => {
-            const rgb = dataToRgb(this.#makeColor(models.models, spec));
-            if (!rgb)
+            const color = dataToColor(this.#makeColor(models.models, spec));
+            if (!color)
                 console.warn(`warning: color [${models.models.join("/")}]{${spec.join("/")}} not supported`);
-            return rgb;
+            return color;
         });
     }
 
@@ -381,9 +511,13 @@ export class XColor
     @Args([["c-ml?", "c-spl"], ["c"]], "is")      // like in LaTeX, \color ignores the spaces after it
     public color(...args: unknown[]): void
     {
-        const [ color ] = this.colorsOf(args);
-        if (color)
-            this.g.setColor(color);
+        const [ color ] = this.#colorsOf(args);
+        if (!color)
+            return;
+
+        const rgb = toRgb(color);
+        this.#textColors.set(rgb, color);
+        this.g.setColor(rgb);
     }
 
     // \textcolor{expression}{text} or \textcolor[model-list]{spec-list}{text}: like {\color...text}
@@ -414,8 +548,8 @@ export class XColor
     @Args([["c-ml?", "c-spl"], ["c"]], "hg")
     public colorbox(...args: unknown[]): unknown[]
     {
-        const [ background ] = this.colorsOf(args.slice(0, -1));
-        return [ this.g.createColorBox(args.at(-1), background) ];
+        const [ background ] = this.#colorsOf(args.slice(0, -1));
+        return [ this.g.createColorBox(args.at(-1), background && toRgb(background)) ];
     }
 
     // \fcolorbox{frame}{background}{text} or \fcolorbox[model-list]{frame spec-list}{background spec-list}{text}
@@ -423,7 +557,7 @@ export class XColor
     @Args([["c-ml?", "c-spl", "c-spl"], ["c", "c"]], "hg")
     public fcolorbox(...args: unknown[]): unknown[]
     {
-        const [ frame, background ] = this.colorsOf(args.slice(0, -1));
-        return [ this.g.createColorBox(args.at(-1), background, { color: frame }) ];
+        const [ frame, background ] = this.#colorsOf(args.slice(0, -1));
+        return [ this.g.createColorBox(args.at(-1), background && toRgb(background), { color: frame && toRgb(frame) }) ];
     }
 }

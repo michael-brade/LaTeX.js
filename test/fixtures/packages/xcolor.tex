@@ -215,6 +215,39 @@ color models
 .
 
 
+mixing in the model of the first color, with its constants for white, gray and black, and the current color in its model
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{hr}{hsb}{0,1,1}
+\definecolor{hb}{Hsb}{240,1,1}
+\definecolor{m}{cmyk}{0,0.85,0.87,0.35}
+\begin{document}
+\textcolor{hr!50!hb}{a}
+\textcolor{red!50!hb}{b}
+\textcolor{hb!50!black}{c}
+\textcolor{black!25!hr}{d}
+\textcolor{m!50}{e}
+\textcolor{cyan!30!m}{f}
+\textcolor{red!100!nonesuch}{g}
+{\color{hr}\textcolor{.!50!black}{h}}
+\end{document}
+.
+<div class="body">
+<p>
+<span style="color: rgb(0, 255, 0);">a</span>
+ <span style="color: rgb(128, 0, 128);">b</span>
+ <span style="color: rgb(64, 64, 128);">c</span>
+ <span style="color: rgb(191, 48, 48);">d</span>
+ <span style="color: rgb(210, 102, 99);">e</span>
+ <span style="color: rgb(116, 41, 37);">f</span>
+ <span style="color: rgb(255, 0, 0);">g</span>
+ <span style="color: rgb(255, 0, 0);"><span style="color: rgb(128, 64, 64);">h</span></span>
+</p>
+</div>
+.
+
+
 colors that are not supported, and an empty text
 .
 \documentclass{article}
