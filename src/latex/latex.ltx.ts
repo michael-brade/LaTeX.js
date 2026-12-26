@@ -765,14 +765,7 @@ export class LaTeX
 
     @Macro("HV")
     @Args("k")
-    cline(columns: string)
-    {
-        const range = /^(\d+)\s*-\s*(\d+)$/.exec(columns.trim());
-        if (!range)
-            this.g.error("\\cline: columns expected, as i-j");
-
-        this.g.cline(Number(range[1]), Number(range[2]));
-    }
+    cline(columns: string)      { this.g.cline(columns); }
 
     // \multicolumn{n}{cols}{text} - a cell that takes n columns, with the specification of one column
     @Macro("H")

@@ -26,8 +26,32 @@ export type ColumnSpec<TNode = unknown> =
     | { type: "sep", content?: TNode, skip?: ColumnSkip }
 
 
-/** a horizontal rule: \hline, or \cline over the columns first to last (counted from 0) */
-export type Rule = "hline" | { first: number, last: number }
+/** a horizontal rule: \hline, \cline over the columns first to last (counted from 0), or one with its own width and space */
+export type Rule = "hline" | { first: number, last: number } | SpacedRule
+
+/**
+ * A horizontal rule of a given width with space above and below it, like those of the booktabs package; only space
+ * if it has no width.
+ */
+export interface SpacedRule
+{
+    width?: Length
+    above?: Length
+    below?: Length
+    /** the parts of the rule, if it is not over all columns */
+    parts?: RulePart[]
+}
+
+/** a part of a rule, over the columns first to last (counted from 0), possibly shortened at its ends */
+export interface RulePart
+{
+    first: number
+    last: number
+    /** the width of this part, if it differs from the one of the rule */
+    width?: Length
+    trimLeft?: Length
+    trimRight?: Length
+}
 
 /** what is at the side of a column: a vertical rule, or the text of an @-expression */
 export type Separator<TNode = unknown> = { rule: true } | { text: TNode }
@@ -273,28 +297,45 @@ export function Tables<TBase extends Constructor<
         // \hline: a rule over all columns, above the row that begins here
         hline(): void
         {
-            this._rule("hline", "\\hline")
+            this.rulesHere("\\hline").push("hline")
         }
 
         // \cline{first-last}: a rule over these columns (counted from 1), above the row that begins here
-        cline(first: number, last: number): void
+        cline(columns: string): void
         {
-            const table = this._tables.at(-1)
-
-            if (table && !(first >= 1 && first <= last && last <= table.table.columns.length))
-                this.error(`\\cline: there are no columns ${first}-${last}`)
-
-            this._rule({ first: first - 1, last: last - 1 }, "\\cline")
+            const rule = this.ruleColumns(columns, "\\cline")
+            this.rulesHere("\\cline").push(rule)
         }
 
-        _rule(rule: Rule, by: string): void
+        /**
+         * The horizontal rules above the row that begins here, for a macro to add rules to them.
+         *
+         * @param by the macro, for the error message
+         */
+        rulesHere(by: string): Rule[]
         {
             const table = this._tables.at(-1)
 
             if (!table || !this.atCellStart() || table.row.cells.length > 1 || table.cell.multicolumn)
                 this.error(`misplaced ${by}: it has to follow \\\\, or be at the beginning of a table`)
 
-            table.row.rules.push(rule)
+            return table.row.rules
+        }
+
+        // the columns "i-j" (counted from 1) that a macro puts a rule under, as { first, last }, counted from 0
+        ruleColumns(columns: string, by: string): { first: number, last: number }
+        {
+            const range = /^(\d+)\s*-\s*(\d+)$/.exec(columns.trim())
+            if (!range)
+                this.error(`${by}: columns expected, as i-j`)
+
+            const [ first, last ] = [ Number(range[1]), Number(range[2]) ]
+            const table = this._tables.at(-1)
+
+            if (table && !(first >= 1 && first <= last && last <= table.table.columns.length))
+                this.error(`${by}: there are no columns ${first}-${last}`)
+
+            return { first: first - 1, last: last - 1 }
         }
 
 

@@ -1,0 +1,46 @@
+a booktabs rule outside a table
+.
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\toprule
+\end{document}
+.
+line 4 (column 9): misplaced \toprule: it has to follow \\, or be at the beginning of a table
+.
+
+
+a booktabs rule in the middle of a row
+.
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\begin{tabular}{ll} a & \midrule b \end{tabular}
+\end{document}
+.
+line 4 (column 33): misplaced \midrule: it has to follow \\, or be at the beginning of a table
+.
+
+
+\cmidrule without columns
+.
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\begin{tabular}{ll} a & b \\ \cmidrule(lr){2} \end{tabular}
+\end{document}
+.
+line 4 (column 39): \cmidrule: columns expected, as i-j
+.
+
+
+\cmidrule under columns that don't exist
+.
+\documentclass{article}
+\usepackage{booktabs}
+\begin{document}
+\begin{tabular}{ll} a & b \\ \cmidrule{2-3} \end{tabular}
+\end{document}
+.
+line 4 (column 39): \cmidrule: there are no columns 2-3
+.
