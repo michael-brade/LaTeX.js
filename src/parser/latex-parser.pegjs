@@ -98,7 +98,7 @@ latex =
     &with_preamble
     (skip_all_space escape name:identifier &{ return m.beginMacro(name, "HV", "P"); } macro_call)*
     skip_all_space
-    (begin_doc / &{ error("expected \\begin{document}") })
+    (begin_doc / unknown_preamble_macro / &{ error("expected \\begin{document}") })
         document
     (end_doc / &{ error("\\end{document} missing") })
     .*
@@ -116,6 +116,10 @@ latex =
 // preamble starts with P macro, then only HV and P macros in preamble
 with_preamble =
     skip_all_space escape &is_preamble
+
+// macros that the parser handles itself are known, too, even though they are not allowed here
+unknown_preamble_macro =
+    !primitive !linebreak_core escape !begin !end !par !verb !endinput unknown_macro
 
 begin_doc =
     escape begin _ begin_group "document" end_group
