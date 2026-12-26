@@ -1276,7 +1276,7 @@ utf8_char   "utf8 char"     = !(sp / nl / escape / begin_group / end_group / mat
 hyphen      "hyphen"        = "-"                               { return g.hyphen(); }
 
 ligature    "ligature"      = l:("ffi" / "ffl" / "ff" / "fi" / "fl" / "---" / "--"
-                                / "``" / "''" / "!´" / "?´" / "<<" / ">>")
+                                / "``" / "''" / "!`" / "?`" / "!´" / "?´" / "<<" / ">>")
                                                                 { return g.ligature(l); }
 
 ctrl_sym    "control symbol"= escape c:[$%#&{}_\-,/@]           { return g.controlSymbol(c); }
