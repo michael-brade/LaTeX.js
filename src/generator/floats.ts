@@ -45,6 +45,10 @@ export function Floats<TBase extends Constructor<Core>>(Base: TBase)
         // the footnotes of \thanks: they are added to the footnotes by \maketitle
         _thanks: Footnote[] = []
 
+        // the footnotes whose text is being parsed, innermost last: their number, and their place in the footnotes;
+        // the text can change the footnote counter, and contain other footnotes, which come after it
+        _openFootnotes: { n: number, index: number }[] = []
+
         // footnote number -> id of the last \footnotemark with that number, for the \footnotetext that follows
         _footnoteMarks = new Map<number, number>()
 
@@ -55,6 +59,7 @@ export function Floats<TBase extends Constructor<Core>>(Base: TBase)
             this.marginPars = []
             this.footnotes = []
             this._thanks = []
+            this._openFootnotes = []
             this._footnoteMarks.clear()
         }
 
@@ -86,16 +91,29 @@ export function Floats<TBase extends Constructor<Core>>(Base: TBase)
             return id
         }
 
-        // store the text of footnote number n, linked to the last mark with that number if there is one;
-        // returns the id of the footnote
-        footnoteText(n: number, mark: unknown, content: unknown, thanks: boolean = false): number
+        // called before the text of footnote number n is parsed
+        beginFootnote(n: number, thanks: boolean = false): void
         {
+            this._openFootnotes.push({ n, index: (thanks ? this._thanks : this.footnotes).length })
+        }
+
+        // the number of the innermost footnote whose text is being parsed
+        openFootnote(): number
+        {
+            return this._openFootnotes.at(-1)!.n
+        }
+
+        // store the text of the innermost footnote, linked to the last mark with its number if there is one;
+        // returns the id of the footnote
+        endFootnote(mark: unknown, content: unknown, thanks: boolean = false): number
+        {
+            const { n, index } = this._openFootnotes.pop()!
             const markId = this._footnoteMarks.get(n)
             this._footnoteMarks.delete(n)
 
             const id = markId ?? this.nextId()
             const footnotes = thanks ? this._thanks : this.footnotes
-            footnotes.push({ id, mark, content, backlink: markId !== undefined })
+            footnotes.splice(index, 0, { id, mark, content, backlink: markId !== undefined })
 
             return id
         }
