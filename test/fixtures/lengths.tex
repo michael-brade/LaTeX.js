@@ -191,8 +191,11 @@ setlength in lists: leftmargin and labelsep apply to the lists after it, itemsep
 #
 setlength for boxes and vertical skips
 .
-\fbox{default} \setlength{\fboxsep}{0pt}\fbox{no separation} \setlength{\fboxrule}{2pt}\fbox{2pt rule}
-{\setlength{\fboxsep}{10pt}\fbox{10pt separation}} \fbox{no separation again} \framebox[3cm]{framebox}
+\fbox{default}
+\setlength{\fboxsep}{0pt}\fbox{no separation}
+\setlength{\fboxrule}{2pt}\fbox{2pt rule}
+{\setlength{\fboxsep}{10pt}\fbox{10pt separation}}
+\fbox{no separation again} \framebox[3cm]{framebox}
 
 \setlength{\bigskipamount}{40pt}
 A paragraph with a big skip of 40pt after it.\bigskip
@@ -247,9 +250,13 @@ These two columns have a separation of 60pt and a rule of 1pt between them. Thes
 \the shows a length in pt like TeX, a length in em or ex in its unit, and the value where it is used
 .
 \newlength{\mylength}
-\the\mylength, \the\parindent, \the\fboxrule.
-\setlength{\mylength}{1pt}\addtolength{\mylength}{1sp}\the\mylength, {\setlength{\mylength}{-1.5pt}\the\mylength},
-\the\mylength, \setlength{\mylength}{1.5em}\the\mylength.
+\the\mylength,
+\the\parindent,
+\the\fboxrule.
+\setlength{\mylength}{1pt}\addtolength{\mylength}{1sp}\the\mylength,
+{\setlength{\mylength}{-1.5pt}\the\mylength},
+\the\mylength,
+\setlength{\mylength}{1.5em}\the\mylength.
 .
 <div class="body">
 <p>0.0pt, 15.0pt, 0.4pt. 1.00002pt, -1.5pt, 1.00002pt, 1.5em.</p>
@@ -260,7 +267,8 @@ These two columns have a separation of 60pt and a rule of 1pt between them. Thes
 bp, the big point: 72 of them are 1in
 .
 \newlength{\len}
-\setlength{\len}{72bp}\the\len, \setlength{\len}{1in}\the\len
+\setlength{\len}{72bp}\the\len,
+\setlength{\len}{1in}\the\len
 
 \hspace{10bp}Text
 .
