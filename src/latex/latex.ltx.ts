@@ -1076,11 +1076,11 @@ export class LaTeX
     }
 
 
-    // the stroke of a picture object: black, with the given width (default: none); svg.js writes the
+    // the stroke of a picture object: in the color of the text, with the given width (default: none); svg.js writes the
     // length with its unit as given
     private _stroke(width?: Length)
     {
-        return { color: "#000", width: width ? width.value : "0" };
+        return { color: "currentColor", width: width ? width.value : "0" };
     }
 
 
@@ -1220,7 +1220,7 @@ export class LaTeX
                 .circle(d.value)
                 .cx(d.div(2).value)
                 .cy(d.div(2).value)
-                .fill("");
+                .fill("currentColor");
         } else {
             // increase border by linewidth; multiply by -1 to shift left/down
             offset = d.div(2).add(linethickness).mul(-1).value;
@@ -1401,7 +1401,8 @@ export class LaTeX
                              marker.path(`M0,0 ` +
                                          `Q${this.g.round(2 * hl / 3)},${this.g.round(hw / 2)} ${hl},${this.g.round(hw / 2)} ` +
                                          `Q${this.g.round(2 * hl / 3)},${this.g.round(hw / 2)} 0,${hw} ` +
-                                         `z`);
+                                         `z`)
+                                   .fill("currentColor");
                          })
                          .bbox();
 

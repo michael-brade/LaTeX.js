@@ -184,6 +184,42 @@ k {\color{red} \verb|l| $m$ \fbox{n}}
 .
 
 
+#
+the lines of a picture have the color of the text
+.
+\documentclass{article}
+\usepackage{xcolor}
+
+\begin{document}
+\color{red}
+\setlength{\unitlength}{1mm}
+\begin{picture}(45,14)(0,-2)
+\put(0,0){\line(1,0){20}}
+\put(5,6){\circle{6}}
+\put(15,6){\circle*{3}}
+\put(25,0){\vector(1,1){10}}
+\put(40,6){\oval(8,10)}
+\end{picture}
+\end{document}
+.
+<div class="body">
+<p>
+<span class="picture" style="width:170.079px;height:52.913px"><span class="picture-canvas" style="left:0px;bottom:7.559px">
+<span style="color: rgb(255, 0, 0);">
+<span class="hbox rlap"><span class="picture"><span class="put-obj" style="left:0px"><span class="picture"><span class="picture-object" style="left:-0.531px;bottom:-0.531px"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="76.653px" height="1.062px" viewBox="-0.531 -0.531 76.653 1.062" transform="matrix(1,0,0,-1,0,0)"><line x1="0" y1="0" x2="75.591" y2="0" stroke-width="0.531px" stroke="currentColor"></line></svg></span></span></span></span></span></span>
+<span style="color: rgb(255, 0, 0);">
+<span class="hbox rlap"><span class="picture"><span class="put-obj" style="left:18.898px"><span class="picture"><span class="picture-object" style="left:-11.87px;bottom:-11.87px"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="23.74px" height="23.74px" stroke-width="0.531px" stroke="currentColor" transform="matrix(1,0,0,-1,0,0)"><circle r="11.3385px" cx="11.87px" cy="11.87px" fill="none"></circle></svg></span></span></span><span class="strut" style="height:22.677px"></span></span></span></span>
+<span style="color: rgb(255, 0, 0);">
+<span class="hbox rlap"><span class="picture"><span class="put-obj" style="left:56.693px"><span class="picture"><span class="picture-object" style="left:-5.669px;bottom:-5.669px"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="11.339px" height="11.339px" stroke-width="0" stroke="currentColor" transform="matrix(1,0,0,-1,0,0)"><circle r="5.6695px" cx="5.669px" cy="5.669px" fill="currentColor"></circle></svg></span></span></span><span class="strut" style="height:22.677px"></span></span></span></span>
+<span style="color: rgb(255, 0, 0);">
+<span class="hbox rlap"><span class="picture"><span class="put-obj" style="left:94.488px"><span class="picture"><span class="picture-object" style="left:-3.121px;bottom:-3.121px"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="41.675px" height="41.675px" viewBox="-3.121 -3.121 41.675 41.675" transform="matrix(1,0,0,-1,0,0)"><line x1="0" y1="0" x2="35.964" y2="35.964" stroke-width="0.531px" stroke="currentColor" marker-end="url(#SvgjsMarker1000)"></line><defs><marker markerWidth="9.75" markerHeight="5.85" refX="4.875" refY="2.925" viewBox="0 0 9.75 5.85" orient="auto" id="SvgjsMarker1000"><path d="M0,0 Q6.5,2.925 9.75,2.925 Q6.5,2.925 0,5.85 z" fill="currentColor"></path></marker></defs></svg></span></span></span></span></span></span>
+<span style="color: rgb(255, 0, 0);">
+<span class="hbox rlap"><span class="picture"><span class="put-obj" style="left:151.181px"><span class="picture"><span class="picture-object" style="left:-15.649px;bottom:-19.429px"><svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" width="31.298px" height="38.857px" viewBox="-15.649 -19.429 31.298 38.857" transform="matrix(1,0,0,-1,0,0)"><rect width="30.236px" height="37.795px" rx="15.118px" ry="15.118px" x="-15.118px" y="-18.898px" stroke-width="0.531px" stroke="currentColor" fill="none" clip-path="url(#SvgjsClipPath1001)"></rect><defs><clipPath transform="matrix(1,0,0,-1,0,0)" id="SvgjsClipPath1001"><rect width="31.299px" height="38.858px" x="-15.649px" y="-19.429px"></rect></clipPath></defs></svg></span></span></span><span class="strut" style="height:22.677px"></span></span></span></span></span></span>
+</p>
+</div>
+.
+
+
 color models
 .
 \documentclass{article}
