@@ -31,6 +31,8 @@ export type GroupKind = "root" | "document" | "brace" | "semi" | "env" | "arg" |
  */
 export interface StackItem {
     kind: GroupKind
+    // the values that were set in this group with setLocal(), if any
+    locals?: Map<string | symbol, unknown>
 }
 
 
@@ -146,6 +148,32 @@ export function Groups<TBase extends Constructor<Core>>(Base: TBase)
         inGroup(kind: GroupKind): boolean
         {
             return this._stack.top.kind === kind
+        }
+
+
+        /**
+         * Set a value that is local to the current group, e.g. the state of a package: like a definition in LaTeX, it
+         * lasts until the end of the group, and the groups inside it see it too, whether they copy the attributes or
+         * not.
+         *
+         * @param key the name of the value; to avoid clashes, begin it with the name of the package, or use a symbol
+         */
+        setLocal(key: string | symbol, value: unknown): void
+        {
+            (this._stack.top.locals ??= new Map()).set(key, value)
+        }
+
+        /**
+         * The group-local value of the key: the one of the current group, or else of the innermost group around it that
+         * set the key; undefined if no group set it.
+         */
+        local(key: string | symbol): unknown
+        {
+            for (const group of this._stack)
+                if (group.locals?.has(key))
+                    return group.locals.get(key)
+
+            return undefined
         }
 
 

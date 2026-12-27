@@ -132,6 +132,8 @@ methods:
   and lists use the lengths that were changed in the document, like `\parindent`; the optional `lengths` (from
   `currentLengths()`) are the ones at the start of the element if it is created later, e.g. at the end of a paragraph.
 - `createText(text)`: a text node with the current font attributes and color, hyphenated
+- `addAttributes(nodes)`: the node or array of nodes with the current font attributes and color, e.g. an argument
+  that is not the result of the macro, like the label of an item; the result of a macro gets them from `macro()`
 - `createVerbatim(text)`: verbatim text like `\verb`: an element in typewriter font, without hyphenation, and of the
   current font attributes only with the size; it has the current color
 - `createFragment(...nodes)`: a fragment of the given nodes or arrays of nodes
@@ -162,6 +164,10 @@ methods:
   in the current group, or that the group copied from its parent; `undefined` if the one of the surrounding text still
   applies
 - `setAlignment(alignment)`: `"centering"`, `"raggedright"` or `"raggedleft"`
+- `setLocal(key, value)`, `local(key)`: a value that is local to the current group, for the state of a package or of
+  custom macros: like a definition in <latex/>, it lasts until the end of the group, and the groups inside it see it
+  too, whether they copy the attributes or not. The key is a string, which should begin with the name of the package to
+  avoid clashes, or a symbol. `local(key)` is `undefined` if no group has set the key
 
 **Counters and lengths**
 

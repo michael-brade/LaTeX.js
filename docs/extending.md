@@ -245,6 +245,11 @@ Document classes and packages are classes of macros as well, see `src/latex/docu
 second argument: a <[Map]> from the option name to its value, or `true` for an option without value. A package also
 gets the options of the document class.
 
+What the members of the class store is global. State that has to be local to a group, like a definition in <latex/>,
+belongs in the groups of the generator: `this.g.setLocal(key, value)` sets a value until the end of the current group,
+and `this.g.local(key)` returns the one of the innermost group that set it, see [`Generator`](api.md#class-generator).
+For instance, `xcolor` keeps the color of the text there in the model it was given in.
+
 A document class or package can declare the stylesheet the document needs with `static css`, a URL relative to the
 directory with the assets, e.g. `static css = "css/article.css"`. This only works for document classes and packages;
 for custom macros, use the `styles` option of `HtmlGenerator`.
