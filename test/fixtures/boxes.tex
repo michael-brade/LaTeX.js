@@ -213,3 +213,16 @@ low-level boxes don't start a paragraph
 <p><span class="hbox llap">l</span>text, and <span class="hbox rlap">r</span>text.</p>
 </div>
 .
+
+
+#
+a parbox breaks its lines also in an \mbox or in a cell of a tabular
+.
+a \mbox{\parbox{1.5cm}{long text long text}}
+b \begin{tabular}{|l|}\parbox{1.5cm}{long text long text}\end{tabular}
+.
+<div class="body">
+<p-latex role="paragraph">a <span class="hbox"><span><span class="parbox p-c p-cc" style="width:56.693px;"><span>long text long text</span></span></span></span>
+ b <table class="tabular"><tbody><tr><td class="l rule-l rule-r"><span class="parbox p-c p-cc" style="width:56.693px;"><span>long text long text</span></span></td></tr></tbody></table></p-latex>
+</div>
+.

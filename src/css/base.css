@@ -537,6 +537,7 @@ h1, h2, h3, h4 {
 .parbox {
     display: inline-block;
     text-indent: 0;
+    white-space: normal;    /* its lines are broken also in an hbox or a tabular */
 }
 
 /* pos: t (top) */
