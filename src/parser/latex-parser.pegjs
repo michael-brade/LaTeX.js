@@ -419,6 +419,7 @@ macro_args =
       / &{ return m.nextArg("lg?") }  l: length_group?                                                          { m.addParsedArg(l); }
       / &{ return m.nextArg("l?") }   l: length_optgroup?                                                       { m.addParsedArg(l); }
       / &{ return m.nextArg("cs") }   c:(cs_arg         / &{ m.argError("macro name expected") })               { m.addParsedArg(c); }
+      / &{ return m.nextArg("cs-peek") } cs_peek
       / &{ return m.nextArg("reg") }  r:(register       / &{ m.argError("\\value or length expected") })        { m.addParsedArg(r); }
       / &{ return m.nextArg("r") }    r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r[0]); }
       / &{ return m.nextArg("rb") }   r:(raw_arg        / &{ m.argError("argument expected") })                 { m.addParsedArg(r); }
@@ -472,6 +473,11 @@ macro_group     =   _ begin_group _
 // {\identifier} or \identifier: like TeX's undelimited arguments, a single token needs no braces
 cs_arg          =   macro_group
                   / _ escape @identifier
+
+// the name of the macro that comes next, after spaces and comments, without consuming anything
+// undefined if anything else comes next
+cs_peek         =   &(_ escape c:identifier { m.addParsedArg(c); })
+                  / ""                      { m.addParsedArg(undefined); }
 
 
 // raw arguments: their source is not parsed, it is the result, but without comments;

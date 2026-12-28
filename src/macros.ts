@@ -16,9 +16,10 @@ export type MacroMode =
 export type ArgType =
     | MandatoryArgType
     | OptionalArgType
-    | "s"    // Optional star syntax variant (e.g., \macro*)
+    | "s"       // Optional star syntax variant (e.g., \macro*)
+    | "cs-peek" // Lookahead: name of the next macro, like TeX's \futurelet; undefined if anything else comes next
 
-export type MandatoryArgType =
+type MandatoryArgType =
     | "g"    // <latex/> code group (possibly long, allows \par)
     | "hg"   // Restricted horizontal mode material enclosed in {}
     | "hg-is"// Like "hg", but skipping the spaces at the start of the group
@@ -80,7 +81,7 @@ export const OPT_ARGS = [
     , "r?"   // Optional raw argument: the unparsed source in [] without comments
 ] as const
 
-export type OptionalArgType = typeof OPT_ARGS[number];
+type OptionalArgType = typeof OPT_ARGS[number];
 
 
  // can be ArgType types or branches of ArgType types (xcolor, for instance)
