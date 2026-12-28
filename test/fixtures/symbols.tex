@@ -38,3 +38,16 @@ predefined symbols
 <p>…</p>
 </div>
 .
+
+
+characters beyond U+FFFF as arguments without braces
+.
+\textbf 𝔸B \"𝔸 \"{𝔸}
+
+\newcommand{\twice}[1]{#1#1}\twice 😀!
+.
+<div class="body">
+<p><span class="bf">𝔸</span>B 𝔸̈ 𝔸̈</p>
+<p>😀😀!</p>
+</div>
+.
