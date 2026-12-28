@@ -603,6 +603,23 @@ export class LaTeX
     //
     // The label has the font size that is active at its \item, and the item the lengths (\itemsep, \labelsep).
 
+    // Make the label of an item, like \makelabel in LaTeX: in a group of its own, so that it is not aligned like the
+    // item, and font changes in it stay local. The label has the color of the text at \item, and if `font` is true,
+    // also its font; otherwise it has the normal font, like a default label of itemize (\labelitemfont is \normalfont)
+    // and the label of description (\descriptionlabel).
+    private _makeLabel<T>(font: boolean, make: () => T): T
+    {
+        const color = this.g.color();
+
+        this.g.enterGroup(font);
+        if (color)
+            this.g.setColor(color);
+
+        const label = make();
+        this.g.exitGroup();
+        return label;
+    }
+
     // \item[label] begins an item of the list it is in, and ends the item before
     @Macro("V")
     @Args("o?")
@@ -629,11 +646,11 @@ export class LaTeX
                 const size = this.g.fontSize();
                 const lengths = this.g.currentLengths();
 
-                // the label is in a group of its own: it is not aligned like the item, and the font changes of
-                // a default label (e.g. of \labelitemii) stay local
-                this.g.enterGroup();
-                const makelabel = this.g.create(Elements.itemlabel, this.llap(given ?? this.g.macro(label)), size);
-                this.g.exitGroup();
+                // a given label has the font of the text, a default one the normal font
+                const makelabel = this._makeLabel(given !== undefined, () => {
+                    const text = given !== undefined ? this.g.addAttributes(given as Node[]) : this.g.macro(label);
+                    return this.g.create(Elements.itemlabel, this.llap(text), size);
+                });
 
                 return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ], "", lengths);
             },
@@ -661,23 +678,27 @@ export class LaTeX
 
         this.g.beginList(
             given => {
-                let node = given as Node | Node[] | undefined;
                 let id: string | undefined;
 
-                // an item without a label is numbered
+                // an item without a label is numbered; \label refers to it, so this is not in the group of the label
                 if (given === undefined) {
                     id = "item-" + this.g.nextId();
                     this.g.stepCounter(itemCounter);
                     this.g.refCounter(itemCounter, id);
-                    node = this.g.macro("label" + itemCounter);
                 }
 
-                const label = this.g.create(Elements.inline, node);
-                if (id)
-                    this.g.setId(label, id);
-
-                const makelabel = this.g.create(Elements.itemlabel, this.llap(label), this.g.fontSize());
+                const size = this.g.fontSize();
                 const lengths = this.g.currentLengths();
+
+                const makelabel = this._makeLabel(true, () => {
+                    const label = this.g.create(Elements.inline, given !== undefined
+                                                                 ? this.g.addAttributes(given as Node[])
+                                                                 : this.g.macro("label" + itemCounter));
+                    if (id)
+                        this.g.setId(label, id);
+
+                    return this.g.create(Elements.itemlabel, this.llap(label), size);
+                });
 
                 return content => this.g.create(Elements.listitem, [ makelabel, ...content as Node[] ], "", lengths);
             },
@@ -700,7 +721,12 @@ export class LaTeX
         this.g.beginList(
             given => {
                 const lengths = this.g.currentLengths();
-                const dt = this.g.create(Elements.term, given as Node | undefined, this.g.fontSize(), lengths);
+
+                // the normal font, in bold by the stylesheet
+                const label = given === undefined
+                    ? undefined
+                    : this._makeLabel(false, () => this.g.addAttributes(given as Node[]));
+                const dt = this.g.create(Elements.term, label, this.g.fontSize(), lengths);
 
                 return content => [ dt, this.g.create(Elements.description, content as Node[], "", lengths) ];
             },

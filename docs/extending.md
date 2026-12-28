@@ -216,8 +216,9 @@ environments and groups still have to be nested properly.
 A list is a vertical-mode environment whose macro calls `this.g.beginList(item, list)`:
 
 - `item(label)` is called at each `\item`, with the label of the item: `undefined` if no label was given (`\item`),
-  `[]` if it is empty (`\item[]`). It returns a function, which is called with the content of the item (an array of
-  nodes) when the item ends, and returns the node(s) of the item.
+  `[]` if it is empty (`\item[]`). Like an argument of a macro, a given label doesn't have the font and the color of
+  the text at `\item` yet: `this.g.addAttributes(label)` adds them. `item` returns a function, which is called with the
+  content of the item (an array of nodes) when the item ends, and returns the node(s) of the item.
 - `list(items)` is called with the nodes of all the items when the environment ends, and returns an array with the
   node(s) of the list. Vertical space before the first `\item` comes before the list; any other output there is an
   error, like in <latex/>.
@@ -228,8 +229,9 @@ For instance, a list that has a check box as its default label:
     static { this.args.checklist = ["V"] }
     checklist() {
         this.g.beginList(
-            (label = this.g.createText("☐")) => {
-                const itemlabel = this.g.create("itemlabel", this.g.create("inline", label, "hbox llap"))
+            label => {
+                const box = label ? this.g.addAttributes(label) : this.g.createText("☐")
+                const itemlabel = this.g.create("itemlabel", this.g.create("inline", box, "hbox llap"))
 
                 return content => this.g.create("listitem", [itemlabel, ...content])
             },

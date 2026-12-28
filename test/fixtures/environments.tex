@@ -255,6 +255,43 @@ empty labels: unlike a missing label, an empty one is given, so the item is not 
 .
 
 
+labels have the font of the text at \item, except the default ones of itemize and those of description, which have the normal font; no label is aligned like its item
+.
+\bfseries
+\begin{itemize}
+    \item first item
+    \item[\textendash] second item
+\end{itemize}
+\begin{enumerate}
+    \centering
+    \item first item
+    \item[a)] second item
+\end{enumerate}
+\begin{description}
+    \item[term] description
+\end{description}
+.
+<div class="body">
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap">•</span></span>
+<p><span class="bf">ﬁrst item</span></p></li>
+<li><span class="itemlabel"><span class="hbox llap"><span class="bf">–</span></span></span>
+<p><span class="bf">second item</span></p></li>
+</ul>
+<ol class="list centering">
+<li class="centering"><span class="itemlabel"><span class="hbox llap"><span id="item-1"><span class="bf">1</span><span class="bf">.</span></span></span></span>
+<p class="centering"><span class="bf centering">ﬁrst item</span></p></li>
+<li class="centering"><span class="itemlabel"><span class="hbox llap"><span><span class="bf">a)</span></span></span></span>
+<p class="centering"><span class="bf centering">second item</span></p></li>
+</ol>
+<dl class="list">
+<dt>term</dt><dd>
+<p><span class="bf">description</span></p></dd>
+</dl>
+</div>
+.
+
+
 #
 description environment
 .

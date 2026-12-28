@@ -185,6 +185,55 @@ k {\color{red} \verb|l| $m$ \fbox{n}}
 
 
 #
+the labels of lists have the color of the text
+.
+\documentclass{article}
+\usepackage{xcolor}
+
+\begin{document}
+\color{red}
+\begin{itemize}
+\item a \color{blue}
+\item[x] b
+\begin{itemize}
+\item c
+\end{itemize}
+\end{itemize}
+\begin{enumerate}
+\item d
+\item[y] e
+\end{enumerate}
+\begin{description}
+\item[z] f
+\end{description}
+\end{document}
+.
+<div class="body">
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span style="color: rgb(255, 0, 0);">•</span></span></span>
+<p><span style="color: rgb(255, 0, 0);">a </span></p></li>
+<li><span class="itemlabel"><span class="hbox llap"><span style="color: rgb(0, 0, 255);">x</span></span></span>
+<p><span style="color: rgb(0, 0, 255);">b</span></p>
+<ul class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span class="rm bf up" style="color: rgb(0, 0, 255);">–</span></span></span>
+<p><span style="color: rgb(0, 0, 255);">c</span></p></li>
+</ul></li>
+</ul>
+<ol class="list">
+<li><span class="itemlabel"><span class="hbox llap"><span id="item-1"><span style="color: rgb(255, 0, 0);">1</span><span style="color: rgb(255, 0, 0);">.</span></span></span></span>
+<p><span style="color: rgb(255, 0, 0);">d</span></p></li>
+<li><span class="itemlabel"><span class="hbox llap"><span><span style="color: rgb(255, 0, 0);">y</span></span></span></span>
+<p><span style="color: rgb(255, 0, 0);">e</span></p></li>
+</ol>
+<dl class="list">
+<dt><span style="color: rgb(255, 0, 0);">z</span></dt><dd>
+<p><span style="color: rgb(255, 0, 0);">f</span></p></dd>
+</dl>
+</div>
+.
+
+
+#
 the lines of a picture have the color of the text
 .
 \documentclass{article}
