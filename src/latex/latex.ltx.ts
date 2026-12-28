@@ -943,9 +943,12 @@ export class LaTeX
         }
 
         // normal framebox
-        // add the frame if it is a simple node, otherwise create a new box
+
+        // the frame is a new box around the text so that it has the color outside of it;
+        // only a parbox or a tabular on its own gets the frame itself (a table can't be in a span)
         let el = txt as HTMLElement;
-        if (typeof el?.hasAttribute === "function" && !width && !pos && !this.g.hasAttribute(el, "frame"))
+        if (typeof el?.hasAttribute === "function" && !width && !pos && !this.g.hasAttribute(el, "frame")
+                && (this.g.hasAttribute(el, "parbox") || this.g.hasAttribute(el, "tabular")))
             this.g.addAttribute(el, "frame");
         else
             [ el ] = this._box(width, pos, txt, "hbox frame");

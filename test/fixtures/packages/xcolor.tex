@@ -185,6 +185,30 @@ k {\color{red} \verb|l| $m$ \fbox{n}}
 
 
 #
+the frame of \fbox has the color outside of it
+.
+\documentclass{article}
+\usepackage{xcolor}
+
+\begin{document}
+\fbox{\textcolor{blue}{a}}
+{\color{red}\fbox{b\color{blue}c}}
+\fbox{\color{blue}\parbox{1cm}{d}}
+\fbox{\colorbox{yellow}{e}}
+\end{document}
+.
+<div class="body">
+<p>
+<span class="hbox frame"><span><span style="color: rgb(0, 0, 255);">a</span></span></span>
+ <span style="color: rgb(255, 0, 0);"><span class="hbox frame"><span>b<span style="color: rgb(0, 0, 255);">c</span></span></span></span>​
+ <span class="hbox frame"><span><span style="color: rgb(0, 0, 255);"><span class="parbox p-c p-cc" style="width:37.795px;"><span>d</span></span></span></span></span>
+ <span class="hbox frame"><span><span class="hbox colorbox" style="background-color: rgb(255, 255, 0);">e</span></span></span>
+</p>
+</div>
+.
+
+
+#
 the labels of lists have the color of the text
 .
 \documentclass{article}
