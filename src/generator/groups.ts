@@ -164,6 +164,24 @@ export function Groups<TBase extends Constructor<Core>>(Base: TBase)
         }
 
         /**
+         * Set a value for all groups, like \global in LaTeX: it replaces the values that the current group and the
+         * groups around it have set, and it lasts after them.
+         *
+         * @param key see setLocal()
+         */
+        setGlobal(key: string | symbol, value: unknown): void
+        {
+            // the stack iterates from the top, so the last group is the outermost one, which never ends
+            let outermost = this._stack.top
+            for (const group of this._stack) {
+                group.locals?.delete(key)
+                outermost = group
+            }
+
+            (outermost.locals ??= new Map()).set(key, value)
+        }
+
+        /**
          * The group-local value of the key: the one of the current group, or else of the innermost group around it that
          * set the key; undefined if no group set it.
          */

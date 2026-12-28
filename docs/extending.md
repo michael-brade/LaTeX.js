@@ -247,8 +247,9 @@ gets the options of the document class.
 
 What the members of the class store is global. State that has to be local to a group, like a definition in <latex/>,
 belongs in the groups of the generator: `this.g.setLocal(key, value)` sets a value until the end of the current group,
-and `this.g.local(key)` returns the one of the innermost group that set it, see [`Generator`](api.md#class-generator).
-For instance, `xcolor` keeps the color of the text there in the model it was given in.
+`this.g.setGlobal(key, value)` for all groups, like `\global`, and `this.g.local(key)` returns the one of the innermost
+group that set it, see [`Generator`](api.md#class-generator). For instance, `xcolor` keeps the colors that the document
+defines there, and the color of the text in the model it was given in.
 
 A document class or package can declare the stylesheet the document needs with `static css`, a URL relative to the
 directory with the assets, e.g. `static css = "css/article.css"`. This only works for document classes and packages;

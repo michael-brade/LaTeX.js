@@ -168,6 +168,8 @@ methods:
   custom macros: like a definition in <latex/>, it lasts until the end of the group, and the groups inside it see it
   too, whether they copy the attributes or not. The key is a string, which should begin with the name of the package to
   avoid clashes, or a symbol. `local(key)` is `undefined` if no group has set the key
+- `setGlobal(key, value)`: sets the value for all groups, like `\global` in <latex/>: it replaces the values that the
+  current group and the groups around it have set, and it lasts after them
 
 **Counters and lengths**
 
