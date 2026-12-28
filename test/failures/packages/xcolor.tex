@@ -68,3 +68,52 @@ line 4 (column 16): undefined color 'nonesuch'
 .
 line 3 (column 13): undefined color 'loop'
 .
+
+
+a color defined in a group is undefined after it
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+{\definecolor{a}{rgb}{1,0,0}}\textcolor{a}{x}
+\end{document}
+.
+line 4 (column 43): undefined color 'a'
+.
+
+
+\xglobal makes only the next definition global
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+{\xglobal\definecolor{a}{rgb}{1,0,0}\definecolor{b}{rgb}{0,1,0}}\textcolor{a}{x}\textcolor{b}{y}
+\end{document}
+.
+line 4 (column 94): undefined color 'b'
+.
+
+
+\providecolors defines nothing in the document
+.
+\documentclass{article}
+\usepackage[dvipsnames*]{xcolor}
+\begin{document}
+\providecolors{Tan}\textcolor{Tan}{x}
+\end{document}
+.
+line 4 (column 35): undefined color 'Tan'
+.
+
+
+\definecolors defines nothing in \AtBeginDocument, which runs after xcolor deleted the prepared colors
+.
+\documentclass{article}
+\AtBeginDocument{\definecolors{Peach}}
+\usepackage[dvipsnames*]{xcolor}
+\begin{document}
+\textcolor{Peach}{x}
+\end{document}
+.
+line 5 (column 18): undefined color 'Peach'
+.

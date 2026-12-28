@@ -265,20 +265,42 @@ function isExpression(arg: unknown): arg is ColorExpression
 }
 
 
+// The color of the text that this package set, as a group-local value of the generator, which only keeps the RGB:
+// with it, the current color "." keeps its model. It also has the RGB that it gave the generator: if
+// the generator has another one, something else has set the color since.
+interface TextColor
+{
+    rgb: RGB;
+    color: CoreColor;
+}
+
+const textColor = Symbol("xcolor: color of the text");
+
+// The colors that the document defines are group-local values of the generator, one for each name: a color
+// that is defined in a group is only defined until the end of the group, unless it is defined globally.
+const colorKey = (name: string) => `xcolor.color.${name}`;
+
+// whether colors are defined globally, a group-local value: xcolor's switch \ifglobalcolors
+const globalColors = Symbol("xcolor: \\ifglobalcolors");
+
+// the macros that \xglobal makes global: those of xcolor's \xglobal@list that are implemented;
+// each of them needs to reset #xglobal when it is done
+const xglobalMacros = new Set([ "definecolor", "definecolors", "definecolorset", "providecolors" ]);
+
+
 export class XColor
 {
     public g: Generator;
     private options?: PackageOpts
 
-    // the defined colors
-    public colors = new Map<string, ColorData>(Object.entries(baseColors));
+    // the predefined colors, which are global: the base colors and those of the options, like dvipsnames
+    #predefined = new Map<string, ColorData>(Object.entries(baseColors));
 
     // the colors that the options with a star (like dvipsnames*) prepare for \definecolors and \providecolors
     #prepared = new Map<string, ColorData>();
 
-    // the colors of the text that this package set, by the RGB it gave the generator: the generator keeps that RGB in
-    // the group, so with it, the current color "." keeps its model, like in xcolor
-    #textColors = new WeakMap<RGB, CoreColor>();
+    // \xglobal came right before the macro that is running now, one of xglobalMacros: its definition is global
+    #xglobal = false;
 
     // CTOR
     constructor(generator: Generator, options?: PackageOpts)
@@ -322,7 +344,7 @@ export class XColor
                 case "x11names*": {
                     const set = opt.replace(/\*$/, "") as keyof typeof colorSets;
                     if (!loaded.has(set))
-                        this.#addColors(opt.endsWith("*") ? this.#prepared : this.colors, colorSets[set]);
+                        this.#addColors(opt.endsWith("*") ? this.#prepared : this.#predefined, colorSets[set]);
                     loaded.add(set);
                     break;
                 }
@@ -341,10 +363,48 @@ export class XColor
 
     // defining colors
 
+    // return the color of the name, or undefined if it is not defined
+    #color(name: string): ColorData | undefined
+    {
+        return (this.g.local(colorKey(name)) as ColorData | undefined) ?? this.#predefined.get(name);
+    }
+
+    // define a color: until the end of the current group, or globally after \xglobal or \globalcolorstrue
+    #define(name: string, color: ColorData): void
+    {
+        if (this.#xglobal || this.g.local(globalColors) === true)
+            this.g.setGlobal(colorKey(name), color);
+        else
+            this.g.setLocal(colorKey(name), color);
+    }
+
+    // \xglobal: if one of xglobalMacros comes right after it, its definition is global
+    // if anything else comes after it, it does nothing (while xcolor makes it \global)
+    @Macro('HV')
+    @Args('cs-peek')
+    xglobal(next: string | undefined): void
+    {
+        this.#xglobal = next !== undefined && xglobalMacros.has(next);
+    }
+
+    // \globalcolorstrue and \globalcolorsfalse:
+    // whether colors are defined globally from now on, until the end of the group
+    @Macro('HV')
+    globalcolorstrue(): void
+    {
+        this.g.setLocal(globalColors, true);
+    }
+
+    @Macro('HV')
+    globalcolorsfalse(): void
+    {
+        this.g.setLocal(globalColors, false);
+    }
+
     // \definecolorset[type]{model-list}{head}{tail}{set spec}
     @Macro('HV')
     @Args('i?', 'c-ml', 'ie', 'ie', 'c-ssp')
-    public definecolorset(type: string | undefined, models: ColorModels, hd: string | undefined, tl: string | undefined, setspec: SpecItem[]): void
+    definecolorset(type: string | undefined, models: ColorModels, hd: string | undefined, tl: string | undefined, setspec: SpecItem[]): void
     {
         if (type !== undefined && type !== "named" && type !== "ps")
             this.g.error("unknown color type");
@@ -353,13 +413,21 @@ export class XColor
         const tail = tl ?? "";
 
         for (const spec of setspec)
-            this.definecolor(type, head + spec.name + tail, models, spec.speclist);
+            this.#definecolor(type, head + spec.name + tail, models, spec.speclist);
+
+        this.#xglobal = false;
     }
 
     // \definecolor[type]{name}{model-list}{color spec list}
     @Macro('HV')
     @Args('i?', 'k', 'c-ml', 'c-spl')
-    public definecolor(type: string | undefined, name: string, models: ColorModels, colorspec: ColorSpec[]): void
+    definecolor(type: string | undefined, name: string, models: ColorModels, colorspec: ColorSpec[]): void
+    {
+        this.#definecolor(type, name, models, colorspec);
+        this.#xglobal = false;
+    }
+
+    #definecolor(type: string | undefined, name: string, models: ColorModels, colorspec: ColorSpec[]): void
     {
         if (type !== undefined && type !== "named" && type !== "ps")
             this.g.error("unknown color type");
@@ -369,7 +437,7 @@ export class XColor
 
         // TODO: deal with models.core
 
-        this.colors.set(name, this.#makeColor(models.models, colorspec));
+        this.#define(name, this.#makeColor(models.models, colorspec));
     }
 
     // A color given by a model list and a spec list, like the arguments of \definecolor and of the color macros. Like
@@ -387,7 +455,7 @@ export class XColor
             if (model !== "named")
                 color[model] ??= spec;
             else {
-                const named = typeof spec === "string" ? this.colors.get(spec) : undefined;
+                const named = typeof spec === "string" ? this.#color(spec) : undefined;
                 if (named)
                     for (const [ m, s ] of Object.entries(named))
                         color[m] ??= s;
@@ -400,10 +468,10 @@ export class XColor
     }
 
     // \definecolors{id-list}: define prepared colors (see #prepared), each by its name, or as name=prepared name; a
-    // name that was not prepared is ignored
+    // name that was not prepared is ignored, and so is every name in the document, see #definePrepared()
     @Macro('HV')
     @Args('kv')
-    public definecolors(ids: Map<string, string | true>): void
+    definecolors(ids: Map<string, string | true>): void
     {
         this.#definePrepared(ids, false);
     }
@@ -411,18 +479,22 @@ export class XColor
     // \providecolors{id-list}: like \definecolors, but only the colors that are not defined yet
     @Macro('HV')
     @Args('kv')
-    public providecolors(ids: Map<string, string | true>): void
+    providecolors(ids: Map<string, string | true>): void
     {
         this.#definePrepared(ids, true);
     }
 
     #definePrepared(ids: Map<string, string | true>, provide: boolean): void
     {
-        for (const [ name, source ] of ids) {
-            const color = this.#prepared.get(source === true ? name : source);
-            if (color && !(provide && this.colors.has(name)))
-                this.colors.set(name, color);
-        }
+        // xcolor deletes the prepared colors at \begin{document}, so in the document, nothing is defined
+        if (!this.g._inDocument)
+            for (const [ name, source ] of ids) {
+                const color = this.#prepared.get(source === true ? name : source);
+                if (color && !(provide && this.#color(name)))
+                    this.#define(name, color);
+            }
+
+        this.#xglobal = false;
     }
 
 
@@ -435,10 +507,11 @@ export class XColor
         if (name === ".") {
             // a color of the text that this package didn't set counts as rgb
             const rgb = this.g._activeAttributeValue("color");
-            return rgb ? this.#textColors.get(rgb) ?? { model: "rgb", values: rgb } : black;
+            const own = this.g.local(textColor) as TextColor | undefined;
+            return !rgb ? black : own?.rgb === rgb ? own.color : { model: "rgb", values: rgb };
         }
 
-        const color = this.colors.get(name);
+        const color = this.#color(name);
         return color ? dataToColor(color) : this.g.error(`undefined color '${name}'`);
     }
 
@@ -509,15 +582,15 @@ export class XColor
     // \color{expression} or \color[model-list]{spec-list}: the color of the text until the end of the group
     @Macro('HV')
     @Args([["c-ml?", "c-spl"], ["c"]], "is")      // like in LaTeX, \color ignores the spaces after it
-    public color(...args: unknown[]): void
+    color(...args: unknown[]): void
     {
         const [ color ] = this.#colorsOf(args);
         if (!color)
             return;
 
         const rgb = toRgb(color);
-        this.#textColors.set(rgb, color);
         this.g.setColor(rgb);
+        this.g.setLocal(textColor, { rgb, color } satisfies TextColor);
     }
 
     // \textcolor{expression}{text} or \textcolor[model-list]{spec-list}{text}: like {\color...text}
@@ -526,7 +599,7 @@ export class XColor
     // group with the color; then with the text too, to end it.
     @Macro('H')
     @Args([["c-ml?", "c-spl"], ["c"]], "X", "g")
-    public textcolor(...args: unknown[]): unknown[] | void
+    textcolor(...args: unknown[]): unknown[] | void
     {
         // the color is one argument, an expression, or two, a model list and a spec list
         const n = isExpression(args[0]) ? 1 : 2;
@@ -546,7 +619,7 @@ export class XColor
     // \colorbox{expression}{text} or \colorbox[model-list]{spec-list}{text}
     @Macro('H')
     @Args([["c-ml?", "c-spl"], ["c"]], "hg")
-    public colorbox(...args: unknown[]): unknown[]
+    colorbox(...args: unknown[]): unknown[]
     {
         const [ background ] = this.#colorsOf(args.slice(0, -1));
         return [ this.g.createColorBox(args.at(-1), background && toRgb(background)) ];
@@ -555,7 +628,7 @@ export class XColor
     // \fcolorbox{frame}{background}{text} or \fcolorbox[model-list]{frame spec-list}{background spec-list}{text}
     @Macro('H')
     @Args([["c-ml?", "c-spl", "c-spl"], ["c", "c"]], "hg")
-    public fcolorbox(...args: unknown[]): unknown[]
+    fcolorbox(...args: unknown[]): unknown[]
     {
         const [ frame, background ] = this.#colorsOf(args.slice(0, -1));
         return [ this.g.createColorBox(args.at(-1), background && toRgb(background), { color: frame && toRgb(frame) }) ];

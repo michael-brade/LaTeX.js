@@ -94,6 +94,67 @@ Text.
 .
 
 
+a color defined in a group is only defined until the end of the group, unless it is defined with \xglobal or after \globalcolorstrue
+.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+{\definecolor{a}{rgb}{0,0,1}\definecolor{red}{rgb}{0,1,0}\textcolor{a}{a}\textcolor{red}{b}}
+\textcolor{red}{c}
+{\xglobal\definecolor{a}{rgb}{0,0.5,0}\definecolor{b}{named}{a}}
+\textcolor{a}{d}
+{\definecolor{a}{rgb}{1,0,1}{\xglobal\definecolor{a}{gray}{0.5}}\textcolor{a}{e}}
+\textcolor{a}{f}
+{\globalcolorstrue\definecolor{h}{gray}{0.25}{\globalcolorsfalse\definecolor{h}{gray}{0.75}\textcolor{h}{g}}\textcolor{h}{h}}
+\textcolor{h}{i}
+{\xglobal\definecolorset{rgb}{x}{}{one,1,0,0;two,0,1,0}}
+\textcolor{xone}{j}
+\textcolor{xtwo}{k}
+\end{document}
+.
+<div class="body">
+<p>
+<span style="color: rgb(0, 0, 255);">a</span>
+<span style="color: rgb(0, 255, 0);">b</span>​
+ <span style="color: rgb(255, 0, 0);">c</span> ​
+ <span style="color: rgb(0, 128, 0);">d</span>
+ <span style="color: rgb(128, 128, 128);">e</span>​
+ <span style="color: rgb(128, 128, 128);">f</span>
+ <span style="color: rgb(191, 191, 191);">g</span>
+<span style="color: rgb(64, 64, 64);">h</span>​
+ <span style="color: rgb(64, 64, 64);">i</span> ​
+ <span style="color: rgb(255, 0, 0);">j</span>
+ <span style="color: rgb(0, 255, 0);">k</span>
+</p>
+</div>
+.
+
+
+\xglobal only counts if a color definition comes right after it, after spaces and comments
+.
+\documentclass{article}
+\usepackage{xcolor}
+\definecolor{e}{rgb}{0,0,1}
+\begin{document}
+{\xglobal \definecolor{a}{rgb}{1,0,0}}\textcolor{a}{a}
+{\xglobal % a comment
+   \definecolor{b}{rgb}{0,0.5,0}}\textcolor{b}{b}
+{\xglobal
+\definecolor{c}{gray}{0.5}}\textcolor{c}{c}
+{\xglobal\xglobal\definecolor{d}{rgb}{1,0,1}}\textcolor{d}{d}
+{\xglobal\setlength{\fboxsep}{3pt}\definecolor{e}{rgb}{1,0,0}}\textcolor{e}{e}
+\end{document}
+.
+<div class="body">
+<p><span style="color: rgb(255, 0, 0);">a</span>
+ <span style="color: rgb(0, 128, 0);">b</span>
+ <span style="color: rgb(128, 128, 128);">c</span>
+ <span style="color: rgb(255, 0, 255);">d</span>
+ <span style="color: rgb(0, 0, 255);">e</span></p>
+</div>
+.
+
+
 #
 colored text and boxes
 .
@@ -339,7 +400,7 @@ mixing in the model of the first color, with its constants for white, gray and b
 \textcolor{m!50}{e}
 \textcolor{cyan!30!m}{f}
 \textcolor{red!100!nonesuch}{g}
-{\color{hr}\textcolor{.!50!black}{h}}
+{\color{m}{\color{hr}\textcolor{.!50!black}{h}}\textcolor{.!50}{i}}
 \end{document}
 .
 <div class="body">
@@ -352,6 +413,7 @@ mixing in the model of the first color, with its constants for white, gray and b
  <span style="color: rgb(116, 41, 37);">f</span>
  <span style="color: rgb(255, 0, 0);">g</span>
  <span style="color: rgb(255, 0, 0);"><span style="color: rgb(128, 64, 64);">h</span></span>
+<span style="color: rgb(166, 0, 0);"><span style="color: rgb(210, 102, 99);">i</span></span>
 </p>
 </div>
 .
@@ -410,6 +472,8 @@ options with a star only prepare the colors for \definecolors and \providecolors
 \providecolors{Gold=Apricot,Peach}
 
 \begin{document}
+% in the document, they define nothing: xcolor deletes the prepared colors at \begin{document}
+\definecolors{Fuchsia=RoyalBlue}
 \textcolor{Fuchsia}{a}
 \textcolor{MyBlue}{b}
 \textcolor{Gold}{c}
