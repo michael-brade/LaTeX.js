@@ -112,14 +112,19 @@ export function Counters<TBase extends Constructor<MacroManagementAPI>>(Base: TB
 
         //// formatting counters
 
+        // like in LaTeX, 0 is nothing, and a number without a letter or symbol is an error
+
         alph(num: number): string
         {
-            return String.fromCharCode(96 + num);
+            return this.Alph(num).toLowerCase();
         }
 
         Alph(num: number): string
         {
-            return String.fromCharCode(64 + num);
+            if (num < 0 || num > 26)
+                this.error("alph value must be between 0 and 26");
+
+            return num === 0 ? "" : String.fromCharCode(64 + num);
         }
 
         arabic(num: number): string
@@ -149,6 +154,7 @@ export function Counters<TBase extends Constructor<MacroManagementAPI>>(Base: TB
         fnsymbol(num: number): string[]
         {
             switch (num) {
+                case 0:  return [];
                 case 1:  return this.macro('textasteriskcentered');
                 case 2:  return this.macro('textdagger');
                 case 3:  return this.macro('textdaggerdbl');
@@ -158,7 +164,7 @@ export function Counters<TBase extends Constructor<MacroManagementAPI>>(Base: TB
                 case 7:  return this._doubleSymbol('textasteriskcentered');
                 case 8:  return this._doubleSymbol('textdagger');
                 case 9:  return this._doubleSymbol('textdaggerdbl');
-                default: this.error("fnsymbol value must be between 1 and 9");
+                default: this.error("fnsymbol value must be between 0 and 9");
             }
         }
 

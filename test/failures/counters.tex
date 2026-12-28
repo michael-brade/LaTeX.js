@@ -52,5 +52,23 @@ line 1 (column 13): no such counter: nope
 \setcounter{footnote}{10}
 Text \fnsymbol{footnote}.
 .
-line 2 (column 15): fnsymbol value must be between 1 and 9
+line 2 (column 15): fnsymbol value must be between 0 and 9
+.
+
+
+\alph greater than 26
+.
+\setcounter{footnote}{27}
+Text \alph{footnote}.
+.
+line 2 (column 11): alph value must be between 0 and 26
+.
+
+
+\Alph of a negative number
+.
+\setcounter{footnote}{-1}
+Text \Alph{footnote}.
+.
+line 2 (column 11): alph value must be between 0 and 26
 .
