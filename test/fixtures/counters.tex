@@ -72,3 +72,93 @@ clear inner counters
 <p>0 1 2 0</p>
 </div>
 .
+
+
+\appendix changes the numbers of the subsections, too
+.
+\section{First}
+\subsection{Sub}
+\appendix
+\section{Second}
+\subsection{Sub}\label{sub}
+\subsubsection{Subsub}
+See \ref{sub}.
+.
+<div class="body">
+<h2 id="sec-1">1 First</h2>
+<h3 id="sec-2">1.1 Sub</h3>
+<h2 id="sec-3">A Second</h2>
+<h3 id="sec-4">A.1 Sub</h3>
+<h4 id="sec-5">A.1.1 Subsub</h4>
+<p>See <a href="#sec-4">A.1</a>.</p>
+</div>
+.
+
+
+\renewcommand of \thesection is used by the levels below
+.
+\renewcommand{\thesection}{\Roman{section}}
+\section{Section}
+\subsection{Sub}
+\subsubsection{Subsub}
+\setcounter{secnumdepth}{5}
+\paragraph{Paragraph}
+\subparagraph{Subparagraph}
+.
+<div class="body">
+<h2 id="sec-1">I Section</h2>
+<h3 id="sec-2">I.1 Sub</h3>
+<h4 id="sec-3">I.1.1 Subsub</h4>
+<h5 id="sec-4">I.1.1.1 Paragraph</h5>
+<h6 id="sec-5">I.1.1.1.1 Subparagraph</h6>
+</div>
+.
+
+
+\renewcommand of \theenumi etc. is used by the labels and references
+.
+\renewcommand{\theenumi}{\Roman{enumi}}
+\renewcommand{\theenumii}{\arabic{enumii}}
+\renewcommand{\theenumiii}{\Alph{enumiii}}
+\renewcommand{\theenumiv}{\roman{enumiv}}
+\begin{enumerate}
+\item one\label{i}
+\begin{enumerate}
+\item two\label{ii}
+\begin{enumerate}
+\item three\label{iii}
+\begin{enumerate}
+\item four\label{iv}
+\end{enumerate}
+\end{enumerate}
+\end{enumerate}
+\end{enumerate}
+\ref{i}, \ref{ii}, \ref{iii}, \ref{iv}
+.
+<div class="body">
+<ol class="list"><li><span class="itemlabel"><span class="hbox llap"><span id="item-1">I.</span></span></span><p>one</p>
+<ol class="list"><li><span class="itemlabel"><span class="hbox llap"><span id="item-2">(1)</span></span></span><p>two</p>
+<ol class="list"><li><span class="itemlabel"><span class="hbox llap"><span id="item-3">A.</span></span></span><p>three</p>
+<ol class="list"><li><span class="itemlabel"><span class="hbox llap"><span id="item-4">i.</span></span></span><p>four</p>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+<p class="continue"><a href="#item-1">I</a>, <a href="#item-2">I1</a>, <a href="#item-3">I(1)A</a>, <a href="#item-4">I(1)Ai</a></p>
+</div>
+.
+
+
+the numbers of the levels above get the font of the text once
+.
+\setcounter{section}{1}\setcounter{subsection}{2}
+\textit{\thesubsection} \renewcommand{\thesection}{\textbf{A}}\textit{\thesubsection}
+.
+<div class="body">
+<p><span class="it">1.2</span> <span class="it"><span class="bf">A</span>.2</span></p>
+</div>
+.

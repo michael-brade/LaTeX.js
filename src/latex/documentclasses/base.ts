@@ -278,12 +278,14 @@ export class Base
     }
 
 
+    // these expand the number of the level above as a macro, so that \appendix and the document can redefine it
+
     thepart()           { return [ this.g.Roman(this.g.counter("part")) ];      }
     thesection()        { return [ this.g.arabic(this.g.counter("section")) ];  }
-    thesubsection()     { return [ ...this.thesection(),        ".", this.g.arabic(this.g.counter("subsection")) ];    }
-    thesubsubsection()  { return [ ...this.thesubsection(),     ".", this.g.arabic(this.g.counter("subsubsection")) ]; }
-    theparagraph()      { return [ ...this.thesubsubsection(),  ".", this.g.arabic(this.g.counter("paragraph")) ];     }
-    thesubparagraph()   { return [ ...this.theparagraph(),      ".", this.g.arabic(this.g.counter("subparagraph")) ];  }
+    thesubsection()     { return [ ...this.g.nestedMacro("thesection"),       ".", this.g.arabic(this.g.counter("subsection")) ];    }
+    thesubsubsection()  { return [ ...this.g.nestedMacro("thesubsection"),    ".", this.g.arabic(this.g.counter("subsubsection")) ]; }
+    theparagraph()      { return [ ...this.g.nestedMacro("thesubsubsection"), ".", this.g.arabic(this.g.counter("paragraph")) ];     }
+    thesubparagraph()   { return [ ...this.g.nestedMacro("theparagraph"),     ".", this.g.arabic(this.g.counter("subparagraph")) ];  }
 
 
     // title
