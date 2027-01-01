@@ -25,7 +25,6 @@ const providedPackages = [
 
 // the formatter for \today, created once: creating an Intl formatter is slow (about a millisecond)
 const todayFormat = new Intl.DateTimeFormat("en", {
-    weekday: "long",
     year: "numeric",
     month: "long",
     day: "numeric"
