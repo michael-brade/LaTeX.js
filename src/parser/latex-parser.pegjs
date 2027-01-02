@@ -96,9 +96,12 @@
 // parses a full LaTeX document, or just the contents of the document environment; returns the generator
 latex =
     &with_preamble
-    (skip_all_space escape name:identifier &{ return m.beginMacro(name, "HV", "P"); } macro_call)*
+    (
+        skip_all_space escape name:identifier &{ return m.beginMacro(name, "HV", "P"); } macro_call
+      / skip_all_space unknown_preamble_macro ignored_args
+    )*
     skip_all_space
-    (begin_doc / unknown_preamble_macro / &{ error("expected \\begin{document}") })
+    (begin_doc / &{ error("expected \\begin{document}") })
         document
     (end_doc / &{ error("\\end{document} missing") })
     .*
@@ -113,13 +116,22 @@ latex =
     { return g; }
 
 
-// preamble starts with P macro, then only HV and P macros in preamble
+// preamble starts with P macro, then only HV and P macros in preamble; undefined macros that are ignored may come first
 with_preamble =
+    (
+        &{ return g.options.ignoreUndefinedMacros; }
+        skip_all_space escape !begin id:identifier &{ return !m.hasMacro(id); } ignored_args
+    )*
     skip_all_space escape &is_preamble
 
 // macros that the parser handles itself are known, too, even though they are not allowed here
 unknown_preamble_macro =
     !primitive !linebreak_core escape !begin !end !par !verb !endinput unknown_macro
+
+// how many arguments an ignored macro has is not known. In the document, they stay, like in TeX: they are ordinary groups
+// and text. But that is not allowed in the preamble, so there, everything that looks like an argument is skipped.
+ignored_args =
+    (_ "*")? (raw_optarg / _ begin_group raw_text end_group)*
 
 begin_doc =
     escape begin _ begin_group "document" end_group
@@ -313,7 +325,7 @@ hmode_macro =
     / verb
 
     / &is_preamble only_preamble            // preamble macros are not allowed
-    / !begin !end unknown_macro
+    / !begin !end @unknown_macro
     )
 
 
@@ -371,7 +383,7 @@ only_preamble =
 
 unknown_macro =
     id:identifier &{ return !m.hasMacro(id); }
-    { error("unknown macro: \\" + id); }
+    { g.undefinedMacro(id); }       // an error, unless undefined macros are ignored
 
 
 
