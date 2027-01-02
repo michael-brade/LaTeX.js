@@ -169,3 +169,5 @@ export function Counters<TBase extends Constructor<MacroManagementAPI>>(Base: TB
 
     return CountersMixin
 }
+
+export type CountersAPI = InstanceType<ReturnType<typeof Counters>>

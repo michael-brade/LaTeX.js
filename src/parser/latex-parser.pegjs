@@ -238,6 +238,7 @@ text_item "text" =
     t:(
         characters
       / linebreak
+      / math_environment
       / hmode_macro
       / math
     )                                           { t != undefined && g.leaveVmode(); return t; }
@@ -1119,6 +1120,35 @@ math_primitive =
     / begin_group _ end_group
     / begin_group math_group_primitive+ end_group
     / sp / nl / linebreak / comment
+
+// \begin{equation} ... \end{equation} etc.: KaTeX parses the content, except for the macros that have to do with the
+// numbers of the equations. These may also be in a nested environment like split, but a \\ there belongs to it.
+math_environment =
+    escape begin begin_group name:math_environment_name end_group &{ return g.isMathEnvironment(name); }
+    items:(math_newline / math_item)*
+    (
+        escape end begin_group end:math_environment_name end_group &{ return end === name; }
+      / &{ error("\\begin{" + name + "} is missing its \\end{" + name + "}"); }
+    )
+    { return g.mathEnvironment(name, items.flat(Infinity)); }
+
+math_environment_name =
+    $(identifier "*"?)
+
+math_newline =
+    source:$(escape escape "*"? (skip_space begin_optgroup [^\]]* end_optgroup)?)    { return { type: "newline", source }; }
+
+math_item =
+    escape "label" !char _ begin_group label:raw_text end_group                     { return { type: "label", label }; }
+    / escape ("nonumber" / "notag") !char                                           { return { type: "nonumber" }; }
+    / escape "tag" !char _ "*"? _ begin_group tag:raw_text end_group                { return { type: "tag", source: text(), tag }; }
+    / b:$(escape begin begin_group math_environment_name end_group)
+      items:math_item*
+      e:$(escape end begin_group math_environment_name end_group)                   { return [b, items, e]; }
+    / begin_group items:math_item* end_group                                        { return ["{", items, "}"]; }
+    / $(!(escape end) escape .)
+    / c:raw_comment                                                                 { return c ?? ""; }
+    / $[^{}\\%]+
 
 // a group may hold text with its own math, as in \text{for all $x$}
 math_group_primitive =

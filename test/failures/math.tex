@@ -28,3 +28,19 @@ Text \) more.
 .
 line 1 (column 7): Expected identifier but ")" found.
 .
+
+
+equation without its end
+.
+\begin{equation} x
+.
+line 1 (column 19): \begin{equation} is missing its \end{equation}
+.
+
+
+align without amsmath
+.
+\begin{align} x \end{align}
+.
+line 1 (column 8): unknown environment: align
+.

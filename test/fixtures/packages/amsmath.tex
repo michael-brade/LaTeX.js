@@ -1,0 +1,125 @@
+amsmath: align numbers each row, except with \notag and \tag
+.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{align}
+a &= b \label{a} \\[2pt]
+c \notag \\
+d \tag{t} \label{t} \\
+e
+\end{align}
+\eqref{a}, \ref{t}
+\end{document}
+.
+<div class="body">
+<p>
+<a id="equation-1"></a>
+<a id="equation-2"></a>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable rowspacing="0.25em" columnalign="right left" columnspacing="0em"><mtr><mtd class="mtr-glue"></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>a</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>b</mi></mrow></mstyle></mtd><mtd class="mtr-glue"></mtd><mtd class="mml-eqn-num"></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>c</mi></mstyle></mtd></mtr><mtr><mtd class="mtr-glue"></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>d</mi></mstyle></mtd><mtd class="mtr-glue"></mtd><mtd class="mml-eqn-num"></mtd></mtr><mtr><mtd class="mtr-glue"></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>e</mi></mstyle></mtd><mtd class="mtr-glue"></mtd><mtd class="mml-eqn-num"></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">\begin{align*}
+a &amp;= b  \tag{1}\\[2pt]
+c  \\
+d \tag{t}  \\
+e
+\tag{2}\end{align*}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 5.9em; vertical-align: -2.7em;"></span><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 3.2em;"><span class="" style="top: -5.36em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span class="" style="top: -3.66em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">c</span></span></span><span class="" style="top: -2.16em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">d</span></span></span><span class="" style="top: -0.66em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">e</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 2.7em;"><span class=""></span></span></span></span></span><span class="col-align-l"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 3.2em;"><span class="" style="top: -5.36em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mord mathnormal">b</span></span></span></span></span></span></span></span></span><span class="katex-tag"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 3.2em;"><span class="" style="top: -5.36em;"><span class="pstrut" style="height: 3em;"></span><span class=""><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">1</span></span><span class="mord">)</span></span></span></span><span class="" style="top: -3.66em;"><span class="pstrut" style="height: 3em;"></span><span class=""></span></span><span class="" style="top: -2.16em;"><span class="pstrut" style="height: 3em;"></span><span class=""><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">t</span></span><span class="mord">)</span></span></span></span><span class="" style="top: -0.66em;"><span class="pstrut" style="height: 3em;"></span><span class=""><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">2</span></span><span class="mord">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 2.7em;"><span class=""></span></span></span></span></span></span></span></span> (<a href="#equation-1">1</a>), <a href="#equation-2"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics><mrow><mtext>t</mtext></mrow>
+<annotation encoding="application/x-tex">\text{t}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.6151em;"></span><span class="mord text"><span class="mord">t</span></span></span></span></span></a></p>
+</div>
+.
+
+
+amsmath: the \\ of a nested environment ends no equation
+.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}
+\begin{split}
+a \label{s} \\ b
+\end{split}
+\end{equation}
+\ref{s}
+\end{document}
+.
+<div class="body">
+<p>
+<a id="equation-1"></a>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mtable rowspacing="0.25em" columnalign="right" columnspacing=""><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>a</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>b</mi></mstyle></mtd></mtr></mtable></mtd><mtd width="50%"></mtd><mtd><mtext>(1)</mtext></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">
+\begin{split}
+a  \\ b
+\end{split}
+\tag{1}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 2.7em; vertical-align: -1.1em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.6em;"><span class="" style="top: -3.76em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span><span class="" style="top: -2.26em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 1.1em;"><span class=""></span></span></span></span></span></span></span></span><span class="katex-tag"><span class="katex-strut" style="height: 2.7em; vertical-align: -1.1em;"></span><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">1</span></span><span class="mord">)</span></span></span></span></span></span> <a href="#equation-1">1</a></p>
+</div>
+.
+
+
+amsmath: starred environments have no numbers
+.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation*}x\end{equation*}
+\begin{gather*}x\\y\end{gather*}
+\end{document}
+.
+<div class="body">
+<p>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mrow><mi>x</mi></mrow>
+<annotation encoding="application/x-tex">x</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span></span> <span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable rowspacing="0.25em" columnalign="center" columnspacing="0em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>x</mi></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>y</mi></mstyle></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">\begin{gather*}x\\y\end{gather*}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 2.7em; vertical-align: -1.1em;"></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.6em;"><span class="" style="top: -3.76em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span><span class="" style="top: -2.26em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span style="margin-right: 0.0359em;" class="mord mathnormal">y</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 1.1em;"><span class=""></span></span></span></span></span></span></span></span></span></span></span></p>
+</div>
+.
+
+
+amsmath: \numberwithin
+.
+\documentclass{article}
+\usepackage{amsmath}
+\numberwithin{equation}{section}
+\begin{document}
+\section{A}
+\begin{gather}x\end{gather}
+\section{B}
+\begin{alignat}{2}y&=z&a&=b\end{alignat}
+\end{document}
+.
+<div class="body">
+<h2 id="sec-1">1 A</h2>
+<p>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable rowspacing="0.25em" columnalign="center" columnspacing="0em"><mtr><mtd class="mtr-glue"></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>x</mi></mstyle></mtd><mtd class="mtr-glue"></mtd><mtd class="mml-eqn-num"></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">\begin{gather*}x\tag{1.1}\end{gather*}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 1.2em; vertical-align: -0.35em;"></span><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">x</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span></span></span><span class="katex-tag"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class=""><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">1.1</span></span><span class="mord">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span></span></span></span></p>
+<h2 id="sec-2">2 B</h2>
+<p>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable rowspacing="0.25em" columnalign="right left right left" columnspacing="0em"><mtr><mtd class="mtr-glue"></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>y</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>z</mi></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mi>a</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><mrow></mrow><mo>=</mo><mi>b</mi></mrow></mstyle></mtd><mtd class="mtr-glue"></mtd><mtd class="mml-eqn-num"></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">\begin{alignat*}{2}y&amp;=z&amp;a&amp;=b\tag{2.1}\end{alignat*}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 1.2em; vertical-align: -0.35em;"></span><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span style="margin-right: 0.0359em;" class="mord mathnormal">y</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span style="margin-right: 0.044em;" class="mord mathnormal">z</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord mathnormal">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mord mathnormal">b</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span></span></span><span class="katex-tag"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.85em;"><span class="" style="top: -3.01em;"><span class="pstrut" style="height: 3em;"></span><span class=""><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">2.1</span></span><span class="mord">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.35em;"><span class=""></span></span></span></span></span></span></span></span></p>
+</div>
+.

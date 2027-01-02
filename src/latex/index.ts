@@ -4,6 +4,7 @@ import { Article } from './documentclasses/article.ts'
 import { Book } from './documentclasses/book.ts'
 import { Report } from './documentclasses/report.ts'
 
+import { Amsmath } from './packages/amsmath.ts'
 import { Color } from './packages/color.ts'
 import { XColor } from './packages/xcolor.ts'
 import { Echo } from './packages/echo.ts'
@@ -29,6 +30,7 @@ export default {
     },
 
     packages: {
+        amsmath: Amsmath,
         color: Color,
         xcolor: XColor,
         echo: Echo,
