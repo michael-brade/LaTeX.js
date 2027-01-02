@@ -61,6 +61,9 @@ Create a new HTML generator. `options` is an optional <[Object]> that can have t
 
 - `documentClass` <[string]>: the document class to use for a document without preamble (default: `"article"`)
 - `CustomMacros` <[constructor]>: a class with additional macros, see [Custom Macros](extending.md#custom-macros)
+- `ignoreUndefinedMacros` <[boolean]>: `true` ignores macros that are not defined, and logs each of them once with
+  `console.warn()`; `false` (default) makes them an error. The text in the arguments of an ignored macro stays, except
+  in the preamble. Undefined environments are always an error.
 - `hyphenate` <[boolean]|[function]>: `true` (default) hyphenates using the bundled English patterns, `false` disables
   hyphenation. For other languages, pass a function that inserts soft hyphens, e.g. `hyphenateSync` from the
   [hyphen](https://www.npmjs.com/package/hyphen) package: `import { hyphenateSync } from 'hyphen/de'`

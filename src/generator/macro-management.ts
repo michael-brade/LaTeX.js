@@ -17,13 +17,18 @@ export function MacroManagement<TBase extends Constructor<Core>>(Base: TBase)
         _manager = new MacroManager()
 
 
-        // no state of its own to reset, but declaring reset() here makes the emitted .d.ts declare it as a
+        // undefined macros that were ignored, see undefinedMacro()
+        _undefinedMacros = new Set<string>()
+
+
+        // declaring reset() here also makes the emitted .d.ts declare it as a
         // method; otherwise it is inherited from the intersection of the mixin APIs in the type constraint
         // above and is emitted as "reset: (() => void) & (() => void) & (() => void);", and
         // Generator's "override reset()" then fails (TS2425)
         override reset(): void
         {
             super.reset()
+            this._undefinedMacros.clear()
             // the MacroManager is reset by the Generator, after all other mixins have reset their state
         }
 
@@ -43,6 +48,20 @@ export function MacroManagement<TBase extends Constructor<Core>>(Base: TBase)
         hasMacro(name: string): boolean
         {
             return !!this._manager.hasMacro(name)
+        }
+
+        // the document uses a macro that is not defined: this is an error, or, with the option ignoreUndefinedMacros,
+        // a warning the first time
+        undefinedMacro(name: string): void
+        {
+            if (!this.options.ignoreUndefinedMacros)
+                this.error(`unknown macro: \\${name}`)
+
+            if (this._undefinedMacros.has(name))
+                return
+
+            this._undefinedMacros.add(name)
+            console.warn(`warning: unknown macro \\${name} ignored`)
         }
 
         /**

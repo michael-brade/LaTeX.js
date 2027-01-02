@@ -42,6 +42,8 @@ Options:
   -c, --class <class>     set a default documentclass for documents without a
                           preamble (default: "article")
   -m, --macros <file>     load a JavaScript file with additional custom macros
+  -i, --ignore-undefined  ignore undefined macros and log them, instead of
+                          failing
   -s, --stylesheet <url>  specify an additional style sheet to use (can be
                           repeated)
   -n, --no-hyphenation    don't insert soft hyphens (disables automatic
@@ -69,6 +71,11 @@ latex.js doc.tex -o html/doc.html -a
 The file given with `-m` is loaded with Node's `require()`, so it can be a CommonJS or an ES module. It has to export
 the class with the [custom macros](extending.md#custom-macros) either as default export or as a named export with the
 same name as the file, e.g. `class MyMacros` in `MyMacros.js`.
+
+With `-i`, a document that uses macros <latex/>.js doesn't know is translated anyway: they are ignored, and each of them
+is logged once to STDERR. Check these warnings, the result may be missing something. In the document, only the macro
+itself is ignored, like in <latex/> if you continue after the error: the text in its arguments stays. In the preamble,
+the arguments are ignored as well. Undefined environments are still an error.
 
 
 ## WebComponent

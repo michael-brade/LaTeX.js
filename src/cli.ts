@@ -52,6 +52,7 @@ program
     // options about LaTeX and style
     .option('-c, --class <class>', 'set a default documentclass for documents without a preamble', 'article')
     .option('-m, --macros <file>', 'load a JavaScript file with additional custom macros')
+    .option('-i, --ignore-undefined', 'ignore undefined macros and log them, instead of failing')
     .option('-s, --stylesheet <url>', 'specify an additional style sheet to use (can be repeated)', addStyle)
     .option('-n, --no-hyphenation', 'don\'t insert soft hyphens (disables automatic hyphenation in the browser)')
     .option('-l, --language <lang>', 'set hyphenation language, any language supported by the "hyphen" package (en-us, en-gb, de, fr, ...)', 'en')
@@ -67,6 +68,7 @@ interface ProgramOptions {
     pretty?: boolean;
     class: string;
     macros?: string;
+    ignoreUndefined?: boolean;
     stylesheet?: string[];
     hyphenation: boolean;
     language: string;
@@ -112,6 +114,7 @@ const htmlOptions: HtmlOptions = {
     precision: 3,
     documentClass: options.class,
     CustomMacros: CustomMacros,
+    ignoreUndefinedMacros: options.ignoreUndefined,
     styles: options.stylesheet || []
 };
 const readFile = util.promisify(fs.readFile);

@@ -47,5 +47,16 @@ describe('LaTeX.js CLI test', () => {
             .toHaveProperty('stdout', '<div class="body"><p>A -cus\u00ADtom- macro.</p></div>' + EOL);
     });
 
+    test('ignore undefined macros', async () => {
+        const latex = "A \\foo[o] and \\foo another.";
+
+        await expect(latexjs.execute(['-b'], [latex])).rejects
+            .toHaveProperty('stderr', expect.stringContaining('unknown macro: \\foo'));
+        await expect(latexjs.execute(['-b', '-n', '-i'], [latex])).resolves.toMatchObject({
+            stdout: '<div class="body"><p>A [o] and another.</p></div>' + EOL,
+            stderr: 'warning: unknown macro \\foo ignored' + EOL
+        });
+    });
+
     test.skip('include custom package', () => {});
 });

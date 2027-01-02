@@ -17,6 +17,9 @@ export interface Options
     // or a hyphenation function for another language, e.g. hyphenateSync from "hyphen/de"
     hyphenate: boolean | Hyphenator
 
+    // true: ignore macros that are not defined, and log a warning for each of them; false: they are an error
+    ignoreUndefinedMacros?: boolean
+
     // a class with additional macros; those override all other macros (except document-local definitions)
     CustomMacros?: MacroPackageClass
 }
