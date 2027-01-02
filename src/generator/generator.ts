@@ -8,6 +8,7 @@ import { Paragraphs } from "./paragraphs.ts"
 import { Attributes } from "./attributes.ts"
 import { Primitives } from "./primitives.ts"
 import { References } from "./references.ts"
+import { MathEnvironments } from "./math.ts"
 import { Environments } from "./environments.ts"
 import { Tables, type Table } from "./tables.ts"
 import { Floats } from "./floats.ts"
@@ -41,6 +42,7 @@ export abstract class Generator<TNode = unknown> extends
     Floats(
     Tables(
     Environments(
+    MathEnvironments(
     References(
     Primitives(
     Attributes(
@@ -51,7 +53,7 @@ export abstract class Generator<TNode = unknown> extends
     Groups(
     MacroManagement(
         Core
-    )))))))))))))
+    ))))))))))))))
 {
     constructor(options: Options)
     {
@@ -146,5 +148,5 @@ export abstract class Generator<TNode = unknown> extends
     abstract createBreakSpace(length: Length): TNode
     abstract createHSpace(length: Length): TNode
 
-    abstract parseMath(math: string, display: boolean): TNode
+    abstract override parseMath(math: string, display: boolean): TNode
 }

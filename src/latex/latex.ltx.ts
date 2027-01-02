@@ -20,7 +20,9 @@ const providedPackages = [
     "picture",
     "pict2e",
     "keyval",
-    "comment"
+    "comment",
+    "amssymb",      // built into KaTeX
+    "amsfonts"
 ];
 
 // the formatter for \today, created once: creating an Intl formatter is slow (about a millisecond)
@@ -86,6 +88,9 @@ export class LaTeX
         this.g.newCounter("enumiii");
         this.g.newCounter("enumiv");
 
+        this.g.newMathEnvironment("equation", { numbered: true });
+        this.g.newMathEnvironment("displaymath", {});
+        this.g.newMathEnvironment("math", { inline: true });
 
         // the lengths of the kernel, see lengths.ts
         for (const [ name, pt ] of Object.entries(kernelLengths)) {

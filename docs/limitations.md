@@ -16,6 +16,8 @@
   <latex/>.js keeps such a length relative to the font of the element that uses it, whereas <TeX/> converts it to pt when
   it is set. A length that was given in another unit than pt may differ from <TeX/> in the last decimal, e.g. `1in` is
   `72.27pt` instead of `72.26999pt`, and lengths have no stretch and shrink (see [below](#due-to-html-and-css)).
+- KaTeX parses the content of `equation`, `align`, etc., like all math, so a `\ref` in it is unknown. And an environment
+  defined in the document cannot begin one of them in its begin code and end it in its end code.
 - Macros that have no effect on the HTML are accepted and ignored, e.g. `\NeedsTeXFormat`, `\DocumentMetadata`,
   `\makeindex`, `\pagenumbering`, and `\pagestyle`. `\PassOptionsToPackage` and `\PassOptionsToClass` are ignored as
   well: a package only gets the options of its `\usepackage` and those of the documentclass.

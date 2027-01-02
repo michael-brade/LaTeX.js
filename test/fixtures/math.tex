@@ -211,3 +211,75 @@ A \x{} and $y\ensuremath{z}$.
 <span style="margin-right: 0.044em;" class="mord mathnormal">z</span></span></span></span></span>.</p>
 </div>
 .
+
+
+equation: the number, \label and \ref
+.
+\ref{a}
+\begin{equation}
+\label{a}
+x % \end{equation}
+\end{equation}
+\ref{a}
+.
+<div class="body">
+<p><a href="#equation-1">1</a> <a id="equation-1"></a>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mi>x</mi></mtd><mtd width="50%"></mtd><mtd><mtext>(1)</mtext></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">
+x \tag{1}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.4306em;"></span><span class="mord mathnormal">x</span></span><span class="katex-tag"><span class="katex-strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">1</span></span><span class="mord">)</span></span></span></span></span></span> <a href="#equation-1">1</a></p>
+</div>
+.
+
+
+math and displaymath
+.
+\begin{math}x\end{math}
+\begin{displaymath}y\end{displaymath}
+.
+<div class="body">
+<p><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML">
+<semantics><mrow><mi>x</mi></mrow>
+<annotation encoding="application/x-tex">x</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> <span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mrow><mi>y</mi></mrow>
+<annotation encoding="application/x-tex">y</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span style="margin-right: 0.0359em;" class="mord mathnormal">y</span></span></span></span></span></p>
+</div>
+.
+
+
+equations are numbered by chapter
+.
+\documentclass{report}
+\begin{document}
+\begin{equation}x\end{equation}
+\chapter{A}
+\begin{equation}y\end{equation}
+\end{document}
+.
+<div class="body">
+<p>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mi>x</mi></mtd><mtd width="50%"></mtd><mtd><mtext>(1)</mtext></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">x\tag{1}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.4306em;"></span><span class="mord mathnormal">x</span></span><span class="katex-tag"><span class="katex-strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">1</span></span><span class="mord">)</span></span></span></span></span></span></p>
+<h1 id="sec-1"><span class="chapterhead">Chapter 1</span> A</h1>
+<p>
+<span class="katex-display"><span class="katex">
+<span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+<semantics><mtable width="100%"><mtr><mtd width="50%"></mtd><mtd><mi>y</mi></mtd><mtd width="50%"></mtd><mtd><mtext>(1.1)</mtext></mtd></mtr></mtable>
+<annotation encoding="application/x-tex">y\tag{1.1}</annotation></semantics></math></span>
+<span class="katex-html" aria-hidden="true">
+<span class="katex-base"><span class="katex-strut" style="height: 0.625em; vertical-align: -0.1944em;"></span><span style="margin-right: 0.0359em;" class="mord mathnormal">y</span></span><span class="katex-tag"><span class="katex-strut" style="height: 1em; vertical-align: -0.25em;"></span><span class="mord text"><span class="mord">(</span><span class="mord"><span class="mord">1.1</span></span><span class="mord">)</span></span></span></span></span></span></p>
+</div>
+.

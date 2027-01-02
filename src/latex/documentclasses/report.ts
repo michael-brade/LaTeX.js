@@ -20,6 +20,7 @@ export class Report extends Base
 
         this.g.addToReset("figure", "chapter");
         this.g.addToReset("table", "chapter");
+        this.g.addToReset("equation", "chapter");
         this.g.addToReset("footnote", "chapter");
     }
 
@@ -85,6 +86,12 @@ export class Report extends Base
     {
         const prefix = this.g.counter("chapter") > 0 ? [...this.g.macro("thechapter"), "."] : [];
         return [ ...prefix, this.g.arabic(this.g.counter("table")) ];
+    }
+
+    theequation()
+    {
+        const prefix = this.g.counter("chapter") > 0 ? [...this.g.macro("thechapter"), "."] : [];
+        return [ ...prefix, this.g.arabic(this.g.counter("equation")) ];
     }
 
 

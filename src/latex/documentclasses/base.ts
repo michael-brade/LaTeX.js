@@ -38,6 +38,7 @@ export class Base
 
         this.g.newCounter("figure");
         this.g.newCounter("table");
+        this.g.newCounter("equation");
 
         const pt = (value: number) => new Length(this.g, value, "pt");
         const len = (value: number, unit: string) => new Length(this.g, value, unit);

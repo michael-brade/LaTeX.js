@@ -206,12 +206,16 @@ containing page.
 ## Document Classes and Packages
 
 The document classes `article`, `book` and `report` are built in, and so are these packages, several of them only in
-part: `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `parskip`, `latexsym`, `gensymb`, `textcomp`,
-`textgreek` and `stix`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval` and `comment`:
-the parts of them that <latex/>.js supports are built into its core.
+part: `amsmath`, `color`, `xcolor`, `graphics`, `graphicx`, `hyperref`, `multicol`, `parskip`, `latexsym`, `gensymb`,
+`textcomp`, `textgreek` and `stix`. `\usepackage` also accepts `calc`, `picture`, `pict2e`, `pspicture`, `keyval`,
+`comment`, `amssymb` and `amsfonts`: the parts of them that <latex/>.js supports are built into its core.
 
 A document class or package that <latex/>.js doesn't know is reported on the console and not loaded, so the macros it
 would define are unknown. <latex/>.js cannot load the original <latex/> package source, each package has to be (re)written
 in JavaScript, see [Extending](extending.md#document-classes-and-packages).
 
-Math is typeset by [KaTeX](https://katex.org/).
+Math is typeset by [KaTeX](https://katex.org/). Besides `$...$`, `\(...\)`, `$$...$$` and `\[...\]`, there are the
+environments `math`, `displaymath` and `equation`, and with the package `amsmath` also `equation*`, `align`, `alignat`,
+`gather`, and their starred forms. The equations are numbered with the counter `equation`, and `\label`, `\tag`,
+`\nonumber` and `\notag` work in them. `amsmath` also has `\eqref` and `\numberwithin`; its environments `multline` and
+`flalign` are missing, KaTeX doesn't have them.
